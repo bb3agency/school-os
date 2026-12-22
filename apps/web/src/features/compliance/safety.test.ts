@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { checkBody, checkFormSchema, ifMatch, policyFormSchema } from "./safety-data";
+import { checkBody, ifMatch } from "./safety-data";
+import { checkFormSchema, policyFormSchema } from "./safety-schemas";
 
 describe("safety check form (FC-09, FR-COMP-048)", () => {
   it("sends drill counts only for drills and empty fields as null", () => {

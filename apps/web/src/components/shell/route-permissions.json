@@ -496,117 +496,79 @@
   },
   "routes": {
     "DELETE /api/v1/academic-years/{year_id}/calendar/entries/{entry_id}": {
-      "any_of": [
-        "tenant.structure.manage"
-      ],
+      "any_of": ["tenant.structure.manage"],
       "school_wide": true
     },
     "DELETE /api/v1/documents/{document_id}": {
-      "any_of": [
-        "document.manage_acl"
-      ],
+      "any_of": ["document.manage_acl"],
       "school_wide": true
     },
     "DELETE /api/v1/dq/calendar/{event_key}": {
-      "any_of": [
-        "readiness.calendar.manage"
-      ],
+      "any_of": ["readiness.calendar.manage"],
       "school_wide": true
     },
     "DELETE /api/v1/dq/udise-todo/{item_key}": {
-      "any_of": [
-        "dq.readiness.manage"
-      ],
+      "any_of": ["dq.readiness.manage"],
       "school_wide": false
     },
     "DELETE /api/v1/knowledge/conversations/{conversation_id}": {
-      "any_of": [
-        "kb.ask"
-      ],
+      "any_of": ["kb.ask"],
       "school_wide": false
     },
     "DELETE /api/v1/knowledge/memories": {
-      "any_of": [
-        "kb.ask"
-      ],
+      "any_of": ["kb.ask"],
       "school_wide": false
     },
     "DELETE /api/v1/knowledge/memories/{memory_id}": {
-      "any_of": [
-        "kb.ask"
-      ],
+      "any_of": ["kb.ask"],
       "school_wide": false
     },
     "DELETE /api/v1/me/mfa": {
-      "any_of": [
-        "session.authenticated"
-      ],
+      "any_of": ["session.authenticated"],
       "school_wide": false
     },
     "DELETE /api/v1/messaging/account": {
-      "any_of": [
-        "messaging.configure"
-      ],
+      "any_of": ["messaging.configure"],
       "school_wide": true
     },
     "DELETE /api/v1/payments/connection": {
-      "any_of": [
-        "payments.configure"
-      ],
+      "any_of": ["payments.configure"],
       "school_wide": true
     },
     "DELETE /api/v1/platform/flags/{key}/tenants/{tenant_id}": {
-      "any_of": [
-        "platform.flags.manage"
-      ],
+      "any_of": ["platform.flags.manage"],
       "school_wide": false
     },
     "DELETE /api/v1/platform/groups/{group_id}/schools/{tenant_id}": {
-      "any_of": [
-        "platform.groups.manage"
-      ],
+      "any_of": ["platform.groups.manage"],
       "school_wide": false
     },
     "DELETE /api/v1/platform/invoices/{invoice_id}": {
-      "any_of": [
-        "platform.invoices.manage"
-      ],
+      "any_of": ["platform.invoices.manage"],
       "school_wide": false
     },
     "DELETE /api/v1/platform/subscriptions/{sub_id}/ai-bundle": {
-      "any_of": [
-        "platform.subscriptions.manage"
-      ],
+      "any_of": ["platform.subscriptions.manage"],
       "school_wide": false
     },
     "DELETE /api/v1/platform/subscriptions/{sub_id}/price-override": {
-      "any_of": [
-        "platform.subscriptions.manage"
-      ],
+      "any_of": ["platform.subscriptions.manage"],
       "school_wide": false
     },
     "DELETE /api/v1/students/{student_id}/guardians/{guardian_id}": {
-      "any_of": [
-        "student.update_nonidentity"
-      ],
+      "any_of": ["student.update_nonidentity"],
       "school_wide": false
     },
     "DELETE /api/v1/tally/parties/{party_id}/links/{student_id}": {
-      "any_of": [
-        "tally.configure"
-      ],
+      "any_of": ["tally.configure"],
       "school_wide": true
     },
     "GET /api/v1/academic-years": {
-      "any_of": [
-        "student.read_basic"
-      ],
+      "any_of": ["student.read_basic"],
       "school_wide": false
     },
     "GET /api/v1/academic-years/{year_id}": {
-      "any_of": [
-        "student.read_basic"
-      ],
+      "any_of": ["student.read_basic"],
       "school_wide": false
     },
     "GET /api/v1/academic-years/{year_id}/assessment-schemes": {
@@ -620,147 +582,95 @@
       "school_wide": false
     },
     "GET /api/v1/academic-years/{year_id}/attendance-eligibility/settings": {
-      "any_of": [
-        "attendance_eligibility.read"
-      ],
+      "any_of": ["attendance_eligibility.read"],
       "school_wide": false
     },
     "GET /api/v1/academic-years/{year_id}/calendar": {
-      "any_of": [
-        "student.read_basic"
-      ],
+      "any_of": ["student.read_basic"],
       "school_wide": false
     },
     "GET /api/v1/academic-years/{year_id}/calendar/month": {
-      "any_of": [
-        "student.read_basic"
-      ],
+      "any_of": ["student.read_basic"],
       "school_wide": false
     },
     "GET /api/v1/academic-years/{year_id}/calendar/suggestions": {
-      "any_of": [
-        "tenant.structure.manage"
-      ],
+      "any_of": ["tenant.structure.manage"],
       "school_wide": true
     },
     "GET /api/v1/academic-years/{year_id}/hpc-formats": {
-      "any_of": [
-        "hpc.read",
-        "hpc.record",
-        "hpc.setup",
-        "hpc.generate",
-        "hpc.approve"
-      ],
+      "any_of": ["hpc.read", "hpc.record", "hpc.setup", "hpc.generate", "hpc.approve"],
       "school_wide": false
     },
     "GET /api/v1/academic-years/{year_id}/promotions": {
-      "any_of": [
-        "tenant.structure.manage"
-      ],
+      "any_of": ["tenant.structure.manage"],
       "school_wide": true
     },
     "GET /api/v1/academic-years/{year_id}/subject-mapping": {
-      "any_of": [
-        "exam.manage"
-      ],
+      "any_of": ["exam.manage"],
       "school_wide": true
     },
     "GET /api/v1/academic-years/{year_id}/subjects": {
-      "any_of": [
-        "student.read_basic"
-      ],
+      "any_of": ["student.read_basic"],
       "school_wide": false
     },
     "GET /api/v1/academic-years/{year_id}/udise-progression": {
-      "any_of": [
-        "year_result.read"
-      ],
+      "any_of": ["year_result.read"],
       "school_wide": true
     },
     "GET /api/v1/academic-years/{year_id}/udise-progression/csv": {
-      "any_of": [
-        "export.portal"
-      ],
+      "any_of": ["export.portal"],
       "school_wide": true
     },
     "GET /api/v1/academic-years/{year_id}/year-results/held-back": {
-      "any_of": [
-        "year_result.read"
-      ],
+      "any_of": ["year_result.read"],
       "school_wide": true
     },
     "GET /api/v1/admin/retention": {
-      "any_of": [
-        "tenant.settings.manage"
-      ],
+      "any_of": ["tenant.settings.manage"],
       "school_wide": true
     },
     "GET /api/v1/admin/tenant-export": {
-      "any_of": [
-        "tenant.export_all"
-      ],
+      "any_of": ["tenant.export_all"],
       "school_wide": true
     },
     "GET /api/v1/admin/tenant-export/{tenant_export_id}": {
-      "any_of": [
-        "tenant.export_all"
-      ],
+      "any_of": ["tenant.export_all"],
       "school_wide": true
     },
     "GET /api/v1/admin/tenant-export/{tenant_export_id}/download-url": {
-      "any_of": [
-        "tenant.export_all"
-      ],
+      "any_of": ["tenant.export_all"],
       "school_wide": true
     },
     "GET /api/v1/admissions/enquiries/{enquiry_id}": {
-      "any_of": [
-        "admissions.read"
-      ],
+      "any_of": ["admissions.read"],
       "school_wide": true
     },
     "GET /api/v1/admissions/enquiries/{enquiry_id}/admit-preview": {
-      "any_of": [
-        "admissions.admit"
-      ],
+      "any_of": ["admissions.admit"],
       "school_wide": true
     },
     "GET /api/v1/admissions/overview": {
-      "any_of": [
-        "admissions.read"
-      ],
+      "any_of": ["admissions.read"],
       "school_wide": true
     },
     "GET /api/v1/admissions/reports": {
-      "any_of": [
-        "admissions.reports"
-      ],
+      "any_of": ["admissions.reports"],
       "school_wide": true
     },
     "GET /api/v1/announcements": {
-      "any_of": [
-        "session.authenticated"
-      ],
+      "any_of": ["session.authenticated"],
       "school_wide": false
     },
     "GET /api/v1/apaar/consents": {
-      "any_of": [
-        "apaar.consent.read"
-      ],
+      "any_of": ["apaar.consent.read"],
       "school_wide": false
     },
     "GET /api/v1/apaar/consents/summary": {
-      "any_of": [
-        "apaar.consent.read"
-      ],
+      "any_of": ["apaar.consent.read"],
       "school_wide": false
     },
     "GET /api/v1/apaar/settings": {
-      "any_of": [
-        "apaar.consent.read",
-        "apaar.consent.record",
-        "tenant.settings.manage"
-      ],
+      "any_of": ["apaar.consent.read", "apaar.consent.record", "tenant.settings.manage"],
       "school_wide": false
     },
     "GET /api/v1/assessment-schemes": {
@@ -774,692 +684,447 @@
       "school_wide": false
     },
     "GET /api/v1/attendance-condonations": {
-      "any_of": [
-        "attendance_eligibility.read"
-      ],
+      "any_of": ["attendance_eligibility.read"],
       "school_wide": false
     },
     "GET /api/v1/attendance-condonations/print": {
-      "any_of": [
-        "attendance_eligibility.read"
-      ],
+      "any_of": ["attendance_eligibility.read"],
       "school_wide": false
     },
     "GET /api/v1/attendance-condonations/{condonation_id}": {
-      "any_of": [
-        "attendance_eligibility.read"
-      ],
+      "any_of": ["attendance_eligibility.read"],
       "school_wide": false
     },
     "GET /api/v1/attendance-eligibility": {
-      "any_of": [
-        "attendance_eligibility.read"
-      ],
+      "any_of": ["attendance_eligibility.read"],
       "school_wide": false
     },
     "GET /api/v1/attendance-letter-batches/{letter_batch_id}/print": {
-      "any_of": [
-        "attendance_eligibility.read"
-      ],
+      "any_of": ["attendance_eligibility.read"],
       "school_wide": false
     },
     "GET /api/v1/attendance-letters": {
-      "any_of": [
-        "attendance_eligibility.read"
-      ],
+      "any_of": ["attendance_eligibility.read"],
       "school_wide": false
     },
     "GET /api/v1/attendance-letters/{letter_id}": {
-      "any_of": [
-        "attendance_eligibility.read"
-      ],
+      "any_of": ["attendance_eligibility.read"],
       "school_wide": false
     },
     "GET /api/v1/attendance-letters/{letter_id}/print": {
-      "any_of": [
-        "attendance_eligibility.read"
-      ],
+      "any_of": ["attendance_eligibility.read"],
       "school_wide": false
     },
     "GET /api/v1/attendance/day": {
-      "any_of": [
-        "attendance.read"
-      ],
+      "any_of": ["attendance.read"],
       "school_wide": false
     },
     "GET /api/v1/attributes": {
-      "any_of": [
-        "student.read_basic"
-      ],
+      "any_of": ["student.read_basic"],
       "school_wide": false
     },
     "GET /api/v1/audit/events": {
-      "any_of": [
-        "audit.read"
-      ],
+      "any_of": ["audit.read"],
       "school_wide": true
     },
     "GET /api/v1/audit/export": {
-      "any_of": [
-        "audit.read"
-      ],
+      "any_of": ["audit.read"],
       "school_wide": true
     },
     "GET /api/v1/audit/verify": {
-      "any_of": [
-        "audit.read"
-      ],
+      "any_of": ["audit.read"],
       "school_wide": true
     },
     "GET /api/v1/board-candidates/schemes": {
-      "any_of": [
-        "student.read_basic"
-      ],
+      "any_of": ["student.read_basic"],
       "school_wide": false
     },
     "GET /api/v1/board-marks": {
-      "any_of": [
-        "dq.findings.read"
-      ],
+      "any_of": ["dq.findings.read"],
       "school_wide": false
     },
     "GET /api/v1/board-marks/{profile_key}/sections/{section_id}": {
-      "any_of": [
-        "marks.read"
-      ],
+      "any_of": ["marks.read"],
       "school_wide": false
     },
     "GET /api/v1/board-marks/{profile_key}/sections/{section_id}/best-of-two": {
-      "any_of": [
-        "marks.read"
-      ],
+      "any_of": ["marks.read"],
       "school_wide": false
     },
     "GET /api/v1/breakglass/requests": {
-      "any_of": [
-        "breakglass.approve"
-      ],
+      "any_of": ["breakglass.approve"],
       "school_wide": true
     },
     "GET /api/v1/breakglass/requests/{request_id}": {
-      "any_of": [
-        "breakglass.approve"
-      ],
+      "any_of": ["breakglass.approve"],
       "school_wide": true
     },
     "GET /api/v1/brief/preferences": {
-      "any_of": [
-        "brief.read"
-      ],
+      "any_of": ["brief.read"],
       "school_wide": true
     },
     "GET /api/v1/brief/today": {
-      "any_of": [
-        "brief.read"
-      ],
+      "any_of": ["brief.read"],
       "school_wide": true
     },
     "GET /api/v1/brief/weekly": {
-      "any_of": [
-        "brief.read"
-      ],
+      "any_of": ["brief.read"],
       "school_wide": true
     },
     "GET /api/v1/brief/weekly/history": {
-      "any_of": [
-        "brief.read"
-      ],
+      "any_of": ["brief.read"],
       "school_wide": true
     },
     "GET /api/v1/brief/weekly/{brief_id}": {
-      "any_of": [
-        "brief.read"
-      ],
+      "any_of": ["brief.read"],
       "school_wide": true
     },
     "GET /api/v1/certificates": {
-      "any_of": [
-        "certificate.read",
-        "certificate.issue",
-        "certificate.approve"
-      ],
+      "any_of": ["certificate.read", "certificate.issue", "certificate.approve"],
       "school_wide": false
     },
     "GET /api/v1/certificates/formats": {
-      "any_of": [
-        "certificate.read",
-        "certificate.issue",
-        "certificate.approve"
-      ],
+      "any_of": ["certificate.read", "certificate.issue", "certificate.approve"],
       "school_wide": false
     },
     "GET /api/v1/certificates/print": {
-      "any_of": [
-        "certificate.read",
-        "certificate.issue",
-        "certificate.approve"
-      ],
+      "any_of": ["certificate.read", "certificate.issue", "certificate.approve"],
       "school_wide": false
     },
     "GET /api/v1/certificates/serial-numbers": {
-      "any_of": [
-        "certificate.read",
-        "certificate.issue",
-        "certificate.approve"
-      ],
+      "any_of": ["certificate.read", "certificate.issue", "certificate.approve"],
       "school_wide": false
     },
     "GET /api/v1/certificates/types": {
-      "any_of": [
-        "certificate.read",
-        "certificate.issue",
-        "certificate.approve"
-      ],
+      "any_of": ["certificate.read", "certificate.issue", "certificate.approve"],
       "school_wide": false
     },
     "GET /api/v1/certificates/{certificate_id}": {
-      "any_of": [
-        "certificate.read",
-        "certificate.issue",
-        "certificate.approve"
-      ],
+      "any_of": ["certificate.read", "certificate.issue", "certificate.approve"],
       "school_wide": false
     },
     "GET /api/v1/certificates/{certificate_id}/download-url": {
-      "any_of": [
-        "certificate.read"
-      ],
+      "any_of": ["certificate.read"],
       "school_wide": false
     },
     "GET /api/v1/certificates/{certificate_id}/print": {
-      "any_of": [
-        "certificate.read",
-        "certificate.issue",
-        "certificate.approve"
-      ],
+      "any_of": ["certificate.read", "certificate.issue", "certificate.approve"],
       "school_wide": false
     },
     "GET /api/v1/certificates/{certificate_id}/verification": {
-      "any_of": [
-        "certificate.read",
-        "certificate.issue",
-        "certificate.approve"
-      ],
+      "any_of": ["certificate.read", "certificate.issue", "certificate.approve"],
       "school_wide": false
     },
     "GET /api/v1/change-requests": {
-      "any_of": [
-        "student.identity_change.request",
-        "student.identity_change.approve"
-      ],
+      "any_of": ["student.identity_change.request", "student.identity_change.approve"],
       "school_wide": false
     },
     "GET /api/v1/change-requests/{change_request_id}": {
-      "any_of": [
-        "student.identity_change.request",
-        "student.identity_change.approve"
-      ],
+      "any_of": ["student.identity_change.request", "student.identity_change.approve"],
       "school_wide": false
     },
     "GET /api/v1/change-requests/{change_request_id}/memo": {
-      "any_of": [
-        "student.identity_change.request",
-        "student.identity_change.approve"
-      ],
+      "any_of": ["student.identity_change.request", "student.identity_change.approve"],
       "school_wide": false
     },
     "GET /api/v1/circulars": {
-      "any_of": [
-        "document.read"
-      ],
+      "any_of": ["document.read"],
       "school_wide": false
     },
     "GET /api/v1/circulars/{document_id}": {
-      "any_of": [
-        "document.read"
-      ],
+      "any_of": ["document.read"],
       "school_wide": false
     },
     "GET /api/v1/classes": {
-      "any_of": [
-        "student.read_basic"
-      ],
+      "any_of": ["student.read_basic"],
       "school_wide": false
     },
     "GET /api/v1/classes/{class_id}": {
-      "any_of": [
-        "student.read_basic"
-      ],
+      "any_of": ["student.read_basic"],
       "school_wide": false
     },
     "GET /api/v1/completeness/attendance": {
-      "any_of": [
-        "completeness.read"
-      ],
+      "any_of": ["completeness.read"],
       "school_wide": true
     },
     "GET /api/v1/completeness/exams/{exam_id}": {
-      "any_of": [
-        "completeness.read"
-      ],
+      "any_of": ["completeness.read"],
       "school_wide": true
     },
     "GET /api/v1/compliance/certificates": {
-      "any_of": [
-        "compliance.read"
-      ],
+      "any_of": ["compliance.read"],
       "school_wide": true
     },
     "GET /api/v1/compliance/certificates/{certificate_id}": {
-      "any_of": [
-        "compliance.read"
-      ],
+      "any_of": ["compliance.read"],
       "school_wide": true
     },
     "GET /api/v1/compliance/checks": {
-      "any_of": [
-        "compliance.read"
-      ],
+      "any_of": ["compliance.read"],
       "school_wide": true
     },
     "GET /api/v1/compliance/checks/entries": {
-      "any_of": [
-        "compliance.read"
-      ],
+      "any_of": ["compliance.read"],
       "school_wide": true
     },
     "GET /api/v1/compliance/checks/print": {
-      "any_of": [
-        "compliance.read"
-      ],
+      "any_of": ["compliance.read"],
       "school_wide": true
     },
     "GET /api/v1/compliance/committee-meetings/{meeting_id}": {
-      "any_of": [
-        "committees.read"
-      ],
+      "any_of": ["committees.read"],
       "school_wide": true
     },
     "GET /api/v1/compliance/committees": {
-      "any_of": [
-        "committees.read"
-      ],
+      "any_of": ["committees.read"],
       "school_wide": true
     },
     "GET /api/v1/compliance/committees/{committee_id}": {
-      "any_of": [
-        "committees.read"
-      ],
+      "any_of": ["committees.read"],
       "school_wide": true
     },
     "GET /api/v1/compliance/dates": {
-      "any_of": [
-        "compliance.read"
-      ],
+      "any_of": ["compliance.read"],
       "school_wide": true
     },
     "GET /api/v1/compliance/dates/print": {
-      "any_of": [
-        "compliance.read"
-      ],
+      "any_of": ["compliance.read"],
       "school_wide": true
     },
     "GET /api/v1/compliance/inspection-pack-files/{export_id}": {
-      "any_of": [
-        "compliance.read"
-      ],
+      "any_of": ["compliance.read"],
       "school_wide": true
     },
     "GET /api/v1/compliance/inspection-pack-files/{export_id}/download-url": {
-      "any_of": [
-        "compliance.read"
-      ],
+      "any_of": ["compliance.read"],
       "school_wide": true
     },
     "GET /api/v1/compliance/inspection-packs": {
-      "any_of": [
-        "compliance.read"
-      ],
+      "any_of": ["compliance.read"],
       "school_wide": true
     },
     "GET /api/v1/compliance/inspection-packs/{pack_id}": {
-      "any_of": [
-        "compliance.read"
-      ],
+      "any_of": ["compliance.read"],
       "school_wide": true
     },
     "GET /api/v1/compliance/inspection-packs/{pack_id}/index": {
-      "any_of": [
-        "compliance.read"
-      ],
+      "any_of": ["compliance.read"],
       "school_wide": true
     },
     "GET /api/v1/compliance/inspection-readiness": {
-      "any_of": [
-        "compliance.read"
-      ],
+      "any_of": ["compliance.read"],
       "school_wide": true
     },
     "GET /api/v1/compliance/my-policies": {
-      "any_of": [
-        "session.authenticated"
-      ],
+      "any_of": ["session.authenticated"],
       "school_wide": false
     },
     "GET /api/v1/compliance/my-policies/{policy_id}/file": {
-      "any_of": [
-        "session.authenticated"
-      ],
+      "any_of": ["session.authenticated"],
       "school_wide": false
     },
     "GET /api/v1/compliance/policies": {
-      "any_of": [
-        "compliance.read"
-      ],
+      "any_of": ["compliance.read"],
       "school_wide": true
     },
     "GET /api/v1/compliance/policies/{policy_id}": {
-      "any_of": [
-        "compliance.read"
-      ],
+      "any_of": ["compliance.read"],
       "school_wide": true
     },
     "GET /api/v1/compliance/policy-templates": {
-      "any_of": [
-        "compliance.read"
-      ],
+      "any_of": ["compliance.read"],
       "school_wide": true
     },
     "GET /api/v1/compliance/summary": {
-      "any_of": [
-        "compliance.read"
-      ],
+      "any_of": ["compliance.read"],
       "school_wide": true
     },
     "GET /api/v1/compliance/wellbeing": {
-      "any_of": [
-        "compliance.read"
-      ],
+      "any_of": ["compliance.read"],
       "school_wide": true
     },
     "GET /api/v1/compliance/wellbeing/helplines/print": {
-      "any_of": [
-        "compliance.read"
-      ],
+      "any_of": ["compliance.read"],
       "school_wide": true
     },
     "GET /api/v1/compliance/wellbeing/policy-template": {
-      "any_of": [
-        "compliance.read"
-      ],
+      "any_of": ["compliance.read"],
       "school_wide": true
     },
     "GET /api/v1/compliance/wellbeing/print": {
-      "any_of": [
-        "compliance.read"
-      ],
+      "any_of": ["compliance.read"],
       "school_wide": true
     },
     "GET /api/v1/compliance/wellbeing/sessions": {
-      "any_of": [
-        "compliance.read"
-      ],
+      "any_of": ["compliance.read"],
       "school_wide": true
     },
     "GET /api/v1/consent-purposes": {
-      "any_of": [
-        "consent.read",
-        "consent.record",
-        "tenant.settings.manage"
-      ],
+      "any_of": ["consent.read", "consent.record", "tenant.settings.manage"],
       "school_wide": false
     },
     "GET /api/v1/consents/forms": {
-      "any_of": [
-        "consent.read",
-        "consent.record"
-      ],
+      "any_of": ["consent.read", "consent.record"],
       "school_wide": false
     },
     "GET /api/v1/consents/summary": {
-      "any_of": [
-        "consent.read",
-        "consent.record"
-      ],
+      "any_of": ["consent.read", "consent.record"],
       "school_wide": false
     },
     "GET /api/v1/disclosure/draft": {
-      "any_of": [
-        "disclosure.edit"
-      ],
+      "any_of": ["disclosure.edit"],
       "school_wide": true
     },
     "GET /api/v1/disclosure/format": {
-      "any_of": [
-        "disclosure.edit"
-      ],
+      "any_of": ["disclosure.edit"],
       "school_wide": true
     },
     "GET /api/v1/disclosure/link": {
-      "any_of": [
-        "disclosure.edit"
-      ],
+      "any_of": ["disclosure.edit"],
       "school_wide": true
     },
     "GET /api/v1/disclosure/snapshots": {
-      "any_of": [
-        "disclosure.edit"
-      ],
+      "any_of": ["disclosure.edit"],
       "school_wide": true
     },
     "GET /api/v1/disclosure/snapshots/{snapshot_id}": {
-      "any_of": [
-        "disclosure.edit"
-      ],
+      "any_of": ["disclosure.edit"],
       "school_wide": true
     },
     "GET /api/v1/disclosure/snapshots/{snapshot_id}/download-url": {
-      "any_of": [
-        "disclosure.edit"
-      ],
+      "any_of": ["disclosure.edit"],
       "school_wide": true
     },
     "GET /api/v1/documents": {
-      "any_of": [
-        "document.read"
-      ],
+      "any_of": ["document.read"],
       "school_wide": false
     },
     "GET /api/v1/documents/{document_id}": {
-      "any_of": [
-        "document.read"
-      ],
+      "any_of": ["document.read"],
       "school_wide": false
     },
     "GET /api/v1/documents/{document_id}/download-url": {
-      "any_of": [
-        "document.read"
-      ],
+      "any_of": ["document.read"],
       "school_wide": false
     },
     "GET /api/v1/documents/{document_id}/pages/{n}": {
-      "any_of": [
-        "document.read"
-      ],
+      "any_of": ["document.read"],
       "school_wide": false
     },
     "GET /api/v1/documents/{document_id}/sheet": {
-      "any_of": [
-        "document.read"
-      ],
+      "any_of": ["document.read"],
       "school_wide": false
     },
     "GET /api/v1/dq/apaar-board": {
-      "any_of": [
-        "dq.readiness.read"
-      ],
+      "any_of": ["dq.readiness.read"],
       "school_wide": false
     },
     "GET /api/v1/dq/apaar-board/print": {
-      "any_of": [
-        "dq.readiness.read"
-      ],
+      "any_of": ["dq.readiness.read"],
       "school_wide": false
     },
     "GET /api/v1/dq/calendar": {
-      "any_of": [
-        "dq.readiness.read"
-      ],
+      "any_of": ["dq.readiness.read"],
       "school_wide": false
     },
     "GET /api/v1/dq/calendar/assignees": {
-      "any_of": [
-        "readiness.calendar.manage"
-      ],
+      "any_of": ["readiness.calendar.manage"],
       "school_wide": true
     },
     "GET /api/v1/dq/findings": {
-      "any_of": [
-        "dq.findings.read"
-      ],
+      "any_of": ["dq.findings.read"],
       "school_wide": false
     },
     "GET /api/v1/dq/findings/{finding_id}": {
-      "any_of": [
-        "dq.findings.read"
-      ],
+      "any_of": ["dq.findings.read"],
       "school_wide": false
     },
     "GET /api/v1/dq/profiles": {
-      "any_of": [
-        "dq.findings.read"
-      ],
+      "any_of": ["dq.findings.read"],
       "school_wide": false
     },
     "GET /api/v1/dq/readiness": {
-      "any_of": [
-        "dq.readiness.read"
-      ],
+      "any_of": ["dq.readiness.read"],
       "school_wide": false
     },
     "GET /api/v1/dq/readiness/{profile_key}": {
-      "any_of": [
-        "dq.readiness.read"
-      ],
+      "any_of": ["dq.readiness.read"],
       "school_wide": false
     },
     "GET /api/v1/dq/readiness/{profile_key}/board-letter": {
-      "any_of": [
-        "export.portal"
-      ],
+      "any_of": ["export.portal"],
       "school_wide": false
     },
     "GET /api/v1/dq/readiness/{profile_key}/class-list": {
-      "any_of": [
-        "dq.readiness.read"
-      ],
+      "any_of": ["dq.readiness.read"],
       "school_wide": false
     },
     "GET /api/v1/dq/readiness/{profile_key}/fix-letters": {
-      "any_of": [
-        "dq.readiness.manage"
-      ],
+      "any_of": ["dq.readiness.manage"],
       "school_wide": false
     },
     "GET /api/v1/dq/readiness/{profile_key}/follow-ups": {
-      "any_of": [
-        "dq.readiness.read"
-      ],
+      "any_of": ["dq.readiness.read"],
       "school_wide": false
     },
     "GET /api/v1/dq/readiness/{profile_key}/follow-ups/{student_id}": {
-      "any_of": [
-        "dq.readiness.read"
-      ],
+      "any_of": ["dq.readiness.read"],
       "school_wide": false
     },
     "GET /api/v1/dq/readiness/{profile_key}/parent-letters": {
-      "any_of": [
-        "dq.readiness.manage"
-      ],
+      "any_of": ["dq.readiness.manage"],
       "school_wide": false
     },
     "GET /api/v1/dq/readiness/{profile_key}/slips": {
-      "any_of": [
-        "dq.readiness.read"
-      ],
+      "any_of": ["dq.readiness.read"],
       "school_wide": false
     },
     "GET /api/v1/dq/readiness/{profile_key}/students": {
-      "any_of": [
-        "dq.readiness.read"
-      ],
+      "any_of": ["dq.readiness.read"],
       "school_wide": false
     },
     "GET /api/v1/dq/readiness/{profile_key}/students/{student_id}": {
-      "any_of": [
-        "dq.readiness.read"
-      ],
+      "any_of": ["dq.readiness.read"],
       "school_wide": false
     },
     "GET /api/v1/dq/rules": {
-      "any_of": [
-        "dq.findings.read"
-      ],
+      "any_of": ["dq.findings.read"],
       "school_wide": false
     },
     "GET /api/v1/dq/runs/{run_id}": {
-      "any_of": [
-        "dq.findings.read"
-      ],
+      "any_of": ["dq.findings.read"],
       "school_wide": false
     },
     "GET /api/v1/dq/summary": {
-      "any_of": [
-        "dq.findings.read"
-      ],
+      "any_of": ["dq.findings.read"],
       "school_wide": false
     },
     "GET /api/v1/dq/udise-corrections": {
-      "any_of": [
-        "dq.readiness.manage"
-      ],
+      "any_of": ["dq.readiness.manage"],
       "school_wide": false
     },
     "GET /api/v1/dq/udise-corrections/candidates": {
-      "any_of": [
-        "dq.readiness.manage"
-      ],
+      "any_of": ["dq.readiness.manage"],
       "school_wide": false
     },
     "GET /api/v1/dq/udise-corrections/{correction_id}": {
-      "any_of": [
-        "dq.readiness.manage"
-      ],
+      "any_of": ["dq.readiness.manage"],
       "school_wide": false
     },
     "GET /api/v1/dq/udise-corrections/{correction_id}/letter": {
-      "any_of": [
-        "export.portal"
-      ],
+      "any_of": ["export.portal"],
       "school_wide": false
     },
     "GET /api/v1/dq/udise-todo": {
-      "any_of": [
-        "dq.readiness.read"
-      ],
+      "any_of": ["dq.readiness.read"],
       "school_wide": false
     },
     "GET /api/v1/exam-invigilators": {
-      "any_of": [
-        "exam.schedule.manage"
-      ],
+      "any_of": ["exam.schedule.manage"],
       "school_wide": true
     },
     "GET /api/v1/exam-rooms": {
-      "any_of": [
-        "exam.schedule.read"
-      ],
+      "any_of": ["exam.schedule.read"],
       "school_wide": false
     },
     "GET /api/v1/exams": {
@@ -1474,28 +1139,19 @@
       "school_wide": false
     },
     "GET /api/v1/exams/{exam_id}/duty-chart/print": {
-      "any_of": [
-        "exam.schedule.read"
-      ],
+      "any_of": ["exam.schedule.read"],
       "school_wide": true
     },
     "GET /api/v1/exams/{exam_id}/schedule": {
-      "any_of": [
-        "exam.schedule.read"
-      ],
+      "any_of": ["exam.schedule.read"],
       "school_wide": false
     },
     "GET /api/v1/exams/{exam_id}/sections/{section_id}/hall-tickets/print": {
-      "any_of": [
-        "exam.schedule.read"
-      ],
+      "any_of": ["exam.schedule.read"],
       "school_wide": false
     },
     "GET /api/v1/export-profiles": {
-      "any_of": [
-        "export.board",
-        "export.portal"
-      ],
+      "any_of": ["export.board", "export.portal"],
       "school_wide": false
     },
     "GET /api/v1/exports": {
@@ -1514,15 +1170,11 @@
       "school_wide": false
     },
     "GET /api/v1/exports/board-marks/{profile_key}/sheet": {
-      "any_of": [
-        "export.board"
-      ],
+      "any_of": ["export.board"],
       "school_wide": true
     },
     "GET /api/v1/exports/second-exam/{profile_key}/sheet": {
-      "any_of": [
-        "export.board"
-      ],
+      "any_of": ["export.board"],
       "school_wide": true
     },
     "GET /api/v1/exports/{export_id}": {
@@ -1556,80 +1208,47 @@
       "school_wide": false
     },
     "GET /api/v1/extraction-batches": {
-      "any_of": [
-        "import.run"
-      ],
+      "any_of": ["import.run"],
       "school_wide": true
     },
     "GET /api/v1/extraction-batches/{batch_id}": {
-      "any_of": [
-        "import.run"
-      ],
+      "any_of": ["import.run"],
       "school_wide": true
     },
     "GET /api/v1/extraction-items": {
-      "any_of": [
-        "import.run"
-      ],
+      "any_of": ["import.run"],
       "school_wide": true
     },
     "GET /api/v1/extraction-items/{item_id}": {
-      "any_of": [
-        "import.run"
-      ],
+      "any_of": ["import.run"],
       "school_wide": true
     },
     "GET /api/v1/fees/accounts/{account_id}": {
-      "any_of": [
-        "fee.collect",
-        "finance.read"
-      ],
+      "any_of": ["fee.collect", "finance.read"],
       "school_wide": false
     },
     "GET /api/v1/fees/accounts/{account_id}/adjustments": {
-      "any_of": [
-        "finance.read",
-        "fee.manage",
-        "fee.concession.approve"
-      ],
+      "any_of": ["finance.read", "fee.manage", "fee.concession.approve"],
       "school_wide": false
     },
     "GET /api/v1/fees/accounts/{account_id}/autopay": {
-      "any_of": [
-        "fee.collect",
-        "fee.manage",
-        "finance.read"
-      ],
+      "any_of": ["fee.collect", "fee.manage", "finance.read"],
       "school_wide": false
     },
     "GET /api/v1/fees/accounts/{account_id}/concessions": {
-      "any_of": [
-        "finance.read",
-        "fee.concession.request",
-        "fee.concession.approve"
-      ],
+      "any_of": ["finance.read", "fee.concession.request", "fee.concession.approve"],
       "school_wide": false
     },
     "GET /api/v1/fees/accounts/{account_id}/financed-payments": {
-      "any_of": [
-        "fee.collect",
-        "fee.manage",
-        "fee.reconcile",
-        "finance.read"
-      ],
+      "any_of": ["fee.collect", "fee.manage", "fee.reconcile", "finance.read"],
       "school_wide": false
     },
     "GET /api/v1/fees/accounts/{account_id}/followups": {
-      "any_of": [
-        "finance.read"
-      ],
+      "any_of": ["finance.read"],
       "school_wide": true
     },
     "GET /api/v1/fees/accounts/{account_id}/payment-intents": {
-      "any_of": [
-        "fee.collect",
-        "finance.read"
-      ],
+      "any_of": ["fee.collect", "finance.read"],
       "school_wide": false
     },
     "GET /api/v1/fees/accounts/{account_id}/sponsorships": {
@@ -1643,33 +1262,19 @@
       "school_wide": false
     },
     "GET /api/v1/fees/accounts/{account_id}/statement": {
-      "any_of": [
-        "fee.collect",
-        "finance.read"
-      ],
+      "any_of": ["fee.collect", "finance.read"],
       "school_wide": false
     },
     "GET /api/v1/fees/accounts/{account_id}/statement/print": {
-      "any_of": [
-        "fee.collect",
-        "finance.read"
-      ],
+      "any_of": ["fee.collect", "finance.read"],
       "school_wide": false
     },
     "GET /api/v1/fees/addons": {
-      "any_of": [
-        "fee.addon.read",
-        "finance.read",
-        "fee.manage"
-      ],
+      "any_of": ["fee.addon.read", "finance.read", "fee.manage"],
       "school_wide": false
     },
     "GET /api/v1/fees/addons/{addon_id}/students": {
-      "any_of": [
-        "fee.addon.read",
-        "finance.read",
-        "fee.manage"
-      ],
+      "any_of": ["fee.addon.read", "finance.read", "fee.manage"],
       "school_wide": false
     },
     "GET /api/v1/fees/approvals": {
@@ -1686,430 +1291,255 @@
       "school_wide": false
     },
     "GET /api/v1/fees/autopay/mandates": {
-      "any_of": [
-        "fee.collect",
-        "fee.manage",
-        "finance.read"
-      ],
+      "any_of": ["fee.collect", "fee.manage", "finance.read"],
       "school_wide": false
     },
     "GET /api/v1/fees/autopay/mandates/{mandate_id}": {
-      "any_of": [
-        "fee.collect",
-        "fee.manage",
-        "finance.read"
-      ],
+      "any_of": ["fee.collect", "fee.manage", "finance.read"],
       "school_wide": false
     },
     "GET /api/v1/fees/autopay/settings": {
-      "any_of": [
-        "fee.collect",
-        "fee.manage",
-        "finance.read"
-      ],
+      "any_of": ["fee.collect", "fee.manage", "finance.read"],
       "school_wide": false
     },
     "GET /api/v1/fees/bank-statement-presets": {
-      "any_of": [
-        "fee.reconcile"
-      ],
+      "any_of": ["fee.reconcile"],
       "school_wide": true
     },
     "GET /api/v1/fees/bank-statements": {
-      "any_of": [
-        "fee.reconcile"
-      ],
+      "any_of": ["fee.reconcile"],
       "school_wide": true
     },
     "GET /api/v1/fees/bank-statements/{statement_id}": {
-      "any_of": [
-        "fee.reconcile"
-      ],
+      "any_of": ["fee.reconcile"],
       "school_wide": true
     },
     "GET /api/v1/fees/before-exams": {
-      "any_of": [
-        "finance.read"
-      ],
+      "any_of": ["finance.read"],
       "school_wide": true
     },
     "GET /api/v1/fees/before-exams/exams": {
-      "any_of": [
-        "finance.read"
-      ],
+      "any_of": ["finance.read"],
       "school_wide": true
     },
     "GET /api/v1/fees/before-exams/print": {
-      "any_of": [
-        "finance.read"
-      ],
+      "any_of": ["finance.read"],
       "school_wide": true
     },
     "GET /api/v1/fees/before-exams/summary/print": {
-      "any_of": [
-        "finance.read"
-      ],
+      "any_of": ["finance.read"],
       "school_wide": true
     },
     "GET /api/v1/fees/cheques": {
-      "any_of": [
-        "fee.collect",
-        "fee.reconcile"
-      ],
+      "any_of": ["fee.collect", "fee.reconcile"],
       "school_wide": false
     },
     "GET /api/v1/fees/cheques/deposit-slip/print": {
-      "any_of": [
-        "fee.collect",
-        "fee.reconcile"
-      ],
+      "any_of": ["fee.collect", "fee.reconcile"],
       "school_wide": false
     },
     "GET /api/v1/fees/dues": {
-      "any_of": [
-        "finance.read"
-      ],
+      "any_of": ["finance.read"],
       "school_wide": true
     },
     "GET /api/v1/fees/dues.csv": {
-      "any_of": [
-        "fee.report"
-      ],
+      "any_of": ["fee.report"],
       "school_wide": true
     },
     "GET /api/v1/fees/dues/slips/print": {
-      "any_of": [
-        "finance.read"
-      ],
+      "any_of": ["finance.read"],
       "school_wide": true
     },
     "GET /api/v1/fees/family-payments/receipts": {
-      "any_of": [
-        "fee.collect",
-        "finance.read"
-      ],
+      "any_of": ["fee.collect", "finance.read"],
       "school_wide": false
     },
     "GET /api/v1/fees/family-payments/slip": {
-      "any_of": [
-        "fee.collect",
-        "finance.read"
-      ],
+      "any_of": ["fee.collect", "finance.read"],
       "school_wide": false
     },
     "GET /api/v1/fees/financed-payments": {
-      "any_of": [
-        "fee.collect",
-        "fee.manage",
-        "fee.reconcile",
-        "finance.read"
-      ],
+      "any_of": ["fee.collect", "fee.manage", "fee.reconcile", "finance.read"],
       "school_wide": false
     },
     "GET /api/v1/fees/financed-payments/{financed_payment_id}": {
-      "any_of": [
-        "fee.collect",
-        "fee.manage",
-        "fee.reconcile",
-        "finance.read"
-      ],
+      "any_of": ["fee.collect", "fee.manage", "fee.reconcile", "finance.read"],
       "school_wide": false
     },
     "GET /api/v1/fees/financing/partners": {
-      "any_of": [
-        "fee.collect",
-        "fee.manage",
-        "fee.reconcile",
-        "finance.read"
-      ],
+      "any_of": ["fee.collect", "fee.manage", "fee.reconcile", "finance.read"],
       "school_wide": false
     },
     "GET /api/v1/fees/financing/review": {
-      "any_of": [
-        "fee.reconcile"
-      ],
+      "any_of": ["fee.reconcile"],
       "school_wide": true
     },
     "GET /api/v1/fees/financing/settings": {
-      "any_of": [
-        "fee.collect",
-        "fee.manage",
-        "fee.reconcile",
-        "finance.read"
-      ],
+      "any_of": ["fee.collect", "fee.manage", "fee.reconcile", "finance.read"],
       "school_wide": false
     },
     "GET /api/v1/fees/financing/settlements": {
-      "any_of": [
-        "fee.reconcile"
-      ],
+      "any_of": ["fee.reconcile"],
       "school_wide": true
     },
     "GET /api/v1/fees/financing/settlements/{settlement_import_id}": {
-      "any_of": [
-        "fee.reconcile"
-      ],
+      "any_of": ["fee.reconcile"],
       "school_wide": true
     },
     "GET /api/v1/fees/followups/promises": {
-      "any_of": [
-        "finance.read"
-      ],
+      "any_of": ["finance.read"],
       "school_wide": true
     },
     "GET /api/v1/fees/heads": {
-      "any_of": [
-        "finance.read",
-        "fee.collect",
-        "fee.manage"
-      ],
+      "any_of": ["finance.read", "fee.collect", "fee.manage"],
       "school_wide": false
     },
     "GET /api/v1/fees/payment-intents/{intent_id}": {
-      "any_of": [
-        "fee.collect",
-        "finance.read"
-      ],
+      "any_of": ["fee.collect", "finance.read"],
       "school_wide": false
     },
     "GET /api/v1/fees/plans": {
-      "any_of": [
-        "finance.read",
-        "fee.manage"
-      ],
+      "any_of": ["finance.read", "fee.manage"],
       "school_wide": false
     },
     "GET /api/v1/fees/plans/{plan_id}": {
-      "any_of": [
-        "finance.read",
-        "fee.manage"
-      ],
+      "any_of": ["finance.read", "fee.manage"],
       "school_wide": false
     },
     "GET /api/v1/fees/plans/{plan_id}/differences": {
-      "any_of": [
-        "finance.read",
-        "fee.manage"
-      ],
+      "any_of": ["finance.read", "fee.manage"],
       "school_wide": false
     },
     "GET /api/v1/fees/receipts": {
-      "any_of": [
-        "fee.collect",
-        "finance.read"
-      ],
+      "any_of": ["fee.collect", "finance.read"],
       "school_wide": false
     },
     "GET /api/v1/fees/receipts/{receipt_id}": {
-      "any_of": [
-        "fee.collect",
-        "finance.read"
-      ],
+      "any_of": ["fee.collect", "finance.read"],
       "school_wide": false
     },
     "GET /api/v1/fees/receipts/{receipt_id}/download-url": {
-      "any_of": [
-        "fee.collect",
-        "finance.read"
-      ],
+      "any_of": ["fee.collect", "finance.read"],
       "school_wide": false
     },
     "GET /api/v1/fees/receipts/{receipt_id}/print": {
-      "any_of": [
-        "fee.collect",
-        "finance.read"
-      ],
+      "any_of": ["fee.collect", "finance.read"],
       "school_wide": false
     },
     "GET /api/v1/fees/receipts/{receipt_id}/whatsapp": {
-      "any_of": [
-        "fee.collect",
-        "message.send"
-      ],
+      "any_of": ["fee.collect", "message.send"],
       "school_wide": false
     },
     "GET /api/v1/fees/reconciliation/online": {
-      "any_of": [
-        "fee.reconcile",
-        "finance.read"
-      ],
+      "any_of": ["fee.reconcile", "finance.read"],
       "school_wide": false
     },
     "GET /api/v1/fees/reconciliation/online/summary": {
-      "any_of": [
-        "fee.reconcile",
-        "finance.read"
-      ],
+      "any_of": ["fee.reconcile", "finance.read"],
       "school_wide": false
     },
     "GET /api/v1/fees/refunds/{refund_id}/print": {
-      "any_of": [
-        "fee.collect",
-        "finance.read"
-      ],
+      "any_of": ["fee.collect", "finance.read"],
       "school_wide": false
     },
     "GET /api/v1/fees/reports/ageing": {
-      "any_of": [
-        "finance.read"
-      ],
+      "any_of": ["finance.read"],
       "school_wide": true
     },
     "GET /api/v1/fees/reports/ageing/download": {
-      "any_of": [
-        "fee.report"
-      ],
+      "any_of": ["fee.report"],
       "school_wide": true
     },
     "GET /api/v1/fees/reports/collections": {
-      "any_of": [
-        "finance.read"
-      ],
+      "any_of": ["finance.read"],
       "school_wide": true
     },
     "GET /api/v1/fees/reports/collections/download": {
-      "any_of": [
-        "fee.report"
-      ],
+      "any_of": ["fee.report"],
       "school_wide": true
     },
     "GET /api/v1/fees/reports/collections/print": {
-      "any_of": [
-        "finance.read"
-      ],
+      "any_of": ["finance.read"],
       "school_wide": true
     },
     "GET /api/v1/fees/reports/daily": {
-      "any_of": [
-        "finance.read"
-      ],
+      "any_of": ["finance.read"],
       "school_wide": true
     },
     "GET /api/v1/fees/reports/daily.csv": {
-      "any_of": [
-        "fee.report"
-      ],
+      "any_of": ["fee.report"],
       "school_wide": true
     },
     "GET /api/v1/fees/reports/daily/print": {
-      "any_of": [
-        "finance.read"
-      ],
+      "any_of": ["finance.read"],
       "school_wide": true
     },
     "GET /api/v1/fees/reports/dcb": {
-      "any_of": [
-        "finance.read"
-      ],
+      "any_of": ["finance.read"],
       "school_wide": true
     },
     "GET /api/v1/fees/reports/dcb/download": {
-      "any_of": [
-        "fee.report"
-      ],
+      "any_of": ["fee.report"],
       "school_wide": true
     },
     "GET /api/v1/fees/reports/financing": {
-      "any_of": [
-        "finance.read",
-        "fee.reconcile",
-        "fee.manage"
-      ],
+      "any_of": ["finance.read", "fee.reconcile", "fee.manage"],
       "school_wide": false
     },
     "GET /api/v1/fees/reports/financing.csv": {
-      "any_of": [
-        "fee.report"
-      ],
+      "any_of": ["fee.report"],
       "school_wide": true
     },
     "GET /api/v1/fees/reports/left-with-dues": {
-      "any_of": [
-        "finance.read"
-      ],
+      "any_of": ["finance.read"],
       "school_wide": true
     },
     "GET /api/v1/fees/reports/left-with-dues.csv": {
-      "any_of": [
-        "fee.report"
-      ],
+      "any_of": ["fee.report"],
       "school_wide": true
     },
     "GET /api/v1/fees/reports/receipt-series": {
-      "any_of": [
-        "finance.read"
-      ],
+      "any_of": ["finance.read"],
       "school_wide": true
     },
     "GET /api/v1/fees/reports/registers": {
-      "any_of": [
-        "finance.read"
-      ],
+      "any_of": ["finance.read"],
       "school_wide": true
     },
     "GET /api/v1/fees/reports/registers/download": {
-      "any_of": [
-        "fee.report"
-      ],
+      "any_of": ["fee.report"],
       "school_wide": true
     },
     "GET /api/v1/fees/reports/sibling-concessions": {
-      "any_of": [
-        "finance.read",
-        "fee.manage"
-      ],
+      "any_of": ["finance.read", "fee.manage"],
       "school_wide": false
     },
     "GET /api/v1/fees/reports/sponsors": {
-      "any_of": [
-        "finance.read",
-        "fee.manage"
-      ],
+      "any_of": ["finance.read", "fee.manage"],
       "school_wide": false
     },
     "GET /api/v1/fees/reports/upi": {
-      "any_of": [
-        "fee.reconcile",
-        "finance.read"
-      ],
+      "any_of": ["fee.reconcile", "finance.read"],
       "school_wide": false
     },
     "GET /api/v1/fees/reports/year-end-pack": {
-      "any_of": [
-        "fee.report"
-      ],
+      "any_of": ["fee.report"],
       "school_wide": true
     },
     "GET /api/v1/fees/settings": {
-      "any_of": [
-        "finance.read",
-        "fee.manage"
-      ],
+      "any_of": ["finance.read", "fee.manage"],
       "school_wide": false
     },
     "GET /api/v1/fees/sibling-concessions": {
-      "any_of": [
-        "fee.concession.request",
-        "fee.concession.approve",
-        "fee.manage"
-      ],
+      "any_of": ["fee.concession.request", "fee.concession.approve", "fee.manage"],
       "school_wide": false
     },
     "GET /api/v1/fees/sibling-rule": {
-      "any_of": [
-        "fee.manage",
-        "fee.concession.request",
-        "fee.concession.approve",
-        "finance.read"
-      ],
+      "any_of": ["fee.manage", "fee.concession.request", "fee.concession.approve", "finance.read"],
       "school_wide": false
     },
     "GET /api/v1/fees/sponsor-payments/{sponsor_payment_id}": {
-      "any_of": [
-        "fee.collect",
-        "finance.read",
-        "fee.manage"
-      ],
+      "any_of": ["fee.collect", "finance.read", "fee.manage"],
       "school_wide": false
     },
     "GET /api/v1/fees/sponsors": {
@@ -2133,25 +1563,15 @@
       "school_wide": false
     },
     "GET /api/v1/fees/sponsors/{sponsor_id}/payments": {
-      "any_of": [
-        "fee.collect",
-        "finance.read",
-        "fee.manage"
-      ],
+      "any_of": ["fee.collect", "finance.read", "fee.manage"],
       "school_wide": false
     },
     "GET /api/v1/fees/sponsors/{sponsor_id}/statement": {
-      "any_of": [
-        "finance.read",
-        "fee.manage"
-      ],
+      "any_of": ["finance.read", "fee.manage"],
       "school_wide": false
     },
     "GET /api/v1/fees/sponsors/{sponsor_id}/statement/print": {
-      "any_of": [
-        "finance.read",
-        "fee.manage"
-      ],
+      "any_of": ["finance.read", "fee.manage"],
       "school_wide": false
     },
     "GET /api/v1/fees/sponsorships": {
@@ -2190,477 +1610,295 @@
       "school_wide": false
     },
     "GET /api/v1/fees/structure-changes": {
-      "any_of": [
-        "finance.read",
-        "fee.manage"
-      ],
+      "any_of": ["finance.read", "fee.manage"],
       "school_wide": false
     },
     "GET /api/v1/fees/structure-notice": {
-      "any_of": [
-        "finance.read",
-        "fee.manage"
-      ],
+      "any_of": ["finance.read", "fee.manage"],
       "school_wide": false
     },
     "GET /api/v1/fees/structure-notice/print": {
-      "any_of": [
-        "finance.read",
-        "fee.manage"
-      ],
+      "any_of": ["finance.read", "fee.manage"],
       "school_wide": false
     },
     "GET /api/v1/fees/students/{student_id}/family": {
-      "any_of": [
-        "fee.collect",
-        "finance.read"
-      ],
+      "any_of": ["fee.collect", "finance.read"],
       "school_wide": false
     },
     "GET /api/v1/fees/students/{student_id}/years": {
-      "any_of": [
-        "fee.collect",
-        "finance.read"
-      ],
+      "any_of": ["fee.collect", "finance.read"],
       "school_wide": false
     },
     "GET /api/v1/fees/tax-certificates": {
-      "any_of": [
-        "fee.collect",
-        "finance.read"
-      ],
+      "any_of": ["fee.collect", "finance.read"],
       "school_wide": false
     },
     "GET /api/v1/fees/tax-certificates/{tax_certificate_id}": {
-      "any_of": [
-        "fee.collect",
-        "finance.read"
-      ],
+      "any_of": ["fee.collect", "finance.read"],
       "school_wide": false
     },
     "GET /api/v1/fees/tax-certificates/{tax_certificate_id}/download-url": {
-      "any_of": [
-        "fee.collect",
-        "finance.read"
-      ],
+      "any_of": ["fee.collect", "finance.read"],
       "school_wide": false
     },
     "GET /api/v1/fees/tax-certificates/{tax_certificate_id}/print": {
-      "any_of": [
-        "fee.collect",
-        "finance.read"
-      ],
+      "any_of": ["fee.collect", "finance.read"],
       "school_wide": false
     },
     "GET /api/v1/fees/upi-exceptions": {
-      "any_of": [
-        "fee.reconcile"
-      ],
+      "any_of": ["fee.reconcile"],
       "school_wide": true
     },
     "GET /api/v1/fees/upi-settings": {
-      "any_of": [
-        "fee.collect",
-        "fee.manage",
-        "finance.read",
-        "fee.reconcile"
-      ],
+      "any_of": ["fee.collect", "fee.manage", "finance.read", "fee.reconcile"],
       "school_wide": false
     },
     "GET /api/v1/fees/upi-settings/qr.svg": {
-      "any_of": [
-        "fee.collect",
-        "fee.manage",
-        "finance.read",
-        "fee.reconcile"
-      ],
+      "any_of": ["fee.collect", "fee.manage", "finance.read", "fee.reconcile"],
       "school_wide": false
     },
     "GET /api/v1/go-live": {
-      "any_of": [
-        "tenant.structure.manage"
-      ],
+      "any_of": ["tenant.structure.manage"],
       "school_wide": true
     },
     "GET /api/v1/guardians/{guardian_id}/contact-change-slip": {
-      "any_of": [
-        "messaging.optin.record"
-      ],
+      "any_of": ["messaging.optin.record"],
       "school_wide": false
     },
     "GET /api/v1/guardians/{guardian_id}/optins": {
-      "any_of": [
-        "message.read",
-        "messaging.optin.record"
-      ],
+      "any_of": ["message.read", "messaging.optin.record"],
       "school_wide": false
     },
     "GET /api/v1/hall-ticket-files/{export_id}": {
-      "any_of": [
-        "exam.schedule.read"
-      ],
+      "any_of": ["exam.schedule.read"],
       "school_wide": false
     },
     "GET /api/v1/hall-ticket-files/{export_id}/download-url": {
-      "any_of": [
-        "exam.schedule.read"
-      ],
+      "any_of": ["exam.schedule.read"],
       "school_wide": false
     },
     "GET /api/v1/hpc-batches": {
-      "any_of": [
-        "hpc.read",
-        "hpc.record",
-        "hpc.setup",
-        "hpc.generate",
-        "hpc.approve"
-      ],
+      "any_of": ["hpc.read", "hpc.record", "hpc.setup", "hpc.generate", "hpc.approve"],
       "school_wide": false
     },
     "GET /api/v1/hpc-batches/{hpc_batch_id}": {
-      "any_of": [
-        "hpc.read",
-        "hpc.generate",
-        "hpc.approve"
-      ],
+      "any_of": ["hpc.read", "hpc.generate", "hpc.approve"],
       "school_wide": false
     },
     "GET /api/v1/hpc-batches/{hpc_batch_id}/print": {
-      "any_of": [
-        "hpc.read",
-        "hpc.generate",
-        "hpc.approve"
-      ],
+      "any_of": ["hpc.read", "hpc.generate", "hpc.approve"],
       "school_wide": false
     },
     "GET /api/v1/hpc-cards/{hpc_card_id}/download-url": {
-      "any_of": [
-        "hpc.read"
-      ],
+      "any_of": ["hpc.read"],
       "school_wide": false
     },
     "GET /api/v1/hpc-cards/{hpc_card_id}/print": {
-      "any_of": [
-        "hpc.read",
-        "hpc.generate",
-        "hpc.approve"
-      ],
+      "any_of": ["hpc.read", "hpc.generate", "hpc.approve"],
       "school_wide": false
     },
     "GET /api/v1/hpc/formats": {
-      "any_of": [
-        "hpc.read",
-        "hpc.record",
-        "hpc.setup",
-        "hpc.generate",
-        "hpc.approve"
-      ],
+      "any_of": ["hpc.read", "hpc.record", "hpc.setup", "hpc.generate", "hpc.approve"],
       "school_wide": false
     },
     "GET /api/v1/import-presets": {
-      "any_of": [
-        "import.run"
-      ],
+      "any_of": ["import.run"],
       "school_wide": false
     },
     "GET /api/v1/import-presets/template": {
-      "any_of": [
-        "import.run"
-      ],
+      "any_of": ["import.run"],
       "school_wide": false
     },
     "GET /api/v1/import-templates": {
-      "any_of": [
-        "import.run"
-      ],
+      "any_of": ["import.run"],
       "school_wide": false
     },
     "GET /api/v1/imports": {
-      "any_of": [
-        "import.run"
-      ],
+      "any_of": ["import.run"],
       "school_wide": false
     },
     "GET /api/v1/imports/{import_id}": {
-      "any_of": [
-        "import.run"
-      ],
+      "any_of": ["import.run"],
       "school_wide": false
     },
     "GET /api/v1/imports/{import_id}/preset-mapping": {
-      "any_of": [
-        "import.run"
-      ],
+      "any_of": ["import.run"],
       "school_wide": false
     },
     "GET /api/v1/imports/{import_id}/rows": {
-      "any_of": [
-        "import.run"
-      ],
+      "any_of": ["import.run"],
       "school_wide": false
     },
     "GET /api/v1/imports/{import_id}/sheet": {
-      "any_of": [
-        "import.run"
-      ],
+      "any_of": ["import.run"],
       "school_wide": false
     },
     "GET /api/v1/imports/{import_id}/sheet/export": {
-      "any_of": [
-        "import.run"
-      ],
+      "any_of": ["import.run"],
       "school_wide": false
     },
     "GET /api/v1/insights/counts": {
-      "any_of": [
-        "insights.counts_read"
-      ],
+      "any_of": ["insights.counts_read"],
       "school_wide": true
     },
     "GET /api/v1/insights/flags": {
-      "any_of": [
-        "insights.read"
-      ],
+      "any_of": ["insights.read"],
       "school_wide": false
     },
     "GET /api/v1/insights/flags/{flag_id}": {
-      "any_of": [
-        "insights.read"
-      ],
+      "any_of": ["insights.read"],
       "school_wide": false
     },
     "GET /api/v1/insights/flags/{flag_id}/owners": {
-      "any_of": [
-        "insights.manage"
-      ],
+      "any_of": ["insights.manage"],
       "school_wide": true
     },
     "GET /api/v1/insights/settings": {
-      "any_of": [
-        "insights.read"
-      ],
+      "any_of": ["insights.read"],
       "school_wide": false
     },
     "GET /api/v1/insights/summary": {
-      "any_of": [
-        "insights.read"
-      ],
+      "any_of": ["insights.read"],
       "school_wide": false
     },
     "GET /api/v1/invigilation-duties/mine": {
-      "any_of": [
-        "exam.schedule.read"
-      ],
+      "any_of": ["exam.schedule.read"],
       "school_wide": false
     },
     "GET /api/v1/knowledge/conversations": {
-      "any_of": [
-        "kb.ask"
-      ],
+      "any_of": ["kb.ask"],
       "school_wide": false
     },
     "GET /api/v1/knowledge/conversations/{conversation_id}": {
-      "any_of": [
-        "kb.ask"
-      ],
+      "any_of": ["kb.ask"],
       "school_wide": false
     },
     "GET /api/v1/knowledge/data-handling": {
-      "any_of": [
-        "kb.ask",
-        "tenant.settings.manage"
-      ],
+      "any_of": ["kb.ask", "tenant.settings.manage"],
       "school_wide": false
     },
     "GET /api/v1/knowledge/gaps": {
-      "any_of": [
-        "kb.verified_answer.manage"
-      ],
+      "any_of": ["kb.verified_answer.manage"],
       "school_wide": false
     },
     "GET /api/v1/knowledge/gaps/summary": {
-      "any_of": [
-        "kb.verified_answer.manage"
-      ],
+      "any_of": ["kb.verified_answer.manage"],
       "school_wide": false
     },
     "GET /api/v1/knowledge/memories": {
-      "any_of": [
-        "kb.ask"
-      ],
+      "any_of": ["kb.ask"],
       "school_wide": false
     },
     "GET /api/v1/knowledge/memory-settings": {
-      "any_of": [
-        "kb.ask"
-      ],
+      "any_of": ["kb.ask"],
       "school_wide": false
     },
     "GET /api/v1/knowledge/resolve": {
-      "any_of": [
-        "kb.ask",
-        "document.read"
-      ],
+      "any_of": ["kb.ask", "document.read"],
       "school_wide": false
     },
     "GET /api/v1/knowledge/usage": {
-      "any_of": [
-        "kb.ask"
-      ],
+      "any_of": ["kb.ask"],
       "school_wide": false
     },
     "GET /api/v1/knowledge/verified-answers": {
-      "any_of": [
-        "kb.ask"
-      ],
+      "any_of": ["kb.ask"],
       "school_wide": false
     },
     "GET /api/v1/me": {
-      "any_of": [
-        "session.authenticated"
-      ],
+      "any_of": ["session.authenticated"],
       "school_wide": false
     },
     "GET /api/v1/me/invitations": {
-      "any_of": [
-        "session.authenticated"
-      ],
+      "any_of": ["session.authenticated"],
       "school_wide": false
     },
     "GET /api/v1/me/schools": {
-      "any_of": [
-        "session.authenticated"
-      ],
+      "any_of": ["session.authenticated"],
       "school_wide": false
     },
     "GET /api/v1/me/security": {
-      "any_of": [
-        "session.authenticated"
-      ],
+      "any_of": ["session.authenticated"],
       "school_wide": false
     },
     "GET /api/v1/messaging/account": {
-      "any_of": [
-        "messaging.configure",
-        "message.read"
-      ],
+      "any_of": ["messaging.configure", "message.read"],
       "school_wide": false
     },
     "GET /api/v1/messaging/automatic": {
-      "any_of": [
-        "message.read"
-      ],
+      "any_of": ["message.read"],
       "school_wide": false
     },
     "GET /api/v1/messaging/broadcasts": {
-      "any_of": [
-        "message.read"
-      ],
+      "any_of": ["message.read"],
       "school_wide": false
     },
     "GET /api/v1/messaging/broadcasts/{broadcast_id}": {
-      "any_of": [
-        "message.read"
-      ],
+      "any_of": ["message.read"],
       "school_wide": false
     },
     "GET /api/v1/messaging/broadcasts/{broadcast_id}/follow-up": {
-      "any_of": [
-        "message.read"
-      ],
+      "any_of": ["message.read"],
       "school_wide": false
     },
     "GET /api/v1/messaging/closures": {
-      "any_of": [
-        "message.read"
-      ],
+      "any_of": ["message.read"],
       "school_wide": true
     },
     "GET /api/v1/messaging/contact-changes": {
-      "any_of": [
-        "messaging.optin.record"
-      ],
+      "any_of": ["messaging.optin.record"],
       "school_wide": false
     },
     "GET /api/v1/messaging/coverage": {
-      "any_of": [
-        "message.read"
-      ],
+      "any_of": ["message.read"],
       "school_wide": false
     },
     "GET /api/v1/messaging/numbers-to-check": {
-      "any_of": [
-        "message.read"
-      ],
+      "any_of": ["message.read"],
       "school_wide": false
     },
     "GET /api/v1/messaging/settings": {
-      "any_of": [
-        "message.read",
-        "messaging.configure"
-      ],
+      "any_of": ["message.read", "messaging.configure"],
       "school_wide": false
     },
     "GET /api/v1/messaging/spend": {
-      "any_of": [
-        "message.read"
-      ],
+      "any_of": ["message.read"],
       "school_wide": true
     },
     "GET /api/v1/messaging/templates": {
-      "any_of": [
-        "messaging.configure",
-        "message.read"
-      ],
+      "any_of": ["messaging.configure", "message.read"],
       "school_wide": false
     },
     "GET /api/v1/notices": {
-      "any_of": [
-        "notice.draft"
-      ],
+      "any_of": ["notice.draft"],
       "school_wide": true
     },
     "GET /api/v1/notices/{notice_id}": {
-      "any_of": [
-        "notice.draft"
-      ],
+      "any_of": ["notice.draft"],
       "school_wide": true
     },
     "GET /api/v1/notices/{notice_id}/broadcasts": {
-      "any_of": [
-        "message.read"
-      ],
+      "any_of": ["message.read"],
       "school_wide": false
     },
     "GET /api/v1/notices/{notice_id}/download-url": {
-      "any_of": [
-        "notice.draft"
-      ],
+      "any_of": ["notice.draft"],
       "school_wide": true
     },
     "GET /api/v1/notifications": {
-      "any_of": [
-        "session.authenticated"
-      ],
+      "any_of": ["session.authenticated"],
       "school_wide": false
     },
     "GET /api/v1/notifications/unread-count": {
-      "any_of": [
-        "session.authenticated"
-      ],
+      "any_of": ["session.authenticated"],
       "school_wide": false
     },
     "GET /api/v1/payments/connection": {
-      "any_of": [
-        "payments.configure",
-        "finance.read"
-      ],
+      "any_of": ["payments.configure", "finance.read"],
       "school_wide": false
     },
     "GET /api/v1/permissions": {
-      "any_of": [
-        "user.manage"
-      ],
+      "any_of": ["user.manage"],
       "school_wide": false
     },
     "GET /api/v1/platform/ai-bundles": {
@@ -2672,160 +1910,107 @@
       "school_wide": false
     },
     "GET /api/v1/platform/announcements": {
-      "any_of": [
-        "platform.tenants.read"
-      ],
+      "any_of": ["platform.tenants.read"],
       "school_wide": false
     },
     "GET /api/v1/platform/audit/events": {
-      "any_of": [
-        "platform.audit.read"
-      ],
+      "any_of": ["platform.audit.read"],
       "school_wide": false
     },
     "GET /api/v1/platform/break-glass-requests": {
-      "any_of": [
-        "platform.tenants.read"
-      ],
+      "any_of": ["platform.tenants.read"],
       "school_wide": false
     },
     "GET /api/v1/platform/dashboard": {
-      "any_of": [
-        "platform.tenants.read"
-      ],
+      "any_of": ["platform.tenants.read"],
       "school_wide": false
     },
     "GET /api/v1/platform/deployments": {
-      "any_of": [
-        "platform.fleet.read"
-      ],
+      "any_of": ["platform.fleet.read"],
       "school_wide": false
     },
     "GET /api/v1/platform/deployments/{deployment_id}": {
-      "any_of": [
-        "platform.fleet.read"
-      ],
+      "any_of": ["platform.fleet.read"],
       "school_wide": false
     },
     "GET /api/v1/platform/deployments/{deployment_id}/whatsapp-relay": {
-      "any_of": [
-        "platform.fleet.read"
-      ],
+      "any_of": ["platform.fleet.read"],
       "school_wide": false
     },
     "GET /api/v1/platform/flags": {
-      "any_of": [
-        "platform.flags.read"
-      ],
+      "any_of": ["platform.flags.read"],
       "school_wide": false
     },
     "GET /api/v1/platform/fleet/versions": {
-      "any_of": [
-        "platform.fleet.read"
-      ],
+      "any_of": ["platform.fleet.read"],
       "school_wide": false
     },
     "GET /api/v1/platform/groups": {
-      "any_of": [
-        "platform.groups.read"
-      ],
+      "any_of": ["platform.groups.read"],
       "school_wide": false
     },
     "GET /api/v1/platform/groups/{group_id}": {
-      "any_of": [
-        "platform.groups.read"
-      ],
+      "any_of": ["platform.groups.read"],
       "school_wide": false
     },
     "GET /api/v1/platform/groups/{group_id}/billing-account": {
-      "any_of": [
-        "platform.groups.read",
-        "platform.invoices.read"
-      ],
+      "any_of": ["platform.groups.read", "platform.invoices.read"],
       "school_wide": false
     },
     "GET /api/v1/platform/groups/{group_id}/invoice-preview": {
-      "any_of": [
-        "platform.invoices.read"
-      ],
+      "any_of": ["platform.invoices.read"],
       "school_wide": false
     },
     "GET /api/v1/platform/incidents": {
-      "any_of": [
-        "platform.incidents.read"
-      ],
+      "any_of": ["platform.incidents.read"],
       "school_wide": false
     },
     "GET /api/v1/platform/incidents/clocks": {
-      "any_of": [
-        "platform.incidents.read"
-      ],
+      "any_of": ["platform.incidents.read"],
       "school_wide": false
     },
     "GET /api/v1/platform/incidents/{incident_id}": {
-      "any_of": [
-        "platform.incidents.read"
-      ],
+      "any_of": ["platform.incidents.read"],
       "school_wide": false
     },
     "GET /api/v1/platform/incidents/{incident_id}/drill-report": {
-      "any_of": [
-        "platform.incidents.read"
-      ],
+      "any_of": ["platform.incidents.read"],
       "school_wide": false
     },
     "GET /api/v1/platform/invoices": {
-      "any_of": [
-        "platform.invoices.read"
-      ],
+      "any_of": ["platform.invoices.read"],
       "school_wide": false
     },
     "GET /api/v1/platform/invoices/{invoice_id}": {
-      "any_of": [
-        "platform.invoices.read"
-      ],
+      "any_of": ["platform.invoices.read"],
       "school_wide": false
     },
     "GET /api/v1/platform/invoices/{invoice_id}/download-url": {
-      "any_of": [
-        "platform.invoices.read"
-      ],
+      "any_of": ["platform.invoices.read"],
       "school_wide": false
     },
     "GET /api/v1/platform/invoices/{invoice_id}/payment-links": {
-      "any_of": [
-        "platform.invoices.read"
-      ],
+      "any_of": ["platform.invoices.read"],
       "school_wide": false
     },
     "GET /api/v1/platform/invoices/{invoice_id}/payments": {
-      "any_of": [
-        "platform.invoices.read"
-      ],
+      "any_of": ["platform.invoices.read"],
       "school_wide": false
     },
     "GET /api/v1/platform/invoices/{invoice_id}/reminders": {
-      "any_of": [
-        "platform.invoices.read"
-      ],
+      "any_of": ["platform.invoices.read"],
       "school_wide": false
     },
     "GET /api/v1/platform/jobs/{job_id}": {
-      "any_of": [
-        "platform.tenants.read"
-      ],
+      "any_of": ["platform.tenants.read"],
       "school_wide": false
     },
     "GET /api/v1/platform/me": {
-      "any_of": [
-        "platform.tenants.read"
-      ],
+      "any_of": ["platform.tenants.read"],
       "school_wide": false
     },
     "GET /api/v1/platform/operators": {
-      "any_of": [
-        "platform.operators.manage"
-      ],
+      "any_of": ["platform.operators.manage"],
       "school_wide": false
     },
     "GET /api/v1/platform/plans": {
@@ -2845,306 +2030,203 @@
       "school_wide": false
     },
     "GET /api/v1/platform/recoveries": {
-      "any_of": [
-        "platform.identity.recover",
-        "platform.operators.manage"
-      ],
+      "any_of": ["platform.identity.recover", "platform.operators.manage"],
       "school_wide": false
     },
     "GET /api/v1/platform/restore-drills": {
-      "any_of": [
-        "platform.drills.read"
-      ],
+      "any_of": ["platform.drills.read"],
       "school_wide": false
     },
     "GET /api/v1/platform/restore-drills/{drill_id}": {
-      "any_of": [
-        "platform.drills.read"
-      ],
+      "any_of": ["platform.drills.read"],
       "school_wide": false
     },
     "GET /api/v1/platform/settings/cert-in-contact": {
-      "any_of": [
-        "platform.incidents.read"
-      ],
+      "any_of": ["platform.incidents.read"],
       "school_wide": false
     },
     "GET /api/v1/platform/subscriptions": {
-      "any_of": [
-        "platform.subscriptions.read"
-      ],
+      "any_of": ["platform.subscriptions.read"],
       "school_wide": false
     },
     "GET /api/v1/platform/subscriptions/{sub_id}": {
-      "any_of": [
-        "platform.subscriptions.read"
-      ],
+      "any_of": ["platform.subscriptions.read"],
       "school_wide": false
     },
     "GET /api/v1/platform/support/tickets": {
-      "any_of": [
-        "platform.support.read"
-      ],
+      "any_of": ["platform.support.read"],
       "school_wide": false
     },
     "GET /api/v1/platform/support/tickets/{ticket_id}": {
-      "any_of": [
-        "platform.support.read"
-      ],
+      "any_of": ["platform.support.read"],
       "school_wide": false
     },
     "GET /api/v1/platform/tenants": {
-      "any_of": [
-        "platform.tenants.read"
-      ],
+      "any_of": ["platform.tenants.read"],
       "school_wide": false
     },
     "GET /api/v1/platform/tenants/{tenant_id}": {
-      "any_of": [
-        "platform.tenants.read"
-      ],
+      "any_of": ["platform.tenants.read"],
       "school_wide": false
     },
     "GET /api/v1/platform/tenants/{tenant_id}/ai-answers": {
-      "any_of": [
-        "platform.usage.read"
-      ],
+      "any_of": ["platform.usage.read"],
       "school_wide": false
     },
     "GET /api/v1/platform/tenants/{tenant_id}/billing-account": {
-      "any_of": [
-        "platform.subscriptions.read",
-        "platform.invoices.read"
-      ],
+      "any_of": ["platform.subscriptions.read", "platform.invoices.read"],
       "school_wide": false
     },
     "GET /api/v1/platform/tenants/{tenant_id}/deletion-certificate/download-url": {
-      "any_of": [
-        "platform.tenants.read"
-      ],
+      "any_of": ["platform.tenants.read"],
       "school_wide": false
     },
     "GET /api/v1/platform/tenants/{tenant_id}/offboarding": {
-      "any_of": [
-        "platform.tenants.read"
-      ],
+      "any_of": ["platform.tenants.read"],
       "school_wide": false
     },
     "GET /api/v1/platform/tenants/{tenant_id}/offboarding/legal-holds": {
-      "any_of": [
-        "platform.tenants.offboard"
-      ],
+      "any_of": ["platform.tenants.offboard"],
       "school_wide": false
     },
     "GET /api/v1/platform/tenants/{tenant_id}/owners": {
-      "any_of": [
-        "platform.identity.recover"
-      ],
+      "any_of": ["platform.identity.recover"],
       "school_wide": false
     },
     "GET /api/v1/platform/tenants/{tenant_id}/usage": {
-      "any_of": [
-        "platform.usage.read"
-      ],
+      "any_of": ["platform.usage.read"],
       "school_wide": false
     },
     "GET /api/v1/platform/usage": {
-      "any_of": [
-        "platform.usage.read"
-      ],
+      "any_of": ["platform.usage.read"],
       "school_wide": false
     },
     "GET /api/v1/platform/usage/ai-quota-alerts": {
-      "any_of": [
-        "platform.usage.read"
-      ],
+      "any_of": ["platform.usage.read"],
       "school_wide": false
     },
     "GET /api/v1/platform/usage/limit-alerts": {
-      "any_of": [
-        "platform.usage.read"
-      ],
+      "any_of": ["platform.usage.read"],
       "school_wide": false
     },
     "GET /api/v1/platform/whatsapp-relay": {
-      "any_of": [
-        "platform.fleet.read"
-      ],
+      "any_of": ["platform.fleet.read"],
       "school_wide": false
     },
     "GET /api/v1/privacy/admission-notices/pending": {
-      "any_of": [
-        "privacy.read"
-      ],
+      "any_of": ["privacy.read"],
       "school_wide": false
     },
     "GET /api/v1/privacy/admission-notices/{student_id}": {
-      "any_of": [
-        "privacy.read"
-      ],
+      "any_of": ["privacy.read"],
       "school_wide": false
     },
     "GET /api/v1/privacy/breaches": {
-      "any_of": [
-        "privacy.breach.read"
-      ],
+      "any_of": ["privacy.breach.read"],
       "school_wide": true
     },
     "GET /api/v1/privacy/breaches/{breach_id}": {
-      "any_of": [
-        "privacy.breach.read"
-      ],
+      "any_of": ["privacy.breach.read"],
       "school_wide": true
     },
     "GET /api/v1/privacy/breaches/{breach_id}/affected": {
-      "any_of": [
-        "privacy.breach.read"
-      ],
+      "any_of": ["privacy.breach.read"],
       "school_wide": true
     },
     "GET /api/v1/privacy/breaches/{breach_id}/drafts/{draft}": {
-      "any_of": [
-        "privacy.breach.read"
-      ],
+      "any_of": ["privacy.breach.read"],
       "school_wide": true
     },
     "GET /api/v1/privacy/files/{export_id}": {
-      "any_of": [
-        "privacy.read"
-      ],
+      "any_of": ["privacy.read"],
       "school_wide": false
     },
     "GET /api/v1/privacy/files/{export_id}/download-url": {
-      "any_of": [
-        "privacy.read"
-      ],
+      "any_of": ["privacy.read"],
       "school_wide": false
     },
     "GET /api/v1/privacy/holds": {
-      "any_of": [
-        "privacy.hold.manage"
-      ],
+      "any_of": ["privacy.hold.manage"],
       "school_wide": true
     },
     "GET /api/v1/privacy/holds/{hold_id}": {
-      "any_of": [
-        "privacy.hold.manage"
-      ],
+      "any_of": ["privacy.hold.manage"],
       "school_wide": true
     },
     "GET /api/v1/privacy/notices": {
-      "any_of": [
-        "privacy.read"
-      ],
+      "any_of": ["privacy.read"],
       "school_wide": false
     },
     "GET /api/v1/privacy/notices/{notice_id}/delivery": {
-      "any_of": [
-        "privacy.read"
-      ],
+      "any_of": ["privacy.read"],
       "school_wide": false
     },
     "GET /api/v1/privacy/readiness": {
-      "any_of": [
-        "privacy.read"
-      ],
+      "any_of": ["privacy.read"],
       "school_wide": false
     },
     "GET /api/v1/privacy/record-classes": {
-      "any_of": [
-        "privacy.read"
-      ],
+      "any_of": ["privacy.read"],
       "school_wide": false
     },
     "GET /api/v1/privacy/requests/{request_id}": {
-      "any_of": [
-        "privacy.read"
-      ],
+      "any_of": ["privacy.read"],
       "school_wide": false
     },
     "GET /api/v1/privacy/requests/{request_id}/erasure-plan": {
-      "any_of": [
-        "privacy.read"
-      ],
+      "any_of": ["privacy.read"],
       "school_wide": false
     },
     "GET /api/v1/privacy/requests/{request_id}/letters/{letter}": {
-      "any_of": [
-        "privacy.read"
-      ],
+      "any_of": ["privacy.read"],
       "school_wide": false
     },
     "GET /api/v1/privacy/requests/{request_id}/report/download-url": {
-      "any_of": [
-        "privacy.request.manage",
-        "privacy.request.decide"
-      ],
+      "any_of": ["privacy.request.manage", "privacy.request.decide"],
       "school_wide": false
     },
     "GET /api/v1/privacy/templates": {
-      "any_of": [
-        "privacy.read"
-      ],
+      "any_of": ["privacy.read"],
       "school_wide": false
     },
     "GET /api/v1/privacy/templates/{key}/preview": {
-      "any_of": [
-        "privacy.read"
-      ],
+      "any_of": ["privacy.read"],
       "school_wide": false
     },
     "GET /api/v1/ptm-events": {
-      "any_of": [
-        "ptm.read"
-      ],
+      "any_of": ["ptm.read"],
       "school_wide": false
     },
     "GET /api/v1/ptm-events/{ptm_id}": {
-      "any_of": [
-        "ptm.read"
-      ],
+      "any_of": ["ptm.read"],
       "school_wide": false
     },
     "GET /api/v1/ptm-events/{ptm_id}/invitations": {
-      "any_of": [
-        "ptm.read"
-      ],
+      "any_of": ["ptm.read"],
       "school_wide": false
     },
     "GET /api/v1/ptm-events/{ptm_id}/sections/{section_id}": {
-      "any_of": [
-        "ptm.read"
-      ],
+      "any_of": ["ptm.read"],
       "school_wide": false
     },
     "GET /api/v1/ptm-pack-files/{export_id}": {
-      "any_of": [
-        "ptm.read"
-      ],
+      "any_of": ["ptm.read"],
       "school_wide": false
     },
     "GET /api/v1/ptm-pack-files/{export_id}/download-url": {
-      "any_of": [
-        "ptm.read"
-      ],
+      "any_of": ["ptm.read"],
       "school_wide": false
     },
     "GET /api/v1/registers/admission-withdrawal": {
-      "any_of": [
-        "register.read"
-      ],
+      "any_of": ["register.read"],
       "school_wide": true
     },
     "GET /api/v1/registers/certificates": {
-      "any_of": [
-        "register.read"
-      ],
+      "any_of": ["register.read"],
       "school_wide": true
     },
     "GET /api/v1/registers/transfer-certificates": {
-      "any_of": [
-        "register.read"
-      ],
+      "any_of": ["register.read"],
       "school_wide": true
     },
     "GET /api/v1/report-card-batches": {
@@ -3157,25 +2239,15 @@
       "school_wide": false
     },
     "GET /api/v1/report-card-batches/{batch_id}": {
-      "any_of": [
-        "report_card.read",
-        "report_card.generate",
-        "report_card.approve"
-      ],
+      "any_of": ["report_card.read", "report_card.generate", "report_card.approve"],
       "school_wide": false
     },
     "GET /api/v1/report-card-batches/{batch_id}/parent-links": {
-      "any_of": [
-        "report_card.share"
-      ],
+      "any_of": ["report_card.share"],
       "school_wide": false
     },
     "GET /api/v1/report-card-batches/{batch_id}/print": {
-      "any_of": [
-        "report_card.read",
-        "report_card.generate",
-        "report_card.approve"
-      ],
+      "any_of": ["report_card.read", "report_card.generate", "report_card.approve"],
       "school_wide": false
     },
     "GET /api/v1/report-cards/settings": {
@@ -3198,3644 +2270,2403 @@
       "school_wide": false
     },
     "GET /api/v1/report-cards/{card_id}/download-url": {
-      "any_of": [
-        "report_card.read"
-      ],
+      "any_of": ["report_card.read"],
       "school_wide": false
     },
     "GET /api/v1/report-cards/{card_id}/parent-links": {
-      "any_of": [
-        "report_card.share"
-      ],
+      "any_of": ["report_card.share"],
       "school_wide": false
     },
     "GET /api/v1/report-cards/{card_id}/print": {
-      "any_of": [
-        "report_card.read",
-        "report_card.generate",
-        "report_card.approve"
-      ],
+      "any_of": ["report_card.read", "report_card.generate", "report_card.approve"],
       "school_wide": false
     },
     "GET /api/v1/reports/enrolment-statistics": {
-      "any_of": [
-        "export.portal"
-      ],
+      "any_of": ["export.portal"],
       "school_wide": true
     },
     "GET /api/v1/reports/enrolment-statistics/print": {
-      "any_of": [
-        "export.portal"
-      ],
+      "any_of": ["export.portal"],
       "school_wide": true
     },
     "GET /api/v1/reports/enrolment-statistics/xlsx": {
-      "any_of": [
-        "export.portal"
-      ],
+      "any_of": ["export.portal"],
       "school_wide": true
     },
     "GET /api/v1/roles": {
-      "any_of": [
-        "user.manage"
-      ],
+      "any_of": ["user.manage"],
       "school_wide": false
     },
     "GET /api/v1/scheme-packs": {
-      "any_of": [
-        "attendance.read",
-        "certificate.issue"
-      ],
+      "any_of": ["attendance.read", "certificate.issue"],
       "school_wide": false
     },
     "GET /api/v1/scheme-packs/attendance": {
-      "any_of": [
-        "attendance.read"
-      ],
+      "any_of": ["attendance.read"],
       "school_wide": false
     },
     "GET /api/v1/scheme-packs/attendance/print": {
-      "any_of": [
-        "attendance.read"
-      ],
+      "any_of": ["attendance.read"],
       "school_wide": false
     },
     "GET /api/v1/scheme-packs/attendance/xlsx": {
-      "any_of": [
-        "attendance.read"
-      ],
+      "any_of": ["attendance.read"],
       "school_wide": false
     },
     "GET /api/v1/seating-plans/{seating_plan_id}": {
-      "any_of": [
-        "exam.schedule.read"
-      ],
+      "any_of": ["exam.schedule.read"],
       "school_wide": true
     },
     "GET /api/v1/seating-plans/{seating_plan_id}/door-lists/print": {
-      "any_of": [
-        "exam.schedule.read"
-      ],
+      "any_of": ["exam.schedule.read"],
       "school_wide": true
     },
     "GET /api/v1/sections": {
-      "any_of": [
-        "student.read_basic"
-      ],
+      "any_of": ["student.read_basic"],
       "school_wide": false
     },
     "GET /api/v1/sections/{section_id}": {
-      "any_of": [
-        "student.read_basic"
-      ],
+      "any_of": ["student.read_basic"],
       "school_wide": false
     },
     "GET /api/v1/sections/{section_id}/absence-replies": {
-      "any_of": [
-        "attendance.read"
-      ],
+      "any_of": ["attendance.read"],
       "school_wide": false
     },
     "GET /api/v1/sections/{section_id}/apaar-board": {
-      "any_of": [
-        "dq.readiness.read"
-      ],
+      "any_of": ["dq.readiness.read"],
       "school_wide": false
     },
     "GET /api/v1/sections/{section_id}/apaar-consent-forms": {
-      "any_of": [
-        "apaar.consent.read",
-        "apaar.consent.record"
-      ],
+      "any_of": ["apaar.consent.read", "apaar.consent.record"],
       "school_wide": false
     },
     "GET /api/v1/sections/{section_id}/attendance": {
-      "any_of": [
-        "attendance.read"
-      ],
+      "any_of": ["attendance.read"],
       "school_wide": false
     },
     "GET /api/v1/sections/{section_id}/attendance-eligibility": {
-      "any_of": [
-        "attendance_eligibility.read"
-      ],
+      "any_of": ["attendance_eligibility.read"],
       "school_wide": false
     },
     "GET /api/v1/sections/{section_id}/attendance-eligibility/print": {
-      "any_of": [
-        "attendance_eligibility.read"
-      ],
+      "any_of": ["attendance_eligibility.read"],
       "school_wide": false
     },
     "GET /api/v1/sections/{section_id}/attendance/month": {
-      "any_of": [
-        "attendance.read"
-      ],
+      "any_of": ["attendance.read"],
       "school_wide": false
     },
     "GET /api/v1/sections/{section_id}/board-candidates": {
-      "any_of": [
-        "student.read_basic"
-      ],
+      "any_of": ["student.read_basic"],
       "school_wide": false
     },
     "GET /api/v1/sections/{section_id}/exams/{exam_id}/marks": {
-      "any_of": [
-        "marks.read",
-        "marks.subject.read"
-      ],
+      "any_of": ["marks.read", "marks.subject.read"],
       "school_wide": false
     },
     "GET /api/v1/sections/{section_id}/exams/{exam_id}/marks/history": {
-      "any_of": [
-        "marks.read",
-        "marks.subject.read"
-      ],
+      "any_of": ["marks.read", "marks.subject.read"],
       "school_wide": false
     },
     "GET /api/v1/sections/{section_id}/hpc/entries": {
-      "any_of": [
-        "hpc.record",
-        "hpc.read"
-      ],
+      "any_of": ["hpc.record", "hpc.read"],
       "school_wide": false
     },
     "GET /api/v1/sections/{section_id}/hpc/progress": {
-      "any_of": [
-        "hpc.read",
-        "hpc.record",
-        "hpc.generate",
-        "hpc.approve"
-      ],
+      "any_of": ["hpc.read", "hpc.record", "hpc.generate", "hpc.approve"],
       "school_wide": false
     },
     "GET /api/v1/sections/{section_id}/join-slips": {
-      "any_of": [
-        "messaging.optin.record"
-      ],
+      "any_of": ["messaging.optin.record"],
       "school_wide": false
     },
     "GET /api/v1/sections/{section_id}/optins/not-reached": {
-      "any_of": [
-        "message.read"
-      ],
+      "any_of": ["message.read"],
       "school_wide": false
     },
     "GET /api/v1/sections/{section_id}/optins/summary": {
-      "any_of": [
-        "message.read"
-      ],
+      "any_of": ["message.read"],
       "school_wide": false
     },
     "GET /api/v1/sections/{section_id}/report-card-remarks": {
-      "any_of": [
-        "report_card.remark",
-        "report_card.read"
-      ],
+      "any_of": ["report_card.remark", "report_card.read"],
       "school_wide": false
     },
     "GET /api/v1/sections/{section_id}/report-cards/readiness": {
-      "any_of": [
-        "report_card.read",
-        "report_card.generate",
-        "report_card.approve"
-      ],
+      "any_of": ["report_card.read", "report_card.generate", "report_card.approve"],
       "school_wide": false
     },
     "GET /api/v1/sections/{section_id}/results": {
-      "any_of": [
-        "marks.read",
-        "report_card.read"
-      ],
+      "any_of": ["marks.read", "report_card.read"],
       "school_wide": false
     },
     "GET /api/v1/sections/{section_id}/second-exam": {
-      "any_of": [
-        "student.read_basic"
-      ],
+      "any_of": ["student.read_basic"],
       "school_wide": false
     },
     "GET /api/v1/sections/{section_id}/senior-subjects": {
-      "any_of": [
-        "student.read_basic"
-      ],
+      "any_of": ["student.read_basic"],
       "school_wide": false
     },
     "GET /api/v1/sections/{section_id}/subject-allocations": {
-      "any_of": [
-        "subject.allocate"
-      ],
+      "any_of": ["subject.allocate"],
       "school_wide": true
     },
     "GET /api/v1/sections/{section_id}/year-results": {
-      "any_of": [
-        "year_result.read"
-      ],
+      "any_of": ["year_result.read"],
       "school_wide": true
     },
     "GET /api/v1/senior-secondary/catalogue": {
-      "any_of": [
-        "student.read_basic"
-      ],
+      "any_of": ["student.read_basic"],
       "school_wide": false
     },
     "GET /api/v1/senior-secondary/precheck": {
-      "any_of": [
-        "student.read_basic"
-      ],
+      "any_of": ["student.read_basic"],
       "school_wide": false
     },
     "GET /api/v1/senior-secondary/streams": {
-      "any_of": [
-        "student.read_basic"
-      ],
+      "any_of": ["student.read_basic"],
       "school_wide": false
     },
     "GET /api/v1/staff": {
-      "any_of": [
-        "tenant.structure.manage",
-        "user.manage"
-      ],
+      "any_of": ["tenant.structure.manage", "user.manage"],
       "school_wide": false
     },
     "GET /api/v1/staff-register": {
-      "any_of": [
-        "staff.read"
-      ],
+      "any_of": ["staff.read"],
       "school_wide": true
     },
     "GET /api/v1/staff-register/safety": {
-      "any_of": [
-        "staff.safety.read"
-      ],
+      "any_of": ["staff.safety.read"],
       "school_wide": true
     },
     "GET /api/v1/staff-register/trainings": {
-      "any_of": [
-        "staff.read"
-      ],
+      "any_of": ["staff.read"],
       "school_wide": true
     },
     "GET /api/v1/staff-register/trainings/{training_id}": {
-      "any_of": [
-        "staff.read"
-      ],
+      "any_of": ["staff.read"],
       "school_wide": true
     },
     "GET /api/v1/staff-register/{staff_id}": {
-      "any_of": [
-        "staff.read"
-      ],
+      "any_of": ["staff.read"],
       "school_wide": true
     },
     "GET /api/v1/staff-register/{staff_id}/verifications": {
-      "any_of": [
-        "staff.safety.read"
-      ],
+      "any_of": ["staff.safety.read"],
       "school_wide": true
     },
     "GET /api/v1/students": {
-      "any_of": [
-        "student.read_basic"
-      ],
+      "any_of": ["student.read_basic"],
       "school_wide": false
     },
     "GET /api/v1/students/next-admission-number": {
-      "any_of": [
-        "student.create"
-      ],
+      "any_of": ["student.create"],
       "school_wide": true
     },
     "GET /api/v1/students/{student_id}": {
-      "any_of": [
-        "student.read_basic"
-      ],
+      "any_of": ["student.read_basic"],
       "school_wide": false
     },
     "GET /api/v1/students/{student_id}/absence-replies": {
-      "any_of": [
-        "attendance.read"
-      ],
+      "any_of": ["attendance.read"],
       "school_wide": false
     },
     "GET /api/v1/students/{student_id}/apaar-consent": {
-      "any_of": [
-        "apaar.consent.read",
-        "apaar.consent.record"
-      ],
+      "any_of": ["apaar.consent.read", "apaar.consent.record"],
       "school_wide": false
     },
     "GET /api/v1/students/{student_id}/apaar-consent/form": {
-      "any_of": [
-        "apaar.consent.read",
-        "apaar.consent.record"
-      ],
+      "any_of": ["apaar.consent.read", "apaar.consent.record"],
       "school_wide": false
     },
     "GET /api/v1/students/{student_id}/behaviour-notes": {
-      "any_of": [
-        "insights.read"
-      ],
+      "any_of": ["insights.read"],
       "school_wide": false
     },
     "GET /api/v1/students/{student_id}/board-candidate": {
-      "any_of": [
-        "student.read_basic"
-      ],
+      "any_of": ["student.read_basic"],
       "school_wide": false
     },
     "GET /api/v1/students/{student_id}/certificates/preview": {
-      "any_of": [
-        "certificate.issue"
-      ],
+      "any_of": ["certificate.issue"],
       "school_wide": false
     },
     "GET /api/v1/students/{student_id}/consent-view": {
-      "any_of": [
-        "consent.read"
-      ],
+      "any_of": ["consent.read"],
       "school_wide": false
     },
     "GET /api/v1/students/{student_id}/consents": {
-      "any_of": [
-        "consent.read",
-        "consent.record"
-      ],
+      "any_of": ["consent.read", "consent.record"],
       "school_wide": false
     },
     "GET /api/v1/students/{student_id}/enrollments": {
-      "any_of": [
-        "student.read_basic"
-      ],
+      "any_of": ["student.read_basic"],
       "school_wide": false
     },
     "GET /api/v1/students/{student_id}/fee-accounts": {
-      "any_of": [
-        "fee.collect",
-        "finance.read"
-      ],
+      "any_of": ["fee.collect", "finance.read"],
       "school_wide": false
     },
     "GET /api/v1/students/{student_id}/guardians": {
-      "any_of": [
-        "student.read_basic"
-      ],
+      "any_of": ["student.read_basic"],
       "school_wide": false
     },
     "GET /api/v1/students/{student_id}/timeline": {
-      "any_of": [
-        "insights.read"
-      ],
+      "any_of": ["insights.read"],
       "school_wide": false
     },
     "GET /api/v1/students/{student_id}/values": {
-      "any_of": [
-        "student.read_basic"
-      ],
+      "any_of": ["student.read_basic"],
       "school_wide": false
     },
     "GET /api/v1/subject-allocations/mine": {
-      "any_of": [
-        "marks.subject.read",
-        "marks.subject.record"
-      ],
+      "any_of": ["marks.subject.read", "marks.subject.record"],
       "school_wide": false
     },
     "GET /api/v1/subject-allocations/teachers": {
-      "any_of": [
-        "subject.allocate"
-      ],
+      "any_of": ["subject.allocate"],
       "school_wide": true
     },
     "GET /api/v1/support/tickets": {
-      "any_of": [
-        "support.ticket.create"
-      ],
+      "any_of": ["support.ticket.create"],
       "school_wide": false
     },
     "GET /api/v1/support/tickets/{ticket_id}": {
-      "any_of": [
-        "support.ticket.create"
-      ],
+      "any_of": ["support.ticket.create"],
       "school_wide": false
     },
     "GET /api/v1/tally/devices": {
-      "any_of": [
-        "tally.device.manage"
-      ],
+      "any_of": ["tally.device.manage"],
       "school_wide": true
     },
     "GET /api/v1/tally/dues": {
-      "any_of": [
-        "finance.read"
-      ],
+      "any_of": ["finance.read"],
       "school_wide": true
     },
     "GET /api/v1/tally/groups": {
-      "any_of": [
-        "tally.configure"
-      ],
+      "any_of": ["tally.configure"],
       "school_wide": true
     },
     "GET /api/v1/tally/parties": {
-      "any_of": [
-        "tally.configure"
-      ],
+      "any_of": ["tally.configure"],
       "school_wide": true
     },
     "GET /api/v1/tally/parties/{party_id}": {
-      "any_of": [
-        "tally.configure"
-      ],
+      "any_of": ["tally.configure"],
       "school_wide": true
     },
     "GET /api/v1/tally/status": {
-      "any_of": [
-        "finance.read",
-        "tally.device.manage",
-        "tally.configure"
-      ],
+      "any_of": ["finance.read", "tally.device.manage", "tally.configure"],
       "school_wide": false
     },
     "GET /api/v1/tally/vouchers/check": {
-      "any_of": [
-        "finance.read"
-      ],
+      "any_of": ["finance.read"],
       "school_wide": true
     },
     "GET /api/v1/tally/vouchers/exports": {
-      "any_of": [
-        "fee.report",
-        "finance.read"
-      ],
+      "any_of": ["fee.report", "finance.read"],
       "school_wide": false
     },
     "GET /api/v1/tally/vouchers/preview": {
-      "any_of": [
-        "fee.report"
-      ],
+      "any_of": ["fee.report"],
       "school_wide": true
     },
     "GET /api/v1/tally/vouchers/settings": {
-      "any_of": [
-        "tally.configure",
-        "fee.report"
-      ],
+      "any_of": ["tally.configure", "fee.report"],
       "school_wide": false
     },
     "GET /api/v1/task-assignees": {
-      "any_of": [
-        "task.manage",
-        "circular.review"
-      ],
+      "any_of": ["task.manage", "circular.review"],
       "school_wide": false
     },
     "GET /api/v1/tasks": {
-      "any_of": [
-        "task.read"
-      ],
+      "any_of": ["task.read"],
       "school_wide": false
     },
     "GET /api/v1/tasks/{task_id}": {
-      "any_of": [
-        "task.read"
-      ],
+      "any_of": ["task.read"],
       "school_wide": false
     },
     "GET /api/v1/tc-requests": {
-      "any_of": [
-        "certificate.read",
-        "certificate.issue",
-        "certificate.approve"
-      ],
+      "any_of": ["certificate.read", "certificate.issue", "certificate.approve"],
       "school_wide": false
     },
     "GET /api/v1/tc-requests/{tc_request_id}": {
-      "any_of": [
-        "certificate.read",
-        "certificate.issue",
-        "certificate.approve"
-      ],
+      "any_of": ["certificate.read", "certificate.issue", "certificate.approve"],
       "school_wide": false
     },
     "GET /api/v1/tenant": {
-      "any_of": [
-        "session.authenticated"
-      ],
+      "any_of": ["session.authenticated"],
       "school_wide": false
     },
     "GET /api/v1/tenant/billing": {
-      "any_of": [
-        "tenant.billing.read"
-      ],
+      "any_of": ["tenant.billing.read"],
       "school_wide": true
     },
     "GET /api/v1/tenant/billing/invoices": {
-      "any_of": [
-        "tenant.billing.read"
-      ],
+      "any_of": ["tenant.billing.read"],
       "school_wide": true
     },
     "GET /api/v1/users": {
-      "any_of": [
-        "user.manage"
-      ],
+      "any_of": ["user.manage"],
       "school_wide": false
     },
     "GET /api/v1/users/{user_id}": {
-      "any_of": [
-        "user.manage"
-      ],
+      "any_of": ["user.manage"],
       "school_wide": false
     },
     "GET /api/v1/users/{user_id}/sign-in": {
-      "any_of": [
-        "user.manage"
-      ],
+      "any_of": ["user.manage"],
       "school_wide": false
     },
     "GET /api/v1/wellbeing/referral-settings": {
-      "any_of": [
-        "wellbeing.referral.manage"
-      ],
+      "any_of": ["wellbeing.referral.manage"],
       "school_wide": true
     },
     "GET /api/v1/wellbeing/referrals": {
-      "any_of": [
-        "wellbeing.referral.manage"
-      ],
+      "any_of": ["wellbeing.referral.manage"],
       "school_wide": true
     },
     "GET /api/v1/wellbeing/referrals/{referral_id}": {
-      "any_of": [
-        "wellbeing.referral.manage"
-      ],
+      "any_of": ["wellbeing.referral.manage"],
       "school_wide": true
     },
     "PATCH /api/v1/academic-years/{year_id}": {
-      "any_of": [
-        "tenant.structure.manage"
-      ],
+      "any_of": ["tenant.structure.manage"],
       "school_wide": true
     },
     "PATCH /api/v1/classes/{class_id}": {
-      "any_of": [
-        "tenant.structure.manage"
-      ],
+      "any_of": ["tenant.structure.manage"],
       "school_wide": true
     },
     "PATCH /api/v1/consent-purposes/{purpose_id}": {
-      "any_of": [
-        "tenant.settings.manage"
-      ],
+      "any_of": ["tenant.settings.manage"],
       "school_wide": true
     },
     "PATCH /api/v1/documents/{document_id}": {
-      "any_of": [
-        "document.upload"
-      ],
+      "any_of": ["document.upload"],
       "school_wide": false
     },
     "PATCH /api/v1/fees/addons/{addon_id}": {
-      "any_of": [
-        "fee.manage"
-      ],
+      "any_of": ["fee.manage"],
       "school_wide": true
     },
     "PATCH /api/v1/fees/financing/partners/{partner_id}": {
-      "any_of": [
-        "fee.manage"
-      ],
+      "any_of": ["fee.manage"],
       "school_wide": true
     },
     "PATCH /api/v1/fees/heads/{head_id}": {
-      "any_of": [
-        "fee.manage"
-      ],
+      "any_of": ["fee.manage"],
       "school_wide": true
     },
     "PATCH /api/v1/fees/plans/{plan_id}": {
-      "any_of": [
-        "fee.manage"
-      ],
+      "any_of": ["fee.manage"],
       "school_wide": true
     },
     "PATCH /api/v1/fees/sponsors/{sponsor_id}": {
-      "any_of": [
-        "fee.manage"
-      ],
+      "any_of": ["fee.manage"],
       "school_wide": true
     },
     "PATCH /api/v1/imports/{import_id}/sheet/rows/{row_no}": {
-      "any_of": [
-        "import.run"
-      ],
+      "any_of": ["import.run"],
       "school_wide": false
     },
     "PATCH /api/v1/knowledge/conversations/{conversation_id}": {
-      "any_of": [
-        "kb.ask"
-      ],
+      "any_of": ["kb.ask"],
       "school_wide": false
     },
     "PATCH /api/v1/knowledge/memories/{memory_id}": {
-      "any_of": [
-        "kb.ask"
-      ],
+      "any_of": ["kb.ask"],
       "school_wide": false
     },
     "PATCH /api/v1/notices/{notice_id}": {
-      "any_of": [
-        "notice.draft"
-      ],
+      "any_of": ["notice.draft"],
       "school_wide": true
     },
     "PATCH /api/v1/platform/announcements/{announcement_id}": {
-      "any_of": [
-        "platform.announcements.manage"
-      ],
+      "any_of": ["platform.announcements.manage"],
       "school_wide": false
     },
     "PATCH /api/v1/platform/deployments/{deployment_id}": {
-      "any_of": [
-        "platform.fleet.manage"
-      ],
+      "any_of": ["platform.fleet.manage"],
       "school_wide": false
     },
     "PATCH /api/v1/platform/groups/{group_id}": {
-      "any_of": [
-        "platform.groups.manage"
-      ],
+      "any_of": ["platform.groups.manage"],
       "school_wide": false
     },
     "PATCH /api/v1/platform/incidents/{incident_id}": {
-      "any_of": [
-        "platform.incidents.manage"
-      ],
+      "any_of": ["platform.incidents.manage"],
       "school_wide": false
     },
     "PATCH /api/v1/platform/invoices/{invoice_id}": {
-      "any_of": [
-        "platform.invoices.manage"
-      ],
+      "any_of": ["platform.invoices.manage"],
       "school_wide": false
     },
     "PATCH /api/v1/platform/plans/{plan_id}": {
-      "any_of": [
-        "platform.plans.manage"
-      ],
+      "any_of": ["platform.plans.manage"],
       "school_wide": false
     },
     "PATCH /api/v1/platform/support/tickets/{ticket_id}": {
-      "any_of": [
-        "platform.support.manage"
-      ],
+      "any_of": ["platform.support.manage"],
       "school_wide": false
     },
     "PATCH /api/v1/privacy/breaches/{breach_id}": {
-      "any_of": [
-        "privacy.breach.manage"
-      ],
+      "any_of": ["privacy.breach.manage"],
       "school_wide": true
     },
     "PATCH /api/v1/privacy/requests/{request_id}": {
-      "any_of": [
-        "privacy.request.manage"
-      ],
+      "any_of": ["privacy.request.manage"],
       "school_wide": false
     },
     "PATCH /api/v1/sections/{section_id}": {
-      "any_of": [
-        "tenant.structure.manage"
-      ],
+      "any_of": ["tenant.structure.manage"],
       "school_wide": true
     },
     "PATCH /api/v1/students/{student_id}": {
-      "any_of": [
-        "student.update_nonidentity"
-      ],
+      "any_of": ["student.update_nonidentity"],
       "school_wide": false
     },
     "PATCH /api/v1/students/{student_id}/enrollments/{enrollment_id}": {
-      "any_of": [
-        "student.update_nonidentity"
-      ],
+      "any_of": ["student.update_nonidentity"],
       "school_wide": false
     },
     "PATCH /api/v1/students/{student_id}/guardians/{guardian_id}": {
-      "any_of": [
-        "student.update_nonidentity"
-      ],
+      "any_of": ["student.update_nonidentity"],
       "school_wide": false
     },
     "PATCH /api/v1/subjects/{subject_id}": {
-      "any_of": [
-        "tenant.structure.manage"
-      ],
+      "any_of": ["tenant.structure.manage"],
       "school_wide": true
     },
     "PATCH /api/v1/tasks/{task_id}": {
-      "any_of": [
-        "task.manage"
-      ],
+      "any_of": ["task.manage"],
       "school_wide": true
     },
     "PATCH /api/v1/tenant": {
-      "any_of": [
-        "tenant.settings.manage"
-      ],
+      "any_of": ["tenant.settings.manage"],
       "school_wide": true
     },
     "PATCH /api/v1/users/{user_id}": {
-      "any_of": [
-        "user.manage"
-      ],
+      "any_of": ["user.manage"],
       "school_wide": false
     },
     "POST /api/v1/academic-years": {
-      "any_of": [
-        "tenant.structure.manage"
-      ],
+      "any_of": ["tenant.structure.manage"],
       "school_wide": true
     },
     "POST /api/v1/academic-years/{year_id}/archive": {
-      "any_of": [
-        "tenant.structure.manage"
-      ],
+      "any_of": ["tenant.structure.manage"],
       "school_wide": true
     },
     "POST /api/v1/academic-years/{year_id}/calendar/entries": {
-      "any_of": [
-        "tenant.structure.manage"
-      ],
+      "any_of": ["tenant.structure.manage"],
       "school_wide": true
     },
     "POST /api/v1/academic-years/{year_id}/make-current": {
-      "any_of": [
-        "tenant.structure.manage"
-      ],
+      "any_of": ["tenant.structure.manage"],
       "school_wide": true
     },
     "POST /api/v1/academic-years/{year_id}/promotions:commit": {
-      "any_of": [
-        "tenant.structure.manage"
-      ],
+      "any_of": ["tenant.structure.manage"],
       "school_wide": true
     },
     "POST /api/v1/academic-years/{year_id}/promotions:preview": {
-      "any_of": [
-        "tenant.structure.manage"
-      ],
+      "any_of": ["tenant.structure.manage"],
       "school_wide": true
     },
     "POST /api/v1/academic-years/{year_id}/promotions:undo": {
-      "any_of": [
-        "tenant.structure.manage"
-      ],
+      "any_of": ["tenant.structure.manage"],
       "school_wide": true
     },
     "POST /api/v1/academic-years/{year_id}/subject-mapping": {
-      "any_of": [
-        "exam.manage"
-      ],
+      "any_of": ["exam.manage"],
       "school_wide": true
     },
     "POST /api/v1/academic-years/{year_id}/subject-mapping/preview": {
-      "any_of": [
-        "exam.manage"
-      ],
+      "any_of": ["exam.manage"],
       "school_wide": true
     },
     "POST /api/v1/academic-years/{year_id}/subjects": {
-      "any_of": [
-        "tenant.structure.manage"
-      ],
+      "any_of": ["tenant.structure.manage"],
       "school_wide": true
     },
     "POST /api/v1/academic-years/{year_id}/subjects/defaults": {
-      "any_of": [
-        "tenant.structure.manage"
-      ],
+      "any_of": ["tenant.structure.manage"],
       "school_wide": true
     },
     "POST /api/v1/academic-years/{year_id}/unarchive": {
-      "any_of": [
-        "tenant.structure.manage"
-      ],
+      "any_of": ["tenant.structure.manage"],
       "school_wide": true
     },
     "POST /api/v1/admin/tenant-export": {
-      "any_of": [
-        "tenant.export_all"
-      ],
+      "any_of": ["tenant.export_all"],
       "school_wide": true
     },
     "POST /api/v1/admissions/enquiries": {
-      "any_of": [
-        "admissions.manage"
-      ],
+      "any_of": ["admissions.manage"],
       "school_wide": true
     },
     "POST /api/v1/admissions/enquiries/duplicates/search": {
-      "any_of": [
-        "admissions.manage"
-      ],
+      "any_of": ["admissions.manage"],
       "school_wide": true
     },
     "POST /api/v1/admissions/enquiries/search": {
-      "any_of": [
-        "admissions.read"
-      ],
+      "any_of": ["admissions.read"],
       "school_wide": true
     },
     "POST /api/v1/admissions/enquiries/{enquiry_id}:admit": {
-      "any_of": [
-        "admissions.admit"
-      ],
+      "any_of": ["admissions.admit"],
       "school_wide": true
     },
     "POST /api/v1/admissions/enquiries/{enquiry_id}:log-call": {
-      "any_of": [
-        "admissions.manage"
-      ],
+      "any_of": ["admissions.manage"],
       "school_wide": true
     },
     "POST /api/v1/admissions/enquiries/{enquiry_id}:mark-duplicate": {
-      "any_of": [
-        "admissions.manage"
-      ],
+      "any_of": ["admissions.manage"],
       "school_wide": true
     },
     "POST /api/v1/admissions/enquiries/{enquiry_id}:send-confirmation": {
-      "any_of": [
-        "admissions.manage"
-      ],
+      "any_of": ["admissions.manage"],
       "school_wide": true
     },
     "POST /api/v1/admissions/enquiries/{enquiry_id}:stage": {
-      "any_of": [
-        "admissions.manage"
-      ],
+      "any_of": ["admissions.manage"],
       "school_wide": true
     },
     "POST /api/v1/attendance-condonations": {
-      "any_of": [
-        "attendance_eligibility.manage"
-      ],
+      "any_of": ["attendance_eligibility.manage"],
       "school_wide": true
     },
     "POST /api/v1/attendance-condonations/{condonation_id}/recommendation": {
-      "any_of": [
-        "attendance_eligibility.recommend"
-      ],
+      "any_of": ["attendance_eligibility.recommend"],
       "school_wide": true
     },
     "POST /api/v1/attendance-condonations/{condonation_id}/status": {
-      "any_of": [
-        "attendance_eligibility.manage"
-      ],
+      "any_of": ["attendance_eligibility.manage"],
       "school_wide": true
     },
     "POST /api/v1/attendance-letter-batches/{letter_batch_id}/whatsapp": {
-      "any_of": [
-        "message.send"
-      ],
+      "any_of": ["message.send"],
       "school_wide": true
     },
     "POST /api/v1/attendance-letter-batches/{letter_batch_id}/whatsapp/preview": {
-      "any_of": [
-        "message.send"
-      ],
+      "any_of": ["message.send"],
       "school_wide": true
     },
     "POST /api/v1/audit/verify": {
-      "any_of": [
-        "audit.read"
-      ],
+      "any_of": ["audit.read"],
       "school_wide": true
     },
     "POST /api/v1/auth/step-up": {
-      "any_of": [
-        "session.authenticated"
-      ],
+      "any_of": ["session.authenticated"],
       "school_wide": false
     },
     "POST /api/v1/behaviour-notes/{note_id}/erase": {
-      "any_of": [
-        "insights.manage"
-      ],
+      "any_of": ["insights.manage"],
       "school_wide": true
     },
     "POST /api/v1/breakglass/grants/{grant_id}/revoke": {
-      "any_of": [
-        "breakglass.approve"
-      ],
+      "any_of": ["breakglass.approve"],
       "school_wide": true
     },
     "POST /api/v1/breakglass/requests/{request_id}/approve": {
-      "any_of": [
-        "breakglass.approve"
-      ],
+      "any_of": ["breakglass.approve"],
       "school_wide": true
     },
     "POST /api/v1/breakglass/requests/{request_id}/deny": {
-      "any_of": [
-        "breakglass.approve"
-      ],
+      "any_of": ["breakglass.approve"],
       "school_wide": true
     },
     "POST /api/v1/breakglass/support-session": {
-      "any_of": [
-        "session.authenticated"
-      ],
+      "any_of": ["session.authenticated"],
       "school_wide": false
     },
     "POST /api/v1/certificates/{certificate_id}/approve": {
-      "any_of": [
-        "certificate.approve"
-      ],
+      "any_of": ["certificate.approve"],
       "school_wide": false
     },
     "POST /api/v1/certificates/{certificate_id}/cancel": {
-      "any_of": [
-        "certificate.approve"
-      ],
+      "any_of": ["certificate.approve"],
       "school_wide": false
     },
     "POST /api/v1/certificates/{certificate_id}/duplicates": {
-      "any_of": [
-        "certificate.issue"
-      ],
+      "any_of": ["certificate.issue"],
       "school_wide": false
     },
     "POST /api/v1/certificates/{certificate_id}/reject": {
-      "any_of": [
-        "certificate.approve"
-      ],
+      "any_of": ["certificate.approve"],
       "school_wide": false
     },
     "POST /api/v1/certificates/{certificate_id}/render": {
-      "any_of": [
-        "certificate.issue"
-      ],
+      "any_of": ["certificate.issue"],
       "school_wide": false
     },
     "POST /api/v1/certificates/{certificate_id}/verification": {
-      "any_of": [
-        "certificate.approve"
-      ],
+      "any_of": ["certificate.approve"],
       "school_wide": false
     },
     "POST /api/v1/certificates/{certificate_id}/verification/withdraw": {
-      "any_of": [
-        "certificate.approve"
-      ],
+      "any_of": ["certificate.approve"],
       "school_wide": false
     },
     "POST /api/v1/certificates/{certificate_id}/withdraw": {
-      "any_of": [
-        "certificate.issue"
-      ],
+      "any_of": ["certificate.issue"],
       "school_wide": false
     },
     "POST /api/v1/change-requests": {
-      "any_of": [
-        "student.identity_change.request"
-      ],
+      "any_of": ["student.identity_change.request"],
       "school_wide": false
     },
     "POST /api/v1/change-requests/{change_request_id}/approve": {
-      "any_of": [
-        "student.identity_change.approve"
-      ],
+      "any_of": ["student.identity_change.approve"],
       "school_wide": false
     },
     "POST /api/v1/change-requests/{change_request_id}/cancel": {
-      "any_of": [
-        "student.identity_change.request"
-      ],
+      "any_of": ["student.identity_change.request"],
       "school_wide": false
     },
     "POST /api/v1/change-requests/{change_request_id}/reject": {
-      "any_of": [
-        "student.identity_change.approve"
-      ],
+      "any_of": ["student.identity_change.approve"],
       "school_wide": false
     },
     "POST /api/v1/circular-suggestions/{suggestion_id}/confirm": {
-      "any_of": [
-        "circular.review"
-      ],
+      "any_of": ["circular.review"],
       "school_wide": true
     },
     "POST /api/v1/circular-suggestions/{suggestion_id}/dismiss": {
-      "any_of": [
-        "circular.review"
-      ],
+      "any_of": ["circular.review"],
       "school_wide": true
     },
     "POST /api/v1/circulars/{document_id}/read": {
-      "any_of": [
-        "circular.review"
-      ],
+      "any_of": ["circular.review"],
       "school_wide": true
     },
     "POST /api/v1/circulars/{document_id}/review": {
-      "any_of": [
-        "circular.review"
-      ],
+      "any_of": ["circular.review"],
       "school_wide": true
     },
     "POST /api/v1/classes": {
-      "any_of": [
-        "tenant.structure.manage"
-      ],
+      "any_of": ["tenant.structure.manage"],
       "school_wide": true
     },
     "POST /api/v1/classes/defaults": {
-      "any_of": [
-        "tenant.structure.manage"
-      ],
+      "any_of": ["tenant.structure.manage"],
       "school_wide": true
     },
     "POST /api/v1/classes/{class_id}/archive": {
-      "any_of": [
-        "tenant.structure.manage"
-      ],
+      "any_of": ["tenant.structure.manage"],
       "school_wide": true
     },
     "POST /api/v1/classes/{class_id}/unarchive": {
-      "any_of": [
-        "tenant.structure.manage"
-      ],
+      "any_of": ["tenant.structure.manage"],
       "school_wide": true
     },
     "POST /api/v1/completeness/reminders": {
-      "any_of": [
-        "completeness.remind"
-      ],
+      "any_of": ["completeness.remind"],
       "school_wide": true
     },
     "POST /api/v1/compliance/certificates": {
-      "any_of": [
-        "compliance.manage"
-      ],
+      "any_of": ["compliance.manage"],
       "school_wide": true
     },
     "POST /api/v1/compliance/certificates/{certificate_id}:remove": {
-      "any_of": [
-        "compliance.manage"
-      ],
+      "any_of": ["compliance.manage"],
       "school_wide": true
     },
     "POST /api/v1/compliance/checks/entries": {
-      "any_of": [
-        "compliance.manage"
-      ],
+      "any_of": ["compliance.manage"],
       "school_wide": true
     },
     "POST /api/v1/compliance/checks/entries/{check_id}:remove": {
-      "any_of": [
-        "compliance.manage"
-      ],
+      "any_of": ["compliance.manage"],
       "school_wide": true
     },
     "POST /api/v1/compliance/committee-meetings/{meeting_id}:remove": {
-      "any_of": [
-        "committees.manage"
-      ],
+      "any_of": ["committees.manage"],
       "school_wide": true
     },
     "POST /api/v1/compliance/committee-members/{member_id}:remove": {
-      "any_of": [
-        "committees.manage"
-      ],
+      "any_of": ["committees.manage"],
       "school_wide": true
     },
     "POST /api/v1/compliance/committees": {
-      "any_of": [
-        "committees.manage"
-      ],
+      "any_of": ["committees.manage"],
       "school_wide": true
     },
     "POST /api/v1/compliance/committees/{committee_id}/meetings": {
-      "any_of": [
-        "committees.manage"
-      ],
+      "any_of": ["committees.manage"],
       "school_wide": true
     },
     "POST /api/v1/compliance/committees/{committee_id}/members": {
-      "any_of": [
-        "committees.manage"
-      ],
+      "any_of": ["committees.manage"],
       "school_wide": true
     },
     "POST /api/v1/compliance/committees/{committee_id}:dissolve": {
-      "any_of": [
-        "committees.manage"
-      ],
+      "any_of": ["committees.manage"],
       "school_wide": true
     },
     "POST /api/v1/compliance/inspection-packs": {
-      "any_of": [
-        "compliance.manage"
-      ],
+      "any_of": ["compliance.manage"],
       "school_wide": true
     },
     "POST /api/v1/compliance/inspection-packs/{pack_id}/pdf": {
-      "any_of": [
-        "compliance.read"
-      ],
+      "any_of": ["compliance.read"],
       "school_wide": true
     },
     "POST /api/v1/compliance/my-policies/{policy_id}:acknowledge": {
-      "any_of": [
-        "session.authenticated"
-      ],
+      "any_of": ["session.authenticated"],
       "school_wide": false
     },
     "POST /api/v1/compliance/policies": {
-      "any_of": [
-        "compliance.manage"
-      ],
+      "any_of": ["compliance.manage"],
       "school_wide": true
     },
     "POST /api/v1/compliance/policies/{policy_id}:request-acknowledgement": {
-      "any_of": [
-        "compliance.manage"
-      ],
+      "any_of": ["compliance.manage"],
       "school_wide": true
     },
     "POST /api/v1/compliance/policies/{policy_id}:review": {
-      "any_of": [
-        "compliance.manage"
-      ],
+      "any_of": ["compliance.manage"],
       "school_wide": true
     },
     "POST /api/v1/compliance/wellbeing/confirmations": {
-      "any_of": [
-        "compliance.manage"
-      ],
+      "any_of": ["compliance.manage"],
       "school_wide": true
     },
     "POST /api/v1/compliance/wellbeing/services": {
-      "any_of": [
-        "compliance.manage"
-      ],
+      "any_of": ["compliance.manage"],
       "school_wide": true
     },
     "POST /api/v1/compliance/wellbeing/services/{service_id}:remove": {
-      "any_of": [
-        "compliance.manage"
-      ],
+      "any_of": ["compliance.manage"],
       "school_wide": true
     },
     "POST /api/v1/compliance/wellbeing/sessions": {
-      "any_of": [
-        "compliance.manage"
-      ],
+      "any_of": ["compliance.manage"],
       "school_wide": true
     },
     "POST /api/v1/compliance/wellbeing/sessions/{session_id}:remove": {
-      "any_of": [
-        "compliance.manage"
-      ],
+      "any_of": ["compliance.manage"],
       "school_wide": true
     },
     "POST /api/v1/consent-purposes": {
-      "any_of": [
-        "tenant.settings.manage"
-      ],
+      "any_of": ["tenant.settings.manage"],
       "school_wide": true
     },
     "POST /api/v1/disclosure/link/rotate": {
-      "any_of": [
-        "disclosure.publish"
-      ],
+      "any_of": ["disclosure.publish"],
       "school_wide": true
     },
     "POST /api/v1/disclosure/publish": {
-      "any_of": [
-        "disclosure.publish"
-      ],
+      "any_of": ["disclosure.publish"],
       "school_wide": true
     },
     "POST /api/v1/disclosure/snapshots/{snapshot_id}/withdraw": {
-      "any_of": [
-        "disclosure.publish"
-      ],
+      "any_of": ["disclosure.publish"],
       "school_wide": true
     },
     "POST /api/v1/documents": {
-      "any_of": [
-        "document.upload"
-      ],
+      "any_of": ["document.upload"],
       "school_wide": false
     },
     "POST /api/v1/documents/search": {
-      "any_of": [
-        "document.read"
-      ],
+      "any_of": ["document.read"],
       "school_wide": false
     },
     "POST /api/v1/documents/uploads": {
-      "any_of": [
-        "document.upload"
-      ],
+      "any_of": ["document.upload"],
       "school_wide": false
     },
     "POST /api/v1/documents/{document_id}/archive": {
-      "any_of": [
-        "document.manage_acl"
-      ],
+      "any_of": ["document.manage_acl"],
       "school_wide": true
     },
     "POST /api/v1/documents/{document_id}/sheet/export": {
-      "any_of": [
-        "document.read"
-      ],
+      "any_of": ["document.read"],
       "school_wide": false
     },
     "POST /api/v1/documents/{document_id}/sheet/versions": {
-      "any_of": [
-        "document.upload"
-      ],
+      "any_of": ["document.upload"],
       "school_wide": false
     },
     "POST /api/v1/documents/{document_id}/unarchive": {
-      "any_of": [
-        "document.manage_acl"
-      ],
+      "any_of": ["document.manage_acl"],
       "school_wide": true
     },
     "POST /api/v1/documents/{document_id}/versions": {
-      "any_of": [
-        "document.upload"
-      ],
+      "any_of": ["document.upload"],
       "school_wide": false
     },
     "POST /api/v1/dq/calendar": {
-      "any_of": [
-        "readiness.calendar.manage"
-      ],
+      "any_of": ["readiness.calendar.manage"],
       "school_wide": true
     },
     "POST /api/v1/dq/findings/resolve": {
-      "any_of": [
-        "dq.findings.resolve"
-      ],
+      "any_of": ["dq.findings.resolve"],
       "school_wide": false
     },
     "POST /api/v1/dq/findings/waive": {
-      "any_of": [
-        "dq.findings.waive"
-      ],
+      "any_of": ["dq.findings.waive"],
       "school_wide": false
     },
     "POST /api/v1/dq/findings/{finding_id}/resolve": {
-      "any_of": [
-        "dq.findings.resolve"
-      ],
+      "any_of": ["dq.findings.resolve"],
       "school_wide": false
     },
     "POST /api/v1/dq/findings/{finding_id}/waive": {
-      "any_of": [
-        "dq.findings.waive"
-      ],
+      "any_of": ["dq.findings.waive"],
       "school_wide": false
     },
     "POST /api/v1/dq/readiness/{profile_key}/fix-letters/{letter_key}/sent": {
-      "any_of": [
-        "dq.readiness.manage"
-      ],
+      "any_of": ["dq.readiness.manage"],
       "school_wide": false
     },
     "POST /api/v1/dq/readiness/{profile_key}/follow-ups": {
-      "any_of": [
-        "dq.readiness.manage"
-      ],
+      "any_of": ["dq.readiness.manage"],
       "school_wide": false
     },
     "POST /api/v1/dq/readiness/{profile_key}/runs": {
-      "any_of": [
-        "dq.readiness.manage"
-      ],
+      "any_of": ["dq.readiness.manage"],
       "school_wide": false
     },
     "POST /api/v1/dq/runs": {
-      "any_of": [
-        "dq.findings.resolve"
-      ],
+      "any_of": ["dq.findings.resolve"],
       "school_wide": false
     },
     "POST /api/v1/dq/udise-corrections": {
-      "any_of": [
-        "dq.readiness.manage"
-      ],
+      "any_of": ["dq.readiness.manage"],
       "school_wide": false
     },
     "POST /api/v1/dq/udise-corrections/{correction_id}/close": {
-      "any_of": [
-        "dq.readiness.manage"
-      ],
+      "any_of": ["dq.readiness.manage"],
       "school_wide": false
     },
     "POST /api/v1/dq/udise-corrections/{correction_id}/sent": {
-      "any_of": [
-        "dq.readiness.manage"
-      ],
+      "any_of": ["dq.readiness.manage"],
       "school_wide": false
     },
     "POST /api/v1/exam-rooms": {
-      "any_of": [
-        "exam.schedule.manage"
-      ],
+      "any_of": ["exam.schedule.manage"],
       "school_wide": true
     },
     "POST /api/v1/exams": {
-      "any_of": [
-        "exam.manage"
-      ],
+      "any_of": ["exam.manage"],
       "school_wide": true
     },
     "POST /api/v1/exams/{exam_id}/lock": {
-      "any_of": [
-        "exam.manage"
-      ],
+      "any_of": ["exam.manage"],
       "school_wide": true
     },
     "POST /api/v1/exams/{exam_id}/seating-plans": {
-      "any_of": [
-        "exam.schedule.manage"
-      ],
+      "any_of": ["exam.schedule.manage"],
       "school_wide": true
     },
     "POST /api/v1/exams/{exam_id}/sections/{section_id}/hall-tickets/pdf": {
-      "any_of": [
-        "exam.schedule.read"
-      ],
+      "any_of": ["exam.schedule.read"],
       "school_wide": false
     },
     "POST /api/v1/exams/{exam_id}/unlock": {
-      "any_of": [
-        "exam.unlock"
-      ],
+      "any_of": ["exam.unlock"],
       "school_wide": true
     },
     "POST /api/v1/exports": {
-      "any_of": [
-        "export.board",
-        "export.portal"
-      ],
+      "any_of": ["export.board", "export.portal"],
       "school_wide": false
     },
     "POST /api/v1/exports/apaar-consent-forms": {
-      "any_of": [
-        "apaar.consent.read",
-        "apaar.consent.record"
-      ],
+      "any_of": ["apaar.consent.read", "apaar.consent.record"],
       "school_wide": false
     },
     "POST /api/v1/exports/consent-forms": {
-      "any_of": [
-        "consent.read",
-        "consent.record"
-      ],
+      "any_of": ["consent.read", "consent.record"],
       "school_wide": false
     },
     "POST /api/v1/exports/readiness-slips": {
-      "any_of": [
-        "dq.readiness.read"
-      ],
+      "any_of": ["dq.readiness.read"],
       "school_wide": false
     },
     "POST /api/v1/exports/scheme-attendance": {
-      "any_of": [
-        "attendance.read"
-      ],
+      "any_of": ["attendance.read"],
       "school_wide": false
     },
     "POST /api/v1/exports/student-list": {
-      "any_of": [
-        "student.export"
-      ],
+      "any_of": ["student.export"],
       "school_wide": false
     },
     "POST /api/v1/extraction-batches": {
-      "any_of": [
-        "import.run"
-      ],
+      "any_of": ["import.run"],
       "school_wide": true
     },
     "POST /api/v1/extraction-items/{item_id}/confirm": {
-      "any_of": [
-        "import.commit"
-      ],
+      "any_of": ["import.commit"],
       "school_wide": true
     },
     "POST /api/v1/extraction-items/{item_id}/reject": {
-      "any_of": [
-        "import.commit"
-      ],
+      "any_of": ["import.commit"],
       "school_wide": true
     },
     "POST /api/v1/fees/accounts/search": {
-      "any_of": [
-        "fee.collect",
-        "finance.read"
-      ],
+      "any_of": ["fee.collect", "finance.read"],
       "school_wide": false
     },
     "POST /api/v1/fees/accounts/{account_id}/adjustments": {
-      "any_of": [
-        "fee.manage"
-      ],
+      "any_of": ["fee.manage"],
       "school_wide": true
     },
     "POST /api/v1/fees/accounts/{account_id}/autopay/invite": {
-      "any_of": [
-        "fee.collect"
-      ],
+      "any_of": ["fee.collect"],
       "school_wide": true
     },
     "POST /api/v1/fees/accounts/{account_id}/concessions": {
-      "any_of": [
-        "fee.concession.request"
-      ],
+      "any_of": ["fee.concession.request"],
       "school_wide": true
     },
     "POST /api/v1/fees/accounts/{account_id}/financed-payments": {
-      "any_of": [
-        "fee.collect"
-      ],
+      "any_of": ["fee.collect"],
       "school_wide": true
     },
     "POST /api/v1/fees/accounts/{account_id}/followups": {
-      "any_of": [
-        "fee.followup.record"
-      ],
+      "any_of": ["fee.followup.record"],
       "school_wide": true
     },
     "POST /api/v1/fees/accounts/{account_id}/payment-intents": {
-      "any_of": [
-        "fee.collect"
-      ],
+      "any_of": ["fee.collect"],
       "school_wide": true
     },
     "POST /api/v1/fees/accounts/{account_id}/sponsorships": {
-      "any_of": [
-        "fee.concession.request"
-      ],
+      "any_of": ["fee.concession.request"],
       "school_wide": true
     },
     "POST /api/v1/fees/addons": {
-      "any_of": [
-        "fee.manage"
-      ],
+      "any_of": ["fee.manage"],
       "school_wide": true
     },
     "POST /api/v1/fees/addons/{addon_id}/assign": {
-      "any_of": [
-        "fee.manage"
-      ],
+      "any_of": ["fee.manage"],
       "school_wide": true
     },
     "POST /api/v1/fees/addons/{addon_id}/unassign": {
-      "any_of": [
-        "fee.manage"
-      ],
+      "any_of": ["fee.manage"],
       "school_wide": true
     },
     "POST /api/v1/fees/adjustments/{adjustment_id}/approve": {
-      "any_of": [
-        "fee.concession.approve"
-      ],
+      "any_of": ["fee.concession.approve"],
       "school_wide": true
     },
     "POST /api/v1/fees/adjustments/{adjustment_id}/reject": {
-      "any_of": [
-        "fee.concession.approve"
-      ],
+      "any_of": ["fee.concession.approve"],
       "school_wide": true
     },
     "POST /api/v1/fees/adjustments/{adjustment_id}/withdraw": {
-      "any_of": [
-        "fee.manage"
-      ],
+      "any_of": ["fee.manage"],
       "school_wide": true
     },
     "POST /api/v1/fees/autopay/mandates/{mandate_id}/cancel": {
-      "any_of": [
-        "fee.manage"
-      ],
+      "any_of": ["fee.manage"],
       "school_wide": true
     },
     "POST /api/v1/fees/autopay/mandates/{mandate_id}/pause": {
-      "any_of": [
-        "fee.manage"
-      ],
+      "any_of": ["fee.manage"],
       "school_wide": true
     },
     "POST /api/v1/fees/autopay/mandates/{mandate_id}/resume": {
-      "any_of": [
-        "fee.manage"
-      ],
+      "any_of": ["fee.manage"],
       "school_wide": true
     },
     "POST /api/v1/fees/bank-statement-lines/{line_id}/confirm": {
-      "any_of": [
-        "fee.reconcile"
-      ],
+      "any_of": ["fee.reconcile"],
       "school_wide": true
     },
     "POST /api/v1/fees/bank-statement-lines/{line_id}/dismiss": {
-      "any_of": [
-        "fee.reconcile"
-      ],
+      "any_of": ["fee.reconcile"],
       "school_wide": true
     },
     "POST /api/v1/fees/bank-statements": {
-      "any_of": [
-        "fee.reconcile"
-      ],
+      "any_of": ["fee.reconcile"],
       "school_wide": true
     },
     "POST /api/v1/fees/bank-statements/rematch": {
-      "any_of": [
-        "fee.reconcile"
-      ],
+      "any_of": ["fee.reconcile"],
       "school_wide": true
     },
     "POST /api/v1/fees/bank-statements/{statement_id}/confirm": {
-      "any_of": [
-        "fee.reconcile"
-      ],
+      "any_of": ["fee.reconcile"],
       "school_wide": true
     },
     "POST /api/v1/fees/before-exams/reminders": {
-      "any_of": [
-        "message.send"
-      ],
+      "any_of": ["message.send"],
       "school_wide": true
     },
     "POST /api/v1/fees/before-exams/reminders/preview": {
-      "any_of": [
-        "message.send"
-      ],
+      "any_of": ["message.send"],
       "school_wide": true
     },
     "POST /api/v1/fees/cancellations/{cancellation_id}/approve": {
-      "any_of": [
-        "fee.receipt.cancel"
-      ],
+      "any_of": ["fee.receipt.cancel"],
       "school_wide": true
     },
     "POST /api/v1/fees/cancellations/{cancellation_id}/reject": {
-      "any_of": [
-        "fee.receipt.cancel"
-      ],
+      "any_of": ["fee.receipt.cancel"],
       "school_wide": true
     },
     "POST /api/v1/fees/cancellations/{cancellation_id}/withdraw": {
-      "any_of": [
-        "fee.collect",
-        "fee.manage"
-      ],
+      "any_of": ["fee.collect", "fee.manage"],
       "school_wide": false
     },
     "POST /api/v1/fees/cheques/deposited": {
-      "any_of": [
-        "fee.collect"
-      ],
+      "any_of": ["fee.collect"],
       "school_wide": true
     },
     "POST /api/v1/fees/cheques/{receipt_id}/returned": {
-      "any_of": [
-        "fee.reconcile"
-      ],
+      "any_of": ["fee.reconcile"],
       "school_wide": true
     },
     "POST /api/v1/fees/concessions/{concession_id}/approve": {
-      "any_of": [
-        "fee.concession.approve"
-      ],
+      "any_of": ["fee.concession.approve"],
       "school_wide": true
     },
     "POST /api/v1/fees/concessions/{concession_id}/reject": {
-      "any_of": [
-        "fee.concession.approve"
-      ],
+      "any_of": ["fee.concession.approve"],
       "school_wide": true
     },
     "POST /api/v1/fees/concessions/{concession_id}/withdraw": {
-      "any_of": [
-        "fee.concession.request"
-      ],
+      "any_of": ["fee.concession.request"],
       "school_wide": true
     },
     "POST /api/v1/fees/day-closes": {
-      "any_of": [
-        "fee.manage"
-      ],
+      "any_of": ["fee.manage"],
       "school_wide": true
     },
     "POST /api/v1/fees/family-payments": {
-      "any_of": [
-        "fee.collect"
-      ],
+      "any_of": ["fee.collect"],
       "school_wide": true
     },
     "POST /api/v1/fees/financed-payments/{financed_payment_id}/clawback": {
-      "any_of": [
-        "fee.reconcile"
-      ],
+      "any_of": ["fee.reconcile"],
       "school_wide": true
     },
     "POST /api/v1/fees/financed-payments/{financed_payment_id}/settlement": {
-      "any_of": [
-        "fee.reconcile"
-      ],
+      "any_of": ["fee.reconcile"],
       "school_wide": true
     },
     "POST /api/v1/fees/financed-payments/{financed_payment_id}/withdraw": {
-      "any_of": [
-        "fee.collect"
-      ],
+      "any_of": ["fee.collect"],
       "school_wide": true
     },
     "POST /api/v1/fees/financing/partners": {
-      "any_of": [
-        "fee.manage"
-      ],
+      "any_of": ["fee.manage"],
       "school_wide": true
     },
     "POST /api/v1/fees/financing/settlement-lines/{settlement_line_id}/ignore": {
-      "any_of": [
-        "fee.reconcile"
-      ],
+      "any_of": ["fee.reconcile"],
       "school_wide": true
     },
     "POST /api/v1/fees/financing/settlement-lines/{settlement_line_id}/match": {
-      "any_of": [
-        "fee.reconcile"
-      ],
+      "any_of": ["fee.reconcile"],
       "school_wide": true
     },
     "POST /api/v1/fees/financing/settlements": {
-      "any_of": [
-        "fee.reconcile"
-      ],
+      "any_of": ["fee.reconcile"],
       "school_wide": true
     },
     "POST /api/v1/fees/heads": {
-      "any_of": [
-        "fee.manage"
-      ],
+      "any_of": ["fee.manage"],
       "school_wide": true
     },
     "POST /api/v1/fees/payment-intents/{intent_id}/cancel": {
-      "any_of": [
-        "fee.collect"
-      ],
+      "any_of": ["fee.collect"],
       "school_wide": true
     },
     "POST /api/v1/fees/plans": {
-      "any_of": [
-        "fee.manage"
-      ],
+      "any_of": ["fee.manage"],
       "school_wide": true
     },
     "POST /api/v1/fees/plans/{plan_id}/activate": {
-      "any_of": [
-        "fee.manage"
-      ],
+      "any_of": ["fee.manage"],
       "school_wide": true
     },
     "POST /api/v1/fees/plans/{plan_id}/adjustments": {
-      "any_of": [
-        "fee.manage"
-      ],
+      "any_of": ["fee.manage"],
       "school_wide": true
     },
     "POST /api/v1/fees/plans/{plan_id}/apply": {
-      "any_of": [
-        "fee.manage"
-      ],
+      "any_of": ["fee.manage"],
       "school_wide": true
     },
     "POST /api/v1/fees/plans/{plan_id}/new-version": {
-      "any_of": [
-        "fee.manage"
-      ],
+      "any_of": ["fee.manage"],
       "school_wide": true
     },
     "POST /api/v1/fees/receipts": {
-      "any_of": [
-        "fee.collect"
-      ],
+      "any_of": ["fee.collect"],
       "school_wide": true
     },
     "POST /api/v1/fees/receipts/{receipt_id}/cancellation": {
-      "any_of": [
-        "fee.collect",
-        "fee.manage"
-      ],
+      "any_of": ["fee.collect", "fee.manage"],
       "school_wide": false
     },
     "POST /api/v1/fees/receipts/{receipt_id}/refunds": {
-      "any_of": [
-        "fee.refund.request"
-      ],
+      "any_of": ["fee.refund.request"],
       "school_wide": true
     },
     "POST /api/v1/fees/receipts/{receipt_id}/render": {
-      "any_of": [
-        "fee.collect"
-      ],
+      "any_of": ["fee.collect"],
       "school_wide": true
     },
     "POST /api/v1/fees/receipts/{receipt_id}/whatsapp": {
-      "any_of": [
-        "fee.collect",
-        "message.send"
-      ],
+      "any_of": ["fee.collect", "message.send"],
       "school_wide": false
     },
     "POST /api/v1/fees/reconciliation/online/items/{recon_item_id}/explain": {
-      "any_of": [
-        "fee.reconcile"
-      ],
+      "any_of": ["fee.reconcile"],
       "school_wide": true
     },
     "POST /api/v1/fees/refunds/{refund_id}/approve": {
-      "any_of": [
-        "fee.refund.approve"
-      ],
+      "any_of": ["fee.refund.approve"],
       "school_wide": true
     },
     "POST /api/v1/fees/refunds/{refund_id}/reject": {
-      "any_of": [
-        "fee.refund.approve"
-      ],
+      "any_of": ["fee.refund.approve"],
       "school_wide": true
     },
     "POST /api/v1/fees/refunds/{refund_id}/withdraw": {
-      "any_of": [
-        "fee.refund.request"
-      ],
+      "any_of": ["fee.refund.request"],
       "school_wide": true
     },
     "POST /api/v1/fees/reminders": {
-      "any_of": [
-        "message.send"
-      ],
+      "any_of": ["message.send"],
       "school_wide": true
     },
     "POST /api/v1/fees/reminders/preview": {
-      "any_of": [
-        "message.send"
-      ],
+      "any_of": ["message.send"],
       "school_wide": true
     },
     "POST /api/v1/fees/sibling-concessions/end-requests": {
-      "any_of": [
-        "fee.manage"
-      ],
+      "any_of": ["fee.manage"],
       "school_wide": true
     },
     "POST /api/v1/fees/sibling-concessions/requests": {
-      "any_of": [
-        "fee.concession.request"
-      ],
+      "any_of": ["fee.concession.request"],
       "school_wide": true
     },
     "POST /api/v1/fees/sponsor-payments": {
-      "any_of": [
-        "fee.collect"
-      ],
+      "any_of": ["fee.collect"],
       "school_wide": true
     },
     "POST /api/v1/fees/sponsors": {
-      "any_of": [
-        "fee.manage"
-      ],
+      "any_of": ["fee.manage"],
       "school_wide": true
     },
     "POST /api/v1/fees/sponsorships/{sponsorship_id}/approve": {
-      "any_of": [
-        "fee.concession.approve"
-      ],
+      "any_of": ["fee.concession.approve"],
       "school_wide": true
     },
     "POST /api/v1/fees/sponsorships/{sponsorship_id}/end": {
-      "any_of": [
-        "fee.concession.approve"
-      ],
+      "any_of": ["fee.concession.approve"],
       "school_wide": true
     },
     "POST /api/v1/fees/sponsorships/{sponsorship_id}/reject": {
-      "any_of": [
-        "fee.concession.approve"
-      ],
+      "any_of": ["fee.concession.approve"],
       "school_wide": true
     },
     "POST /api/v1/fees/sponsorships/{sponsorship_id}/withdraw": {
-      "any_of": [
-        "fee.concession.request"
-      ],
+      "any_of": ["fee.concession.request"],
       "school_wide": true
     },
     "POST /api/v1/fees/tax-certificates": {
-      "any_of": [
-        "fee.collect"
-      ],
+      "any_of": ["fee.collect"],
       "school_wide": true
     },
     "POST /api/v1/fees/tax-certificates/bulk": {
-      "any_of": [
-        "fee.collect"
-      ],
+      "any_of": ["fee.collect"],
       "school_wide": true
     },
     "POST /api/v1/fees/tax-certificates/{tax_certificate_id}/render": {
-      "any_of": [
-        "fee.collect"
-      ],
+      "any_of": ["fee.collect"],
       "school_wide": true
     },
     "POST /api/v1/fees/upi/utr-check": {
-      "any_of": [
-        "fee.collect"
-      ],
+      "any_of": ["fee.collect"],
       "school_wide": true
     },
     "POST /api/v1/guardians/{guardian_id}/optins": {
-      "any_of": [
-        "messaging.optin.record"
-      ],
+      "any_of": ["messaging.optin.record"],
       "school_wide": false
     },
     "POST /api/v1/hpc-batches/{hpc_batch_id}/approve": {
-      "any_of": [
-        "hpc.approve"
-      ],
+      "any_of": ["hpc.approve"],
       "school_wide": true
     },
     "POST /api/v1/hpc-cards/{hpc_card_id}/render": {
-      "any_of": [
-        "hpc.generate"
-      ],
+      "any_of": ["hpc.generate"],
       "school_wide": true
     },
     "POST /api/v1/import-templates": {
-      "any_of": [
-        "import.run"
-      ],
+      "any_of": ["import.run"],
       "school_wide": false
     },
     "POST /api/v1/imports": {
-      "any_of": [
-        "import.run"
-      ],
+      "any_of": ["import.run"],
       "school_wide": false
     },
     "POST /api/v1/imports/{import_id}/commit": {
-      "any_of": [
-        "import.commit"
-      ],
+      "any_of": ["import.commit"],
       "school_wide": false
     },
     "POST /api/v1/imports/{import_id}/revert": {
-      "any_of": [
-        "import.commit"
-      ],
+      "any_of": ["import.commit"],
       "school_wide": false
     },
     "POST /api/v1/imports/{import_id}/validate": {
-      "any_of": [
-        "import.run"
-      ],
+      "any_of": ["import.run"],
       "school_wide": false
     },
     "POST /api/v1/insights/flags/{flag_id}/actions": {
-      "any_of": [
-        "insights.act"
-      ],
+      "any_of": ["insights.act"],
       "school_wide": false
     },
     "POST /api/v1/insights/flags/{flag_id}/assign": {
-      "any_of": [
-        "insights.manage"
-      ],
+      "any_of": ["insights.manage"],
       "school_wide": true
     },
     "POST /api/v1/insights/flags/{flag_id}/close": {
-      "any_of": [
-        "insights.act"
-      ],
+      "any_of": ["insights.act"],
       "school_wide": false
     },
     "POST /api/v1/insights/flags/{flag_id}/erase": {
-      "any_of": [
-        "insights.manage"
-      ],
+      "any_of": ["insights.manage"],
       "school_wide": true
     },
     "POST /api/v1/knowledge/ask": {
-      "any_of": [
-        "kb.ask"
-      ],
+      "any_of": ["kb.ask"],
       "school_wide": false
     },
     "POST /api/v1/knowledge/gaps/{gap_id}/close": {
-      "any_of": [
-        "kb.verified_answer.manage"
-      ],
+      "any_of": ["kb.verified_answer.manage"],
       "school_wide": false
     },
     "POST /api/v1/knowledge/gaps/{gap_id}/verified-answer": {
-      "any_of": [
-        "kb.verified_answer.manage"
-      ],
+      "any_of": ["kb.verified_answer.manage"],
       "school_wide": false
     },
     "POST /api/v1/knowledge/memories": {
-      "any_of": [
-        "kb.ask"
-      ],
+      "any_of": ["kb.ask"],
       "school_wide": false
     },
     "POST /api/v1/knowledge/memories/{memory_id}/confirm": {
-      "any_of": [
-        "kb.ask"
-      ],
+      "any_of": ["kb.ask"],
       "school_wide": false
     },
     "POST /api/v1/knowledge/queries/{query_id}/feedback": {
-      "any_of": [
-        "kb.ask"
-      ],
+      "any_of": ["kb.ask"],
       "school_wide": false
     },
     "POST /api/v1/knowledge/search": {
-      "any_of": [
-        "document.read"
-      ],
+      "any_of": ["document.read"],
       "school_wide": false
     },
     "POST /api/v1/knowledge/verified-answers": {
-      "any_of": [
-        "kb.verified_answer.manage"
-      ],
+      "any_of": ["kb.verified_answer.manage"],
       "school_wide": false
     },
     "POST /api/v1/knowledge/verified-answers/{answer_id}/retire": {
-      "any_of": [
-        "kb.verified_answer.manage"
-      ],
+      "any_of": ["kb.verified_answer.manage"],
       "school_wide": false
     },
     "POST /api/v1/knowledge/verified-answers/{answer_id}/review": {
-      "any_of": [
-        "kb.verified_answer.manage"
-      ],
+      "any_of": ["kb.verified_answer.manage"],
       "school_wide": false
     },
     "POST /api/v1/me/accept-invitations": {
-      "any_of": [
-        "session.authenticated"
-      ],
+      "any_of": ["session.authenticated"],
       "school_wide": false
     },
     "POST /api/v1/me/active-tenant": {
-      "any_of": [
-        "session.authenticated"
-      ],
+      "any_of": ["session.authenticated"],
       "school_wide": false
     },
     "POST /api/v1/me/email/verify": {
-      "any_of": [
-        "session.authenticated"
-      ],
+      "any_of": ["session.authenticated"],
       "school_wide": false
     },
     "POST /api/v1/me/invitations/{membership_id}/accept": {
-      "any_of": [
-        "session.authenticated"
-      ],
+      "any_of": ["session.authenticated"],
       "school_wide": false
     },
     "POST /api/v1/me/invitations/{membership_id}/decline": {
-      "any_of": [
-        "session.authenticated"
-      ],
+      "any_of": ["session.authenticated"],
       "school_wide": false
     },
     "POST /api/v1/me/login-event": {
-      "any_of": [
-        "session.authenticated"
-      ],
+      "any_of": ["session.authenticated"],
       "school_wide": false
     },
     "POST /api/v1/me/mfa/recovery-codes": {
-      "any_of": [
-        "session.authenticated"
-      ],
+      "any_of": ["session.authenticated"],
       "school_wide": false
     },
     "POST /api/v1/me/mfa/setup": {
-      "any_of": [
-        "session.authenticated"
-      ],
+      "any_of": ["session.authenticated"],
       "school_wide": false
     },
     "POST /api/v1/me/mfa/setup/confirm": {
-      "any_of": [
-        "session.authenticated"
-      ],
+      "any_of": ["session.authenticated"],
       "school_wide": false
     },
     "POST /api/v1/me/password": {
-      "any_of": [
-        "session.authenticated"
-      ],
+      "any_of": ["session.authenticated"],
       "school_wide": false
     },
     "POST /api/v1/me/sign-out-everywhere": {
-      "any_of": [
-        "session.authenticated"
-      ],
+      "any_of": ["session.authenticated"],
       "school_wide": false
     },
     "POST /api/v1/messages/search": {
-      "any_of": [
-        "message.read"
-      ],
+      "any_of": ["message.read"],
       "school_wide": false
     },
     "POST /api/v1/messages/{message_id}/revoke-link": {
-      "any_of": [
-        "message.send"
-      ],
+      "any_of": ["message.send"],
       "school_wide": true
     },
     "POST /api/v1/messaging/account/embedded-signup": {
-      "any_of": [
-        "messaging.configure"
-      ],
+      "any_of": ["messaging.configure"],
       "school_wide": true
     },
     "POST /api/v1/messaging/account/manual": {
-      "any_of": [
-        "messaging.configure"
-      ],
+      "any_of": ["messaging.configure"],
       "school_wide": true
     },
     "POST /api/v1/messaging/account/resume": {
-      "any_of": [
-        "messaging.configure"
-      ],
+      "any_of": ["messaging.configure"],
       "school_wide": true
     },
     "POST /api/v1/messaging/closures": {
-      "any_of": [
-        "message.closure.send"
-      ],
+      "any_of": ["message.closure.send"],
       "school_wide": true
     },
     "POST /api/v1/messaging/closures/preview": {
-      "any_of": [
-        "message.closure.send"
-      ],
+      "any_of": ["message.closure.send"],
       "school_wide": true
     },
     "POST /api/v1/messaging/closures/{closure_id}/reopening": {
-      "any_of": [
-        "message.closure.send"
-      ],
+      "any_of": ["message.closure.send"],
       "school_wide": true
     },
     "POST /api/v1/messaging/closures/{closure_id}/reopening/preview": {
-      "any_of": [
-        "message.closure.send"
-      ],
+      "any_of": ["message.closure.send"],
       "school_wide": true
     },
     "POST /api/v1/messaging/contact-changes/{change_id}:approve": {
-      "any_of": [
-        "messaging.optin.record"
-      ],
+      "any_of": ["messaging.optin.record"],
       "school_wide": false
     },
     "POST /api/v1/messaging/contact-changes/{change_id}:reject": {
-      "any_of": [
-        "messaging.optin.record"
-      ],
+      "any_of": ["messaging.optin.record"],
       "school_wide": false
     },
     "POST /api/v1/messaging/join-slips": {
-      "any_of": [
-        "messaging.optin.record"
-      ],
+      "any_of": ["messaging.optin.record"],
       "school_wide": false
     },
     "POST /api/v1/messaging/templates/sync": {
-      "any_of": [
-        "messaging.configure"
-      ],
+      "any_of": ["messaging.configure"],
       "school_wide": true
     },
     "POST /api/v1/notices": {
-      "any_of": [
-        "notice.draft"
-      ],
+      "any_of": ["notice.draft"],
       "school_wide": true
     },
     "POST /api/v1/notices/{notice_id}/ai-draft": {
-      "any_of": [
-        "notice.draft"
-      ],
+      "any_of": ["notice.draft"],
       "school_wide": true
     },
     "POST /api/v1/notices/{notice_id}/approve": {
-      "any_of": [
-        "notice.approve"
-      ],
+      "any_of": ["notice.approve"],
       "school_wide": true
     },
     "POST /api/v1/notices/{notice_id}/broadcasts": {
-      "any_of": [
-        "message.send"
-      ],
+      "any_of": ["message.send"],
       "school_wide": true
     },
     "POST /api/v1/notices/{notice_id}/broadcasts/preview": {
-      "any_of": [
-        "message.send"
-      ],
+      "any_of": ["message.send"],
       "school_wide": true
     },
     "POST /api/v1/notices/{notice_id}/draft": {
-      "any_of": [
-        "notice.draft"
-      ],
+      "any_of": ["notice.draft"],
       "school_wide": true
     },
     "POST /api/v1/notices/{notice_id}/render": {
-      "any_of": [
-        "notice.draft"
-      ],
+      "any_of": ["notice.draft"],
       "school_wide": true
     },
     "POST /api/v1/notices/{notice_id}/withdraw": {
-      "any_of": [
-        "notice.approve"
-      ],
+      "any_of": ["notice.approve"],
       "school_wide": true
     },
     "POST /api/v1/notifications/read-all": {
-      "any_of": [
-        "session.authenticated"
-      ],
+      "any_of": ["session.authenticated"],
       "school_wide": false
     },
     "POST /api/v1/notifications/{notification_id}/read": {
-      "any_of": [
-        "session.authenticated"
-      ],
+      "any_of": ["session.authenticated"],
       "school_wide": false
     },
     "POST /api/v1/payments/connection/manual": {
-      "any_of": [
-        "payments.configure"
-      ],
+      "any_of": ["payments.configure"],
       "school_wide": true
     },
     "POST /api/v1/payments/connection/oauth/callback": {
-      "any_of": [
-        "payments.configure"
-      ],
+      "any_of": ["payments.configure"],
       "school_wide": true
     },
     "POST /api/v1/payments/connection/oauth/start": {
-      "any_of": [
-        "payments.configure"
-      ],
+      "any_of": ["payments.configure"],
       "school_wide": true
     },
     "POST /api/v1/payments/connection/rotate-webhook-secret": {
-      "any_of": [
-        "payments.configure"
-      ],
+      "any_of": ["payments.configure"],
       "school_wide": true
     },
     "POST /api/v1/payments/connection/test": {
-      "any_of": [
-        "payments.configure"
-      ],
+      "any_of": ["payments.configure"],
       "school_wide": true
     },
     "POST /api/v1/platform/announcements": {
-      "any_of": [
-        "platform.announcements.manage"
-      ],
+      "any_of": ["platform.announcements.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/announcements/{announcement_id}/approve": {
-      "any_of": [
-        "platform.announcements.manage"
-      ],
+      "any_of": ["platform.announcements.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/announcements/{announcement_id}/cancel": {
-      "any_of": [
-        "platform.announcements.manage"
-      ],
+      "any_of": ["platform.announcements.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/audit/verify": {
-      "any_of": [
-        "platform.audit.read"
-      ],
+      "any_of": ["platform.audit.read"],
       "school_wide": false
     },
     "POST /api/v1/platform/break-glass-requests": {
-      "any_of": [
-        "platform.breakglass.request"
-      ],
+      "any_of": ["platform.breakglass.request"],
       "school_wide": false
     },
     "POST /api/v1/platform/break-glass-requests/{request_id}/emergency-confirm": {
-      "any_of": [
-        "platform.breakglass.emergency"
-      ],
+      "any_of": ["platform.breakglass.emergency"],
       "school_wide": false
     },
     "POST /api/v1/platform/break-glass-requests/{request_id}/handover": {
-      "any_of": [
-        "platform.breakglass.request"
-      ],
+      "any_of": ["platform.breakglass.request"],
       "school_wide": false
     },
     "POST /api/v1/platform/break-glass-requests/{request_id}/withdraw": {
-      "any_of": [
-        "platform.breakglass.request"
-      ],
+      "any_of": ["platform.breakglass.request"],
       "school_wide": false
     },
     "POST /api/v1/platform/deployments/{deployment_id}/decommission": {
-      "any_of": [
-        "platform.fleet.manage"
-      ],
+      "any_of": ["platform.fleet.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/deployments/{deployment_id}/heartbeat-key:rotate": {
-      "any_of": [
-        "platform.fleet.manage"
-      ],
+      "any_of": ["platform.fleet.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/deployments/{deployment_id}/whatsapp-relay:activate": {
-      "any_of": [
-        "platform.fleet.manage"
-      ],
+      "any_of": ["platform.fleet.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/deployments/{deployment_id}/whatsapp-relay:deactivate": {
-      "any_of": [
-        "platform.fleet.manage"
-      ],
+      "any_of": ["platform.fleet.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/groups": {
-      "any_of": [
-        "platform.groups.manage"
-      ],
+      "any_of": ["platform.groups.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/groups/{group_id}/invoices": {
-      "any_of": [
-        "platform.invoices.manage"
-      ],
+      "any_of": ["platform.invoices.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/groups/{group_id}/schools": {
-      "any_of": [
-        "platform.groups.manage"
-      ],
+      "any_of": ["platform.groups.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/incidents": {
-      "any_of": [
-        "platform.incidents.manage"
-      ],
+      "any_of": ["platform.incidents.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/incidents/{incident_id}/confirm": {
-      "any_of": [
-        "platform.incidents.manage"
-      ],
+      "any_of": ["platform.incidents.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/incidents/{incident_id}/confirm:withdraw": {
-      "any_of": [
-        "platform.incidents.manage"
-      ],
+      "any_of": ["platform.incidents.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/incidents/{incident_id}/drill-steps": {
-      "any_of": [
-        "platform.incidents.manage"
-      ],
+      "any_of": ["platform.incidents.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/incidents/{incident_id}/reopen": {
-      "any_of": [
-        "platform.incidents.manage"
-      ],
+      "any_of": ["platform.incidents.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/incidents/{incident_id}/reopen:confirm": {
-      "any_of": [
-        "platform.incidents.manage"
-      ],
+      "any_of": ["platform.incidents.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/incidents/{incident_id}/reopen:told": {
-      "any_of": [
-        "platform.incidents.manage"
-      ],
+      "any_of": ["platform.incidents.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/incidents/{incident_id}/reopen:withdraw": {
-      "any_of": [
-        "platform.incidents.manage"
-      ],
+      "any_of": ["platform.incidents.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/incidents/{incident_id}/schools": {
-      "any_of": [
-        "platform.incidents.manage"
-      ],
+      "any_of": ["platform.incidents.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/invoice-runs": {
-      "any_of": [
-        "platform.invoices.manage"
-      ],
+      "any_of": ["platform.invoices.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/invoices": {
-      "any_of": [
-        "platform.invoices.manage"
-      ],
+      "any_of": ["platform.invoices.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/invoices/{invoice_id}/issue": {
-      "any_of": [
-        "platform.invoices.manage"
-      ],
+      "any_of": ["platform.invoices.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/invoices/{invoice_id}/payment-links": {
-      "any_of": [
-        "platform.invoices.manage"
-      ],
+      "any_of": ["platform.invoices.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/invoices/{invoice_id}/payments": {
-      "any_of": [
-        "platform.invoices.manage"
-      ],
+      "any_of": ["platform.invoices.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/invoices/{invoice_id}/reminders/pause": {
-      "any_of": [
-        "platform.invoices.manage"
-      ],
+      "any_of": ["platform.invoices.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/invoices/{invoice_id}/reminders/resume": {
-      "any_of": [
-        "platform.invoices.manage"
-      ],
+      "any_of": ["platform.invoices.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/invoices/{invoice_id}/void": {
-      "any_of": [
-        "platform.invoices.manage"
-      ],
+      "any_of": ["platform.invoices.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/operators": {
-      "any_of": [
-        "platform.operators.manage"
-      ],
+      "any_of": ["platform.operators.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/operators/{operator_id}/deactivate": {
-      "any_of": [
-        "platform.operators.manage"
-      ],
+      "any_of": ["platform.operators.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/operators/{operator_id}/send-link": {
-      "any_of": [
-        "platform.operators.manage"
-      ],
+      "any_of": ["platform.operators.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/operators/{operator_id}/two-step-reset": {
-      "any_of": [
-        "platform.operators.manage"
-      ],
+      "any_of": ["platform.operators.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/payment-links/{link_id}/cancel": {
-      "any_of": [
-        "platform.invoices.manage"
-      ],
+      "any_of": ["platform.invoices.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/payment-links/{link_id}/check": {
-      "any_of": [
-        "platform.invoices.manage"
-      ],
+      "any_of": ["platform.invoices.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/payments/{payment_id}/reverse": {
-      "any_of": [
-        "platform.invoices.manage"
-      ],
+      "any_of": ["platform.invoices.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/plans": {
-      "any_of": [
-        "platform.plans.manage"
-      ],
+      "any_of": ["platform.plans.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/plans/{plan_id}/publish": {
-      "any_of": [
-        "platform.plans.manage"
-      ],
+      "any_of": ["platform.plans.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/plans/{plan_id}/retire": {
-      "any_of": [
-        "platform.plans.manage"
-      ],
+      "any_of": ["platform.plans.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/recoveries/{recovery_id}/confirm": {
-      "any_of": [
-        "platform.identity.recover",
-        "platform.operators.manage"
-      ],
+      "any_of": ["platform.identity.recover", "platform.operators.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/recoveries/{recovery_id}/withdraw": {
-      "any_of": [
-        "platform.identity.recover",
-        "platform.operators.manage"
-      ],
+      "any_of": ["platform.identity.recover", "platform.operators.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/restore-drills": {
-      "any_of": [
-        "platform.drills.manage"
-      ],
+      "any_of": ["platform.drills.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/subscriptions/{sub_id}/activate": {
-      "any_of": [
-        "platform.subscriptions.manage"
-      ],
+      "any_of": ["platform.subscriptions.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/subscriptions/{sub_id}/cancel": {
-      "any_of": [
-        "platform.subscriptions.manage"
-      ],
+      "any_of": ["platform.subscriptions.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/subscriptions/{sub_id}/change-plan": {
-      "any_of": [
-        "platform.subscriptions.manage"
-      ],
+      "any_of": ["platform.subscriptions.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/subscriptions/{sub_id}/extend-trial": {
-      "any_of": [
-        "platform.subscriptions.manage"
-      ],
+      "any_of": ["platform.subscriptions.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/subscriptions/{sub_id}/keep": {
-      "any_of": [
-        "platform.subscriptions.manage"
-      ],
+      "any_of": ["platform.subscriptions.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/subscriptions/{sub_id}/reactivate": {
-      "any_of": [
-        "platform.subscriptions.manage"
-      ],
+      "any_of": ["platform.subscriptions.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/subscriptions/{sub_id}/suspend": {
-      "any_of": [
-        "platform.subscriptions.manage"
-      ],
+      "any_of": ["platform.subscriptions.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/support/tickets": {
-      "any_of": [
-        "platform.support.manage"
-      ],
+      "any_of": ["platform.support.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/support/tickets/{ticket_id}/messages": {
-      "any_of": [
-        "platform.support.manage"
-      ],
+      "any_of": ["platform.support.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/tenants": {
-      "any_of": [
-        "platform.tenants.provision"
-      ],
+      "any_of": ["platform.tenants.provision"],
       "school_wide": false
     },
     "POST /api/v1/platform/tenants/{tenant_id}/activate": {
-      "any_of": [
-        "platform.tenants.provision"
-      ],
+      "any_of": ["platform.tenants.provision"],
       "school_wide": false
     },
     "POST /api/v1/platform/tenants/{tenant_id}/offboarding": {
-      "any_of": [
-        "platform.tenants.offboard"
-      ],
+      "any_of": ["platform.tenants.offboard"],
       "school_wide": false
     },
     "POST /api/v1/platform/tenants/{tenant_id}/offboarding:approve": {
-      "any_of": [
-        "platform.tenants.offboard"
-      ],
+      "any_of": ["platform.tenants.offboard"],
       "school_wide": false
     },
     "POST /api/v1/platform/tenants/{tenant_id}/offboarding:confirm-export": {
-      "any_of": [
-        "platform.tenants.offboard"
-      ],
+      "any_of": ["platform.tenants.offboard"],
       "school_wide": false
     },
     "POST /api/v1/platform/tenants/{tenant_id}/offboarding:confirm-teardown": {
-      "any_of": [
-        "platform.tenants.offboard"
-      ],
+      "any_of": ["platform.tenants.offboard"],
       "school_wide": false
     },
     "POST /api/v1/platform/tenants/{tenant_id}/offboarding:hold-override": {
-      "any_of": [
-        "platform.tenants.offboard"
-      ],
+      "any_of": ["platform.tenants.offboard"],
       "school_wide": false
     },
     "POST /api/v1/platform/tenants/{tenant_id}/offboarding:hold-override:approve": {
-      "any_of": [
-        "platform.tenants.offboard"
-      ],
+      "any_of": ["platform.tenants.offboard"],
       "school_wide": false
     },
     "POST /api/v1/platform/tenants/{tenant_id}/offboarding:hold-override:withdraw": {
-      "any_of": [
-        "platform.tenants.offboard"
-      ],
+      "any_of": ["platform.tenants.offboard"],
       "school_wide": false
     },
     "POST /api/v1/platform/tenants/{tenant_id}/offboarding:withdraw": {
-      "any_of": [
-        "platform.tenants.offboard"
-      ],
+      "any_of": ["platform.tenants.offboard"],
       "school_wide": false
     },
     "POST /api/v1/platform/tenants/{tenant_id}/owner-invite:resend": {
-      "any_of": [
-        "platform.tenants.provision"
-      ],
+      "any_of": ["platform.tenants.provision"],
       "school_wide": false
     },
     "POST /api/v1/platform/tenants/{tenant_id}/owner-password": {
-      "any_of": [
-        "platform.tenants.provision"
-      ],
+      "any_of": ["platform.tenants.provision"],
       "school_wide": false
     },
     "POST /api/v1/platform/tenants/{tenant_id}/owner-recoveries": {
-      "any_of": [
-        "platform.identity.recover"
-      ],
+      "any_of": ["platform.identity.recover"],
       "school_wide": false
     },
     "POST /api/v1/platform/tenants/{tenant_id}/provisioning:resume": {
-      "any_of": [
-        "platform.tenants.provision"
-      ],
+      "any_of": ["platform.tenants.provision"],
       "school_wide": false
     },
     "POST /api/v1/platform/tenants/{tenant_id}/reactivate": {
-      "any_of": [
-        "platform.tenants.suspend"
-      ],
+      "any_of": ["platform.tenants.suspend"],
       "school_wide": false
     },
     "POST /api/v1/platform/tenants/{tenant_id}/subscription": {
-      "any_of": [
-        "platform.subscriptions.manage"
-      ],
+      "any_of": ["platform.subscriptions.manage"],
       "school_wide": false
     },
     "POST /api/v1/platform/tenants/{tenant_id}/suspend": {
-      "any_of": [
-        "platform.tenants.suspend"
-      ],
+      "any_of": ["platform.tenants.suspend"],
       "school_wide": false
     },
     "POST /api/v1/privacy/admission-notices": {
-      "any_of": [
-        "privacy.request.manage"
-      ],
+      "any_of": ["privacy.request.manage"],
       "school_wide": false
     },
     "POST /api/v1/privacy/breaches": {
-      "any_of": [
-        "privacy.breach.manage"
-      ],
+      "any_of": ["privacy.breach.manage"],
       "school_wide": true
     },
     "POST /api/v1/privacy/breaches/{breach_id}/affected:count": {
-      "any_of": [
-        "privacy.breach.manage"
-      ],
+      "any_of": ["privacy.breach.manage"],
       "school_wide": true
     },
     "POST /api/v1/privacy/breaches/{breach_id}/notice-draft": {
-      "any_of": [
-        "privacy.breach.manage"
-      ],
+      "any_of": ["privacy.breach.manage"],
       "school_wide": true
     },
     "POST /api/v1/privacy/holds": {
-      "any_of": [
-        "privacy.hold.manage"
-      ],
+      "any_of": ["privacy.hold.manage"],
       "school_wide": true
     },
     "POST /api/v1/privacy/holds/{hold_id}:approve": {
-      "any_of": [
-        "privacy.hold.manage"
-      ],
+      "any_of": ["privacy.hold.manage"],
       "school_wide": true
     },
     "POST /api/v1/privacy/holds/{hold_id}:approve-lift": {
-      "any_of": [
-        "privacy.hold.manage"
-      ],
+      "any_of": ["privacy.hold.manage"],
       "school_wide": true
     },
     "POST /api/v1/privacy/holds/{hold_id}:cancel-lift": {
-      "any_of": [
-        "privacy.hold.manage"
-      ],
+      "any_of": ["privacy.hold.manage"],
       "school_wide": true
     },
     "POST /api/v1/privacy/holds/{hold_id}:reject": {
-      "any_of": [
-        "privacy.hold.manage"
-      ],
+      "any_of": ["privacy.hold.manage"],
       "school_wide": true
     },
     "POST /api/v1/privacy/holds/{hold_id}:request-lift": {
-      "any_of": [
-        "privacy.hold.manage"
-      ],
+      "any_of": ["privacy.hold.manage"],
       "school_wide": true
     },
     "POST /api/v1/privacy/notices": {
-      "any_of": [
-        "privacy.request.manage"
-      ],
+      "any_of": ["privacy.request.manage"],
       "school_wide": true
     },
     "POST /api/v1/privacy/notices/whatsapp": {
-      "any_of": [
-        "privacy.request.manage"
-      ],
+      "any_of": ["privacy.request.manage"],
       "school_wide": true
     },
     "POST /api/v1/privacy/notices/whatsapp/preview": {
-      "any_of": [
-        "privacy.request.manage"
-      ],
+      "any_of": ["privacy.request.manage"],
       "school_wide": true
     },
     "POST /api/v1/privacy/readiness/marks": {
-      "any_of": [
-        "privacy.request.manage"
-      ],
+      "any_of": ["privacy.request.manage"],
       "school_wide": true
     },
     "POST /api/v1/privacy/requests": {
-      "any_of": [
-        "privacy.request.manage"
-      ],
+      "any_of": ["privacy.request.manage"],
       "school_wide": false
     },
     "POST /api/v1/privacy/requests/search": {
-      "any_of": [
-        "privacy.read"
-      ],
+      "any_of": ["privacy.read"],
       "school_wide": false
     },
     "POST /api/v1/privacy/requests/{request_id}/close": {
-      "any_of": [
-        "privacy.request.manage",
-        "privacy.request.decide"
-      ],
+      "any_of": ["privacy.request.manage", "privacy.request.decide"],
       "school_wide": false
     },
     "POST /api/v1/privacy/requests/{request_id}/consent-withdrawal": {
-      "any_of": [
-        "privacy.request.manage"
-      ],
+      "any_of": ["privacy.request.manage"],
       "school_wide": false
     },
     "POST /api/v1/privacy/requests/{request_id}/erasure": {
-      "any_of": [
-        "privacy.request.decide"
-      ],
+      "any_of": ["privacy.request.decide"],
       "school_wide": true
     },
     "POST /api/v1/privacy/requests/{request_id}/links": {
-      "any_of": [
-        "privacy.request.manage"
-      ],
+      "any_of": ["privacy.request.manage"],
       "school_wide": false
     },
     "POST /api/v1/privacy/requests/{request_id}/report": {
-      "any_of": [
-        "privacy.request.manage"
-      ],
+      "any_of": ["privacy.request.manage"],
       "school_wide": false
     },
     "POST /api/v1/privacy/requests/{request_id}/report/release": {
-      "any_of": [
-        "privacy.request.decide"
-      ],
+      "any_of": ["privacy.request.decide"],
       "school_wide": true
     },
     "POST /api/v1/privacy/templates/{key}/pdf": {
-      "any_of": [
-        "privacy.read"
-      ],
+      "any_of": ["privacy.read"],
       "school_wide": false
     },
     "POST /api/v1/ptm-events": {
-      "any_of": [
-        "ptm.manage"
-      ],
+      "any_of": ["ptm.manage"],
       "school_wide": true
     },
     "POST /api/v1/ptm-events/{ptm_id}/cancellation-message": {
-      "any_of": [
-        "message.send"
-      ],
+      "any_of": ["message.send"],
       "school_wide": true
     },
     "POST /api/v1/ptm-events/{ptm_id}/cancellation-message/preview": {
-      "any_of": [
-        "message.send"
-      ],
+      "any_of": ["message.send"],
       "school_wide": true
     },
     "POST /api/v1/ptm-events/{ptm_id}/invitations": {
-      "any_of": [
-        "message.send"
-      ],
+      "any_of": ["message.send"],
       "school_wide": true
     },
     "POST /api/v1/ptm-events/{ptm_id}/invitations/preview": {
-      "any_of": [
-        "message.send"
-      ],
+      "any_of": ["message.send"],
       "school_wide": true
     },
     "POST /api/v1/ptm-events/{ptm_id}/sections/{section_id}/pack": {
-      "any_of": [
-        "ptm.read"
-      ],
+      "any_of": ["ptm.read"],
       "school_wide": false
     },
     "POST /api/v1/ptm-events/{ptm_id}/sections/{section_id}/slots": {
-      "any_of": [
-        "ptm.manage"
-      ],
+      "any_of": ["ptm.manage"],
       "school_wide": true
     },
     "POST /api/v1/report-card-batches/{batch_id}/approve": {
-      "any_of": [
-        "report_card.approve"
-      ],
+      "any_of": ["report_card.approve"],
       "school_wide": true
     },
     "POST /api/v1/report-card-batches/{batch_id}/parent-messages": {
-      "any_of": [
-        "report_card.share"
-      ],
+      "any_of": ["report_card.share"],
       "school_wide": false
     },
     "POST /api/v1/report-card-batches/{batch_id}/parent-messages/preview": {
-      "any_of": [
-        "report_card.share"
-      ],
+      "any_of": ["report_card.share"],
       "school_wide": false
     },
     "POST /api/v1/report-cards/{card_id}/parent-links": {
-      "any_of": [
-        "report_card.share"
-      ],
+      "any_of": ["report_card.share"],
       "school_wide": false
     },
     "POST /api/v1/report-cards/{card_id}/render": {
-      "any_of": [
-        "report_card.generate"
-      ],
+      "any_of": ["report_card.generate"],
       "school_wide": true
     },
     "POST /api/v1/scheme-packs/certificates": {
-      "any_of": [
-        "certificate.issue"
-      ],
+      "any_of": ["certificate.issue"],
       "school_wide": false
     },
     "POST /api/v1/seating-plans/{seating_plan_id}/lock": {
-      "any_of": [
-        "exam.schedule.manage"
-      ],
+      "any_of": ["exam.schedule.manage"],
       "school_wide": true
     },
     "POST /api/v1/seating-plans/{seating_plan_id}/seat-moves": {
-      "any_of": [
-        "exam.schedule.manage"
-      ],
+      "any_of": ["exam.schedule.manage"],
       "school_wide": true
     },
     "POST /api/v1/seating-plans/{seating_plan_id}/unlock": {
-      "any_of": [
-        "exam.schedule.manage"
-      ],
+      "any_of": ["exam.schedule.manage"],
       "school_wide": true
     },
     "POST /api/v1/sections": {
-      "any_of": [
-        "tenant.structure.manage"
-      ],
+      "any_of": ["tenant.structure.manage"],
       "school_wide": true
     },
     "POST /api/v1/sections/several": {
-      "any_of": [
-        "tenant.structure.manage"
-      ],
+      "any_of": ["tenant.structure.manage"],
       "school_wide": true
     },
     "POST /api/v1/sections/{section_id}/archive": {
-      "any_of": [
-        "tenant.structure.manage"
-      ],
+      "any_of": ["tenant.structure.manage"],
       "school_wide": true
     },
     "POST /api/v1/sections/{section_id}/attendance": {
-      "any_of": [
-        "attendance.record"
-      ],
+      "any_of": ["attendance.record"],
       "school_wide": false
     },
     "POST /api/v1/sections/{section_id}/attendance-letters": {
-      "any_of": [
-        "attendance_eligibility.manage"
-      ],
+      "any_of": ["attendance_eligibility.manage"],
       "school_wide": true
     },
     "POST /api/v1/sections/{section_id}/attendance/sheet": {
-      "any_of": [
-        "attendance.record"
-      ],
+      "any_of": ["attendance.record"],
       "school_wide": false
     },
     "POST /api/v1/sections/{section_id}/exams/{exam_id}/marks": {
-      "any_of": [
-        "marks.record",
-        "marks.subject.record"
-      ],
+      "any_of": ["marks.record", "marks.subject.record"],
       "school_wide": false
     },
     "POST /api/v1/sections/{section_id}/exams/{exam_id}/marks/sheet": {
-      "any_of": [
-        "marks.record",
-        "marks.subject.record"
-      ],
+      "any_of": ["marks.record", "marks.subject.record"],
       "school_wide": false
     },
     "POST /api/v1/sections/{section_id}/hpc-cards": {
-      "any_of": [
-        "hpc.generate"
-      ],
+      "any_of": ["hpc.generate"],
       "school_wide": true
     },
     "POST /api/v1/sections/{section_id}/report-card-remarks/drafts": {
-      "any_of": [
-        "report_card.remark"
-      ],
+      "any_of": ["report_card.remark"],
       "school_wide": false
     },
     "POST /api/v1/sections/{section_id}/report-cards": {
-      "any_of": [
-        "report_card.generate"
-      ],
+      "any_of": ["report_card.generate"],
       "school_wide": true
     },
     "POST /api/v1/sections/{section_id}/unarchive": {
-      "any_of": [
-        "tenant.structure.manage"
-      ],
+      "any_of": ["tenant.structure.manage"],
       "school_wide": true
     },
     "POST /api/v1/sections/{section_id}/year-results": {
-      "any_of": [
-        "year_result.confirm"
-      ],
+      "any_of": ["year_result.confirm"],
       "school_wide": true
     },
     "POST /api/v1/senior-secondary/streams": {
-      "any_of": [
-        "tenant.structure.manage"
-      ],
+      "any_of": ["tenant.structure.manage"],
       "school_wide": true
     },
     "POST /api/v1/staff-register": {
-      "any_of": [
-        "staff.manage"
-      ],
+      "any_of": ["staff.manage"],
       "school_wide": true
     },
     "POST /api/v1/staff-register/trainings": {
-      "any_of": [
-        "staff.manage"
-      ],
+      "any_of": ["staff.manage"],
       "school_wide": true
     },
     "POST /api/v1/staff-register/trainings/{training_id}/remove": {
-      "any_of": [
-        "staff.manage"
-      ],
+      "any_of": ["staff.manage"],
       "school_wide": true
     },
     "POST /api/v1/staff-register/{staff_id}/verifications": {
-      "any_of": [
-        "staff.safety.manage"
-      ],
+      "any_of": ["staff.safety.manage"],
       "school_wide": true
     },
     "POST /api/v1/students": {
-      "any_of": [
-        "student.create"
-      ],
+      "any_of": ["student.create"],
       "school_wide": true
     },
     "POST /api/v1/students/entry-check": {
-      "any_of": [
-        "student.update_nonidentity"
-      ],
+      "any_of": ["student.update_nonidentity"],
       "school_wide": false
     },
     "POST /api/v1/students/national-id-check": {
-      "any_of": [
-        "student.create"
-      ],
+      "any_of": ["student.create"],
       "school_wide": true
     },
     "POST /api/v1/students/search": {
-      "any_of": [
-        "student.read_basic"
-      ],
+      "any_of": ["student.read_basic"],
       "school_wide": false
     },
     "POST /api/v1/students/{student_id}/apaar-consent": {
-      "any_of": [
-        "apaar.consent.record"
-      ],
+      "any_of": ["apaar.consent.record"],
       "school_wide": false
     },
     "POST /api/v1/students/{student_id}/behaviour-notes": {
-      "any_of": [
-        "insights.note"
-      ],
+      "any_of": ["insights.note"],
       "school_wide": false
     },
     "POST /api/v1/students/{student_id}/certificates": {
-      "any_of": [
-        "certificate.issue"
-      ],
+      "any_of": ["certificate.issue"],
       "school_wide": false
     },
     "POST /api/v1/students/{student_id}/consents": {
-      "any_of": [
-        "consent.record"
-      ],
+      "any_of": ["consent.record"],
       "school_wide": false
     },
     "POST /api/v1/students/{student_id}/details": {
-      "any_of": [
-        "student.update_nonidentity"
-      ],
+      "any_of": ["student.update_nonidentity"],
       "school_wide": false
     },
     "POST /api/v1/students/{student_id}/enrollments": {
-      "any_of": [
-        "student.update_nonidentity"
-      ],
+      "any_of": ["student.update_nonidentity"],
       "school_wide": false
     },
     "POST /api/v1/students/{student_id}/enrollments/{enrollment_id}/end": {
-      "any_of": [
-        "student.update_nonidentity"
-      ],
+      "any_of": ["student.update_nonidentity"],
       "school_wide": false
     },
     "POST /api/v1/students/{student_id}/flags": {
-      "any_of": [
-        "insights.act"
-      ],
+      "any_of": ["insights.act"],
       "school_wide": false
     },
     "POST /api/v1/students/{student_id}/guardians": {
-      "any_of": [
-        "student.update_nonidentity"
-      ],
+      "any_of": ["student.update_nonidentity"],
       "school_wide": false
     },
     "POST /api/v1/students/{student_id}/sensitive-reveal": {
-      "any_of": [
-        "student.read_sensitive"
-      ],
+      "any_of": ["student.read_sensitive"],
       "school_wide": false
     },
     "POST /api/v1/students/{student_id}/values": {
-      "any_of": [
-        "student.update_nonidentity"
-      ],
+      "any_of": ["student.update_nonidentity"],
       "school_wide": false
     },
     "POST /api/v1/students/{student_id}/values/{value_id}/verify": {
-      "any_of": [
-        "student.update_nonidentity"
-      ],
+      "any_of": ["student.update_nonidentity"],
       "school_wide": false
     },
     "POST /api/v1/support/tickets": {
-      "any_of": [
-        "support.ticket.create"
-      ],
+      "any_of": ["support.ticket.create"],
       "school_wide": false
     },
     "POST /api/v1/support/tickets/{ticket_id}/messages": {
-      "any_of": [
-        "support.ticket.create"
-      ],
+      "any_of": ["support.ticket.create"],
       "school_wide": false
     },
     "POST /api/v1/tally/devices/{device_id}/revoke": {
-      "any_of": [
-        "tally.device.manage"
-      ],
+      "any_of": ["tally.device.manage"],
       "school_wide": true
     },
     "POST /api/v1/tally/enrolment-codes": {
-      "any_of": [
-        "tally.device.manage"
-      ],
+      "any_of": ["tally.device.manage"],
       "school_wide": true
     },
     "POST /api/v1/tally/parties/search": {
-      "any_of": [
-        "tally.configure"
-      ],
+      "any_of": ["tally.configure"],
       "school_wide": true
     },
     "POST /api/v1/tally/parties/{party_id}/links": {
-      "any_of": [
-        "tally.configure"
-      ],
+      "any_of": ["tally.configure"],
       "school_wide": true
     },
     "POST /api/v1/tally/vouchers/export": {
-      "any_of": [
-        "fee.report"
-      ],
+      "any_of": ["fee.report"],
       "school_wide": true
     },
     "POST /api/v1/tasks": {
-      "any_of": [
-        "task.manage"
-      ],
+      "any_of": ["task.manage"],
       "school_wide": true
     },
     "POST /api/v1/tasks/{task_id}/portal-event": {
-      "any_of": [
-        "readiness.calendar.manage"
-      ],
+      "any_of": ["readiness.calendar.manage"],
       "school_wide": true
     },
     "POST /api/v1/tasks/{task_id}/status": {
-      "any_of": [
-        "task.read"
-      ],
+      "any_of": ["task.read"],
       "school_wide": false
     },
     "POST /api/v1/tc-requests": {
-      "any_of": [
-        "certificate.issue"
-      ],
+      "any_of": ["certificate.issue"],
       "school_wide": false
     },
     "POST /api/v1/tc-requests/{tc_request_id}/status": {
-      "any_of": [
-        "certificate.issue"
-      ],
+      "any_of": ["certificate.issue"],
       "school_wide": false
     },
     "POST /api/v1/users": {
-      "any_of": [
-        "user.manage"
-      ],
+      "any_of": ["user.manage"],
       "school_wide": false
     },
     "POST /api/v1/users/batch": {
-      "any_of": [
-        "user.manage"
-      ],
+      "any_of": ["user.manage"],
       "school_wide": false
     },
     "POST /api/v1/users/sign-in-name-suggestion": {
-      "any_of": [
-        "user.manage"
-      ],
+      "any_of": ["user.manage"],
       "school_wide": false
     },
     "POST /api/v1/users/{user_id}/invitation-email": {
-      "any_of": [
-        "user.manage"
-      ],
+      "any_of": ["user.manage"],
       "school_wide": true
     },
     "POST /api/v1/users/{user_id}/mfa-reset": {
-      "any_of": [
-        "user.manage"
-      ],
+      "any_of": ["user.manage"],
       "school_wide": false
     },
     "POST /api/v1/users/{user_id}/password-reset": {
-      "any_of": [
-        "user.manage"
-      ],
+      "any_of": ["user.manage"],
       "school_wide": false
     },
     "POST /api/v1/users/{user_id}/sign-in-unlock": {
-      "any_of": [
-        "user.manage"
-      ],
+      "any_of": ["user.manage"],
       "school_wide": false
     },
     "POST /api/v1/users/{user_id}/sign-out": {
-      "any_of": [
-        "user.manage"
-      ],
+      "any_of": ["user.manage"],
       "school_wide": false
     },
     "POST /api/v1/wellbeing/referrals": {
-      "any_of": [
-        "wellbeing.referral.manage"
-      ],
+      "any_of": ["wellbeing.referral.manage"],
       "school_wide": true
     },
     "PUT /api/v1/academic-years/{year_id}/attendance-eligibility/settings": {
-      "any_of": [
-        "attendance_eligibility.manage"
-      ],
+      "any_of": ["attendance_eligibility.manage"],
       "school_wide": true
     },
     "PUT /api/v1/academic-years/{year_id}/calendar": {
-      "any_of": [
-        "tenant.structure.manage"
-      ],
+      "any_of": ["tenant.structure.manage"],
       "school_wide": true
     },
     "PUT /api/v1/academic-years/{year_id}/classes/{class_id}/assessment-scheme": {
-      "any_of": [
-        "exam.manage"
-      ],
+      "any_of": ["exam.manage"],
       "school_wide": true
     },
     "PUT /api/v1/academic-years/{year_id}/classes/{class_id}/hpc-format": {
-      "any_of": [
-        "hpc.setup"
-      ],
+      "any_of": ["hpc.setup"],
       "school_wide": true
     },
     "PUT /api/v1/admin/retention": {
-      "any_of": [
-        "tenant.settings.manage"
-      ],
+      "any_of": ["tenant.settings.manage"],
       "school_wide": true
     },
     "PUT /api/v1/admissions/enquiries/{enquiry_id}": {
-      "any_of": [
-        "admissions.manage"
-      ],
+      "any_of": ["admissions.manage"],
       "school_wide": true
     },
     "PUT /api/v1/apaar/settings": {
-      "any_of": [
-        "tenant.settings.manage"
-      ],
+      "any_of": ["tenant.settings.manage"],
       "school_wide": true
     },
     "PUT /api/v1/attendance-condonations/{condonation_id}": {
-      "any_of": [
-        "attendance_eligibility.manage"
-      ],
+      "any_of": ["attendance_eligibility.manage"],
       "school_wide": true
     },
     "PUT /api/v1/board-marks/{profile_key}/sources": {
-      "any_of": [
-        "exam.manage"
-      ],
+      "any_of": ["exam.manage"],
       "school_wide": true
     },
     "PUT /api/v1/brief/preferences": {
-      "any_of": [
-        "brief.read"
-      ],
+      "any_of": ["brief.read"],
       "school_wide": true
     },
     "PUT /api/v1/certificates/serial-numbers": {
-      "any_of": [
-        "tenant.settings.manage"
-      ],
+      "any_of": ["tenant.settings.manage"],
       "school_wide": true
     },
     "PUT /api/v1/compliance/certificates/{certificate_id}": {
-      "any_of": [
-        "compliance.manage"
-      ],
+      "any_of": ["compliance.manage"],
       "school_wide": true
     },
     "PUT /api/v1/compliance/committee-meetings/{meeting_id}": {
-      "any_of": [
-        "committees.manage"
-      ],
+      "any_of": ["committees.manage"],
       "school_wide": true
     },
     "PUT /api/v1/compliance/committee-members/{member_id}": {
-      "any_of": [
-        "committees.manage"
-      ],
+      "any_of": ["committees.manage"],
       "school_wide": true
     },
     "PUT /api/v1/compliance/committees/{committee_id}": {
-      "any_of": [
-        "committees.manage"
-      ],
+      "any_of": ["committees.manage"],
       "school_wide": true
     },
     "PUT /api/v1/compliance/policies/{policy_id}": {
-      "any_of": [
-        "compliance.manage"
-      ],
+      "any_of": ["compliance.manage"],
       "school_wide": true
     },
     "PUT /api/v1/compliance/wellbeing/profile": {
-      "any_of": [
-        "compliance.manage"
-      ],
+      "any_of": ["compliance.manage"],
       "school_wide": true
     },
     "PUT /api/v1/compliance/wellbeing/services/{service_id}": {
-      "any_of": [
-        "compliance.manage"
-      ],
+      "any_of": ["compliance.manage"],
       "school_wide": true
     },
     "PUT /api/v1/disclosure/draft": {
-      "any_of": [
-        "disclosure.edit"
-      ],
+      "any_of": ["disclosure.edit"],
       "school_wide": true
     },
     "PUT /api/v1/documents/{document_id}/acl": {
-      "any_of": [
-        "document.manage_acl"
-      ],
+      "any_of": ["document.manage_acl"],
       "school_wide": true
     },
     "PUT /api/v1/dq/calendar/{event_key}": {
-      "any_of": [
-        "readiness.calendar.manage"
-      ],
+      "any_of": ["readiness.calendar.manage"],
       "school_wide": true
     },
     "PUT /api/v1/dq/udise-todo/{item_key}": {
-      "any_of": [
-        "dq.readiness.manage"
-      ],
+      "any_of": ["dq.readiness.manage"],
       "school_wide": false
     },
     "PUT /api/v1/exam-rooms/{room_id}": {
-      "any_of": [
-        "exam.schedule.manage"
-      ],
+      "any_of": ["exam.schedule.manage"],
       "school_wide": true
     },
     "PUT /api/v1/exams/{exam_id}/assessment": {
-      "any_of": [
-        "exam.manage"
-      ],
+      "any_of": ["exam.manage"],
       "school_wide": true
     },
     "PUT /api/v1/exams/{exam_id}/schedule": {
-      "any_of": [
-        "exam.schedule.manage"
-      ],
+      "any_of": ["exam.schedule.manage"],
       "school_wide": true
     },
     "PUT /api/v1/fees/autopay/settings": {
-      "any_of": [
-        "fee.manage"
-      ],
+      "any_of": ["fee.manage"],
       "school_wide": true
     },
     "PUT /api/v1/fees/financing/settings": {
-      "any_of": [
-        "fee.manage"
-      ],
+      "any_of": ["fee.manage"],
       "school_wide": true
     },
     "PUT /api/v1/fees/plans/{plan_id}/autopay": {
-      "any_of": [
-        "fee.manage"
-      ],
+      "any_of": ["fee.manage"],
       "school_wide": true
     },
     "PUT /api/v1/fees/settings": {
-      "any_of": [
-        "fee.manage"
-      ],
+      "any_of": ["fee.manage"],
       "school_wide": true
     },
     "PUT /api/v1/fees/sibling-rule": {
-      "any_of": [
-        "fee.manage"
-      ],
+      "any_of": ["fee.manage"],
       "school_wide": true
     },
     "PUT /api/v1/fees/upi-settings": {
-      "any_of": [
-        "fee.manage"
-      ],
+      "any_of": ["fee.manage"],
       "school_wide": true
     },
     "PUT /api/v1/imports/{import_id}/mapping": {
-      "any_of": [
-        "import.run"
-      ],
+      "any_of": ["import.run"],
       "school_wide": false
     },
     "PUT /api/v1/imports/{import_id}/rows/{row_no}/match": {
-      "any_of": [
-        "import.run"
-      ],
+      "any_of": ["import.run"],
       "school_wide": false
     },
     "PUT /api/v1/insights/settings": {
-      "any_of": [
-        "insights.manage"
-      ],
+      "any_of": ["insights.manage"],
       "school_wide": true
     },
     "PUT /api/v1/knowledge/memory-settings": {
-      "any_of": [
-        "kb.ask"
-      ],
+      "any_of": ["kb.ask"],
       "school_wide": false
     },
     "PUT /api/v1/messaging/settings": {
-      "any_of": [
-        "messaging.configure"
-      ],
+      "any_of": ["messaging.configure"],
       "school_wide": true
     },
     "PUT /api/v1/platform/flags/{key}": {
-      "any_of": [
-        "platform.flags.manage"
-      ],
+      "any_of": ["platform.flags.manage"],
       "school_wide": false
     },
     "PUT /api/v1/platform/flags/{key}/tenants/{tenant_id}": {
-      "any_of": [
-        "platform.flags.manage"
-      ],
+      "any_of": ["platform.flags.manage"],
       "school_wide": false
     },
     "PUT /api/v1/platform/groups/{group_id}/billing-account": {
-      "any_of": [
-        "platform.groups.manage"
-      ],
+      "any_of": ["platform.groups.manage"],
       "school_wide": false
     },
     "PUT /api/v1/platform/operators/{operator_id}/roles": {
-      "any_of": [
-        "platform.operators.manage"
-      ],
+      "any_of": ["platform.operators.manage"],
       "school_wide": false
     },
     "PUT /api/v1/platform/settings/cert-in-contact": {
-      "any_of": [
-        "platform.incidents.contact"
-      ],
+      "any_of": ["platform.incidents.contact"],
       "school_wide": false
     },
     "PUT /api/v1/platform/subscriptions/{sub_id}/ai-bundle": {
-      "any_of": [
-        "platform.subscriptions.manage"
-      ],
+      "any_of": ["platform.subscriptions.manage"],
       "school_wide": false
     },
     "PUT /api/v1/platform/subscriptions/{sub_id}/price-override": {
-      "any_of": [
-        "platform.subscriptions.manage"
-      ],
+      "any_of": ["platform.subscriptions.manage"],
       "school_wide": false
     },
     "PUT /api/v1/platform/tenants/{tenant_id}/billing-account": {
-      "any_of": [
-        "platform.subscriptions.manage"
-      ],
+      "any_of": ["platform.subscriptions.manage"],
       "school_wide": false
     },
     "PUT /api/v1/privacy/breaches/{breach_id}/affected": {
-      "any_of": [
-        "privacy.breach.manage"
-      ],
+      "any_of": ["privacy.breach.manage"],
       "school_wide": true
     },
     "PUT /api/v1/ptm-events/{ptm_id}": {
-      "any_of": [
-        "ptm.manage"
-      ],
+      "any_of": ["ptm.manage"],
       "school_wide": true
     },
     "PUT /api/v1/ptm-events/{ptm_id}/sections/{section_id}/attendance": {
-      "any_of": [
-        "ptm.attendance"
-      ],
+      "any_of": ["ptm.attendance"],
       "school_wide": false
     },
     "PUT /api/v1/ptm-events/{ptm_id}/sections/{section_id}/slots": {
-      "any_of": [
-        "ptm.manage"
-      ],
+      "any_of": ["ptm.manage"],
       "school_wide": true
     },
     "PUT /api/v1/report-cards/settings": {
-      "any_of": [
-        "report_card.approve"
-      ],
+      "any_of": ["report_card.approve"],
       "school_wide": true
     },
     "PUT /api/v1/report-cards/settings/parent-links": {
-      "any_of": [
-        "report_card.approve"
-      ],
+      "any_of": ["report_card.approve"],
       "school_wide": true
     },
     "PUT /api/v1/seating-plans/{seating_plan_id}/invigilators": {
-      "any_of": [
-        "exam.schedule.manage"
-      ],
+      "any_of": ["exam.schedule.manage"],
       "school_wide": true
     },
     "PUT /api/v1/sections/{section_id}/board-candidates": {
-      "any_of": [
-        "student.update_nonidentity"
-      ],
+      "any_of": ["student.update_nonidentity"],
       "school_wide": false
     },
     "PUT /api/v1/sections/{section_id}/hpc/entries": {
-      "any_of": [
-        "hpc.record"
-      ],
+      "any_of": ["hpc.record"],
       "school_wide": false
     },
     "PUT /api/v1/sections/{section_id}/report-card-remarks": {
-      "any_of": [
-        "report_card.remark"
-      ],
+      "any_of": ["report_card.remark"],
       "school_wide": false
     },
     "PUT /api/v1/sections/{section_id}/second-exam": {
-      "any_of": [
-        "student.update_nonidentity"
-      ],
+      "any_of": ["student.update_nonidentity"],
       "school_wide": false
     },
     "PUT /api/v1/sections/{section_id}/senior-subjects": {
-      "any_of": [
-        "student.update_nonidentity"
-      ],
+      "any_of": ["student.update_nonidentity"],
       "school_wide": false
     },
     "PUT /api/v1/sections/{section_id}/subject-allocations": {
-      "any_of": [
-        "subject.allocate"
-      ],
+      "any_of": ["subject.allocate"],
       "school_wide": true
     },
     "PUT /api/v1/senior-secondary/streams/{stream_id}": {
-      "any_of": [
-        "tenant.structure.manage"
-      ],
+      "any_of": ["tenant.structure.manage"],
       "school_wide": true
     },
     "PUT /api/v1/staff-register/trainings/{training_id}/attendance": {
-      "any_of": [
-        "staff.manage"
-      ],
+      "any_of": ["staff.manage"],
       "school_wide": true
     },
     "PUT /api/v1/staff-register/verifications/{verification_id}": {
-      "any_of": [
-        "staff.safety.manage"
-      ],
+      "any_of": ["staff.safety.manage"],
       "school_wide": true
     },
     "PUT /api/v1/staff-register/{staff_id}": {
-      "any_of": [
-        "staff.manage"
-      ],
+      "any_of": ["staff.manage"],
       "school_wide": true
     },
     "PUT /api/v1/tally/devices/{device_id}/auto-update": {
-      "any_of": [
-        "tally.device.manage"
-      ],
+      "any_of": ["tally.device.manage"],
       "school_wide": true
     },
     "PUT /api/v1/tally/groups/selection": {
-      "any_of": [
-        "tally.configure"
-      ],
+      "any_of": ["tally.configure"],
       "school_wide": true
     },
     "PUT /api/v1/tally/vouchers/settings": {
-      "any_of": [
-        "tally.configure"
-      ],
+      "any_of": ["tally.configure"],
       "school_wide": true
     },
     "PUT /api/v1/users/{user_id}/roles": {
-      "any_of": [
-        "role.assign"
-      ],
+      "any_of": ["role.assign"],
       "school_wide": false
     },
     "PUT /api/v1/users/{user_id}/scopes": {
-      "any_of": [
-        "role.assign"
-      ],
+      "any_of": ["role.assign"],
       "school_wide": false
     },
     "PUT /api/v1/wellbeing/referral-settings": {
-      "any_of": [
-        "wellbeing.referral.manage"
-      ],
+      "any_of": ["wellbeing.referral.manage"],
       "school_wide": true
     },
     "PUT /api/v1/wellbeing/referrals/{referral_id}": {
-      "any_of": [
-        "wellbeing.referral.manage"
-      ],
+      "any_of": ["wellbeing.referral.manage"],
       "school_wide": true
     }
   }

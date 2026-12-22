@@ -1,8 +1,8 @@
 "use client";
 
+import type { Zod } from "@/lib/forms";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-import * as z from "@/lib/zod";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
@@ -39,7 +39,7 @@ const GUARDIAN_REASONS = [
   "already_sent",
 ] as const;
 
-const NO_FIELDS = z.object({});
+const NO_FIELDS = (z: Zod) => z.object({});
 
 /**
  * True when the API refused rows of earlier academic years because the option was off

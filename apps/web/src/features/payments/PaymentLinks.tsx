@@ -12,8 +12,7 @@ import { Link } from "@/i18n/navigation";
 import { unwrap, useBffClient } from "@/lib/bff/query";
 import { useStaffCan } from "@/lib/bff/staff-me";
 import { formatDate, formatDateTime } from "@/lib/format";
-import { formList } from "@/lib/forms";
-import * as z from "@/lib/zod";
+import { formList, type Zod } from "@/lib/forms";
 import { fromPaise, toPaise, type Account } from "@/features/fees/data";
 import { Amount, FeesGate } from "@/features/fees/parts";
 import { COLLECT, KEYS, isOpen, useConnection, useIntents, type Intent } from "./data";
@@ -26,9 +25,10 @@ const STATUS_PILL: Record<string, PillVariant> = {
   failed: "negative",
 };
 
-const linkSchema = z.object({
-  instalments: z.array(z.coerce.number().int().min(1).max(24)).min(1, { error: "chooseOption" }),
-});
+const linkSchema = (z: Zod) =>
+  z.object({
+    instalments: z.array(z.coerce.number().int().min(1).max(24)).min(1, { error: "chooseOption" }),
+  });
 
 interface InstalmentChoice {
   no: number;
@@ -180,7 +180,7 @@ function CancelLink({ intent }: { intent: Intent }) {
       confirmLabel={t("cancel")}
       confirmVariant="danger"
       consequence={t("cancelConsequence")}
-      schema={z.object({})}
+      schema={(z) => z.object({})}
       invalidate={[KEYS.intents(intent.account_id)]}
       errorNamespace="payments"
       submit={() =>

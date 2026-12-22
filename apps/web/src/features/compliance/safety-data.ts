@@ -1,6 +1,6 @@
 import type { ApiClient, components } from "@schoolos/api-client";
 import { unwrap } from "@/lib/bff/query";
-import * as z from "@/lib/zod";
+import type { CheckInput, PolicyInput } from "./safety-schemas";
 
 /**
  * Safety drills and periodic checks (FC-09; FR-COMP-046..FR-COMP-055) and the policy library
@@ -9,7 +9,9 @@ import * as z from "@/lib/zod";
  */
 
 export const COMPLIANCE_READ = "compliance.read";
+
 export const COMPLIANCE_MANAGE = "compliance.manage";
+
 export const SAFETY_KEYS = {
   checks: ["staff", "compliance", "checks"] as const,
   policies: ["staff", "compliance", "policies"] as const,
@@ -32,42 +34,34 @@ function text(value: string | undefined): string | null {
 type Schemas = components["schemas"];
 
 export type CheckState = Schemas["CheckStatusOut"]["state"];
+
 export type CheckEntry = Schemas["ComplianceCheckOut"];
+
 export type CheckStatus = Schemas["CheckStatusOut"];
+
 export type CheckKind = Schemas["CheckKindOut"];
+
 export type ChecksOverview = Schemas["ChecksOverviewOut"];
+
 export type ReviewState = Schemas["CompliancePolicyOut"]["review_state"];
+
 export type PolicyRole = Schemas["PolicyRoleOut"];
+
 export type Policy = Schemas["CompliancePolicyOut"];
+
 export type PolicyDetail = Schemas["PolicyDetailOut"];
+
 export type PolicyMember = Schemas["PolicyMemberOut"];
+
 export type Policies = Schemas["PoliciesOut"];
+
 export type MyPolicy = Schemas["MyPolicyOut"];
+
 export type MyPolicies = Schemas["MyPoliciesOut"];
+
 export type PolicyFile = Schemas["PolicyFileOut"];
+
 export type PolicyTemplates = Schemas["PolicyTemplatesOut"];
-
-// --- forms ----------------------------------------------------------------------------------
-
-const count = (max: number) =>
-  z
-    .string()
-    .optional()
-    .refine((v) => !v || (/^\d+$/.test(v) && Number(v) <= max), { error: "invalidNumber" });
-
-/** The "log a check" dialog (FR-COMP-048); empty strings mean "not given". */
-export const checkFormSchema = z.object({
-  kind: z.string().min(1, { error: "chooseOption" }),
-  label: z.string().max(120, { error: "tooLong" }).optional(),
-  done_on: z.string().min(1, { error: "required" }),
-  led_by_membership_id: z.string().optional(),
-  participants_count: count(20000),
-  duration_minutes: count(1440),
-  result: z.enum(["ok", "action_needed"]).optional(),
-  observations: z.string().max(500, { error: "tooLong" }).optional(),
-  document_id: z.string().optional(),
-});
-export type CheckInput = z.output<typeof checkFormSchema>;
 
 function whole(value: string | undefined): number | null {
   const out = text(value);
@@ -88,15 +82,6 @@ export function checkBody(input: CheckInput, drill: boolean): Schemas["CheckCrea
     document_id: text(input.document_id),
   };
 }
-
-/** The add / correct policy dialog (FR-COMP-056, FR-COMP-057). */
-export const policyFormSchema = z.object({
-  title: z.string().min(3, { error: "tooShort" }).max(120, { error: "tooLong" }),
-  document_id: z.string().min(1, { error: "chooseOption" }),
-  review_due: z.string().optional(),
-  ack_roles: z.array(z.string()),
-});
-export type PolicyInput = z.output<typeof policyFormSchema>;
 
 // --- calls ----------------------------------------------------------------------------------
 

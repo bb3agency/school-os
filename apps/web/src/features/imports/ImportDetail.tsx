@@ -3,7 +3,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
-import * as z from "@/lib/zod";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
 import { Alert } from "@/components/ui/Alert";
 import { Badge, Pill, type PillVariant } from "@/components/ui/Badge";
@@ -32,19 +31,12 @@ import type { Locale } from "@/i18n/routing";
 import { apiFieldErrors } from "@/lib/api-errors";
 import { pollHeaders } from "@/lib/bff/poll";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
-import { formValues, useIntentKey } from "@/lib/forms";
+import { formValues, useIntentKey, type Zod, type Validation } from "@/lib/forms";
 import { formatCount, formatDateTime } from "@/lib/format";
 import { translateOr } from "@/lib/i18n-dynamic";
 import type { Loadable } from "@/lib/loadable";
-import { checkbox } from "@/lib/validation";
-import {
-  IMPORTS_KEY,
-  IMPORTS_LIST_KEY,
-  ImportStatusBadge,
-  ImportSteps,
-  importStep,
-  SourceName,
-} from "./ImportsScreen";
+import { ImportSteps, importStep } from "./ImportsScreen";
+import { IMPORTS_KEY, IMPORTS_LIST_KEY, ImportStatusBadge, SourceName } from "./status";
 import { POLL_MS, usePolledQuery } from "./poll";
 import { PresetPicker, type PresetResult } from "./presets";
 import {
@@ -205,8 +197,6 @@ interface MappingFormProps {
   canSensitive: boolean;
 }
 
-const mappingSchema = z.record(z.string(), z.string());
-
 /**
  * The starting choice for a column: saved mapping, else the suggestion, else "ignore". A parent
  * column the importer may not fill starts as not imported (FR-IMP-049).
@@ -296,7 +286,7 @@ function MappingForm({
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
-    const raw = mappingSchema.parse(formValues(form));
+    const raw = formValues(form);
     const targets: Record<number, string> = {};
     for (const column of batch.columns) {
       const value = raw[`col-${column.index}`] ?? IGNORE;
@@ -683,16 +673,17 @@ function RowsCard({
 
 /* ------------------------------------------------------------------ actions */
 
-const commitSchema = z.object({ skip_error_rows: checkbox });
-const emptySchema = z.object({});
-const templateSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(1, { error: "required" })
-    .max(100, { error: "tooLong" })
-    .refine((value) => !containsFullAadhaar(value), { error: "invalid" }),
-});
+const commitSchema = (z: Zod, v: Validation) => z.object({ skip_error_rows: v.checkbox });
+const emptySchema = (z: Zod) => z.object({});
+const templateSchema = (z: Zod) =>
+  z.object({
+    name: z
+      .string()
+      .trim()
+      .min(1, { error: "required" })
+      .max(100, { error: "tooLong" })
+      .refine((value) => !containsFullAadhaar(value), { error: "invalid" }),
+  });
 
 function CommitDialog({ batch }: { batch: ImportBatch }) {
   const t = useTranslations("imports.commit");

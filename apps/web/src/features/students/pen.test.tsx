@@ -1,4 +1,5 @@
 import { screen, waitFor } from "@testing-library/react";
+import * as z from "@/lib/zod";
 import userEvent from "@testing-library/user-event";
 import type * as Navigation from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -12,7 +13,8 @@ import {
   existingRecordOf,
 } from "./CreateStudent";
 import { permissionsFrom } from "./me";
-import { cleanFilters, penDigits } from "./StudentList";
+import { cleanFilters } from "./StudentList";
+import { penDigits } from "./structure";
 import { ApiError } from "@/lib/bff/query";
 
 vi.mock("next/navigation", async (importOriginal) => {
@@ -71,9 +73,9 @@ describe("FR-STU-017 PEN format", () => {
 
 describe("FR-STU-018 transfer-in by PEN", () => {
   it("a transfer-in needs the PEN, sent from its own source", () => {
-    const missing = createStudentSchema.safeParse({ ...BASE, admission_kind: "transfer_in" });
+    const missing = createStudentSchema(z).safeParse({ ...BASE, admission_kind: "transfer_in" });
     expect(missing.success).toBe(false);
-    const parsed = createStudentSchema.parse({
+    const parsed = createStudentSchema(z).parse({
       ...BASE,
       admission_kind: "transfer_in",
       udise_pen: "2134 5678 901",

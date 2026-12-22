@@ -28,7 +28,7 @@ import { useDateInput } from "@/lib/date-format";
 import { formatDate } from "@/lib/format";
 import { formValues } from "@/lib/forms";
 import { translateOr } from "@/lib/i18n-dynamic";
-import { UUID_PATTERN } from "@/lib/validation";
+import { UUID_PATTERN } from "@/lib/patterns";
 import { CR_KEYS } from "./ChangeRequestsScreen";
 import { displayDateToIso, todayInIndia } from "./dates";
 import type { NewRequestParams } from "./filters";

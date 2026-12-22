@@ -28,12 +28,9 @@ import {
   COMMITTEES_READ,
   COMMITTEE_KEYS,
   addMember,
-  committeeFormSchema,
   dissolveCommittee,
   fetchCommittee,
   fetchCommittees,
-  meetingFormSchema,
-  memberFormSchema,
   recordMeeting,
   removeMember,
   sortMembers,
@@ -46,6 +43,7 @@ import {
   type CommitteesOverview,
   type MemberCategory,
 } from "./committees-data";
+import { committeeFormSchema, meetingFormSchema, memberFormSchema } from "./committees-schemas";
 
 /** Rows offered for action points in the meeting form (the API takes up to 30). */
 const ACTION_ROWS = 5;

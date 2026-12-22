@@ -1,16 +1,17 @@
 "use client";
 
+import type { Zod } from "@/lib/forms";
 import { useTranslations } from "next-intl";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { SelectField } from "@/components/ui/Select";
 import { unwrap, useBffClient } from "@/lib/bff/query";
 import { formatDate } from "@/lib/format";
-import * as z from "@/lib/zod";
 import { CALENDAR_KEYS, useCalendar } from "./data";
 
-const linkSchema = z.object({
-  event_key: z.string().trim().min(1, { error: "required" }),
-});
+const linkSchema = (z: Zod) =>
+  z.object({
+    event_key: z.string().trim().min(1, { error: "required" }),
+  });
 
 /**
  * "Link to a portal window" on a task confirmed from a circular (US-3104, FR-RDY-010; POST

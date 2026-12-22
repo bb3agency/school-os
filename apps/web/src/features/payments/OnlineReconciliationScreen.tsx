@@ -28,7 +28,6 @@ import {
   KEYS,
   RECONCILE,
   NOTE_MAX,
-  explainSchema,
   ifMatch,
   useReconSummary,
   useReconciliation,
@@ -36,6 +35,7 @@ import {
   type ItemStatus,
   type ReconItem,
 } from "./data";
+import { explainSchema } from "./schemas";
 
 const STATUS_PILL: Record<string, PillVariant> = {
   open: "negative",

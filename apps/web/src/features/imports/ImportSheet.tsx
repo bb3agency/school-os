@@ -20,7 +20,7 @@ import { ProblemAlert } from "@/features/students/ProblemAlert";
 import type { Locale } from "@/i18n/routing";
 import { ApiError, unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { IssueText, importKey, useTargetLabel } from "./ImportDetail";
-import { ImportStatusBadge } from "./ImportsScreen";
+import { ImportStatusBadge } from "./status";
 
 type Schemas = components["schemas"];
 export type ImportSheet = Schemas["ImportSheetOut"];

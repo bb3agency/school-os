@@ -1,4 +1,5 @@
 import type { components } from "@schoolos/api-client";
+import * as z from "@/lib/zod";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type * as Navigation from "next/navigation";
@@ -301,7 +302,7 @@ describe("URL parameters and helpers", () => {
   });
 
   it("input schemas follow the type's inputs (required, choices, length)", () => {
-    const schema = buildInputSchema(TYPES[0] as Schemas["CertificateTypeOut"]);
+    const schema = buildInputSchema(z, TYPES[0] as Schemas["CertificateTypeOut"]);
     expect(
       schema.safeParse({ leaving_date: "", leaving_reason: "", promotion: "", conduct: "" })
         .success,

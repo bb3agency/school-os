@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type * as z from "@/lib/zod";
+import type { Shape } from "./shape";
 import {
   clearEntryDraft,
   readEntryDraft,
@@ -43,7 +43,7 @@ export function useEntryDraft<T>({
   screen: string;
   owner: DraftOwner | null;
   scope: readonly string[];
-  schema: z.ZodType<T>;
+  schema: Shape<T>;
   data: T;
   dirty: boolean;
 }): UseEntryDraft<T> {

@@ -1,8 +1,8 @@
 "use client";
 
+import type { Zod } from "@/lib/forms";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
-import * as z from "@/lib/zod";
 import { DateField } from "@/components/form/DateField";
 import { MoneyField } from "@/components/form/MoneyField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
@@ -43,7 +43,7 @@ const STATUS_PILL: Record<ChequeStatus, PillVariant> = {
   returned: "sample",
 };
 
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: "invalidDate" });
+const isoDate = (z: Zod) => z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: "invalidDate" });
 
 function DepositDialog({
   chosen,
@@ -67,7 +67,7 @@ function DepositDialog({
       description={t("depositBody")}
       consequence={t("depositConsequence")}
       confirmLabel={t("markDeposited", { count })}
-      schema={z.object({ deposited_on: isoDate })}
+      schema={(z) => z.object({ deposited_on: isoDate(z) })}
       invalidate={[["staff", "fees"]]}
       errorNamespace="fees"
       onSuccess={(out: DepositOut) =>
@@ -113,20 +113,22 @@ function ReturnDialog({ cheque, today }: { cheque: Cheque; today: string }) {
       }
       confirmLabel={t("returnConfirm")}
       confirmVariant="danger"
-      schema={z.object({
-        returned_on: isoDate,
-        reason: z
-          .string()
-          .trim()
-          .min(1, { error: "required" })
-          .min(REASON_MIN, { error: "reasonTooShort" })
-          .max(REASON_MAX, { error: "tooLong" }),
-        charge: z
-          .string()
-          .trim()
-          .default("")
-          .refine((v) => v === "" || (toPaise(v) ?? 0) > 0, { error: "invalidAmount" }),
-      })}
+      schema={(z) =>
+        z.object({
+          returned_on: isoDate(z),
+          reason: z
+            .string()
+            .trim()
+            .min(1, { error: "required" })
+            .min(REASON_MIN, { error: "reasonTooShort" })
+            .max(REASON_MAX, { error: "tooLong" }),
+          charge: z
+            .string()
+            .trim()
+            .default("")
+            .refine((v) => v === "" || (toPaise(v) ?? 0) > 0, { error: "invalidAmount" }),
+        })
+      }
       invalidate={[["staff", "fees"]]}
       errorNamespace="fees"
       submit={({ charge, ...input }) =>

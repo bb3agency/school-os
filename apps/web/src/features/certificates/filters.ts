@@ -1,4 +1,4 @@
-import { UUID_PATTERN } from "@/lib/validation";
+import { UUID_PATTERN } from "@/lib/patterns";
 import {
   CERTIFICATE_STATUSES,
   CERTIFICATE_TYPES,

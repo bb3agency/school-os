@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useMemo, useRef } from "react";
 import { SelectField } from "@/components/ui/Select";
 import { unwrap, useBffClient } from "@/lib/bff/query";
-import * as z from "@/lib/zod";
+import type { Zod } from "@/lib/forms";
 import { ColumnField, REGISTER_COLUMNS, columnSchema, sourceFor } from "./attribute-fields";
 import { FormDialog } from "./FormDialog";
 import { reloadOnConflict } from "./StudentEdit";
@@ -74,25 +74,20 @@ export function FillDetailsDialog({
   const sent = useRef<string[]>([]);
   const groups = useMemo(() => emptyColumns(student, byKey), [student, byKey]);
   const attributes = groups.flatMap((group) => group.attributes);
-  const schema = useMemo(
-    () =>
-      z
-        .object({
-          source: z.enum(SOURCES, { error: "chooseOption" }),
-          values: z.object(
-            Object.fromEntries(
-              attributes.map((item) => [item.key, columnSchema(item.key, item.data_type)]),
-            ),
+  const schema = (z: Zod) =>
+    z
+      .object({
+        source: z.enum(SOURCES, { error: "chooseOption" }),
+        values: z.object(
+          Object.fromEntries(
+            attributes.map((item) => [item.key, columnSchema(z, item.key, item.data_type)]),
           ),
-        })
-        .refine((data) => Object.values(data.values).some((value) => value !== ""), {
-          path: ["source"],
-          error: "fillOne",
-        }),
-    // The list changes only with the record.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [groups],
-  );
+        ),
+      })
+      .refine((data) => Object.values(data.values).some((value) => value !== ""), {
+        path: ["source"],
+        error: "fillOne",
+      });
   if (attributes.length === 0) return null;
   const hidden = !student.sensitive_revealable;
   return (

@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { AccountScreen } from "@/features/fees/AccountScreen";
 import { pageMetadata } from "@/lib/metadata";
-import { UUID_PATTERN } from "@/lib/validation";
+import { UUID_PATTERN } from "@/lib/patterns";
 
 export const generateMetadata = pageMetadata((t) => t("fees.account.title"));
 

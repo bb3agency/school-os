@@ -26,7 +26,6 @@ import {
   FINANCE_READ,
   KEYS,
   TALLY_PERMISSIONS,
-  codeSchema,
   enrolCommand,
   ifMatch,
   useConnectorStatus,
@@ -37,6 +36,7 @@ import {
   type EnrolmentCode,
   type Group,
 } from "./data";
+import { codeSchema } from "./schemas";
 import { Fact, TallyGate } from "./parts";
 
 /** The one-time code with what to run on the office PC. Kept in memory only, never stored. */

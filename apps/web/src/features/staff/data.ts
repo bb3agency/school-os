@@ -1,7 +1,6 @@
 import type { ApiClient, components } from "@schoolos/api-client";
 import { unwrap } from "@/lib/bff/query";
-import { checkbox, optionalText, text } from "@/lib/validation";
-import * as z from "@/lib/zod";
+import type { PersonInput, VerificationInput, TrainingInput } from "./schemas";
 
 /**
  * Staff register and staff safety register (ADR-0067; FR-STF-001..FR-STF-040) through the BFF.
@@ -31,18 +30,31 @@ export const STAFF_KEYS = {
 };
 
 type S = components["schemas"];
+
 export type Register = S["StaffRegisterOut"];
+
 export type Person = S["StaffRecordOut"];
+
 export type Catalogue = S["StaffCatalogueOut"];
+
 export type Verifications = S["StaffVerificationsOut"];
+
 export type Verification = S["StaffVerificationOut"];
+
 export type SafetyOverview = S["StaffSafetyOverviewOut"];
+
 export type SafetyState = Verification["state"];
+
 export type Trainings = S["StaffTrainingsOut"];
+
 export type Training = S["StaffTrainingOut"];
+
 export type TrainingDetail = S["StaffTrainingDetailOut"];
+
 export type Category = Person["category"];
+
 export type VerificationKind = Verification["kind"];
+
 export type VerificationResult = Verification["result"];
 
 export const CATEGORIES = [
@@ -51,12 +63,14 @@ export const CATEGORIES = [
   "transport",
   "support",
 ] as const satisfies readonly Category[];
+
 export const KINDS = [
   "police",
   "psychometric",
   "character",
   "previous_employer",
 ] as const satisfies readonly VerificationKind[];
+
 export const RESULTS = [
   "pending",
   "clear",
@@ -66,47 +80,6 @@ export const RESULTS = [
 export function ifMatch(version: number): string {
   return `W/"${version}"`;
 }
-
-// --- forms ------------------------------------------------------------------------------------
-
-const phone = z
-  .string()
-  .trim()
-  .refine((value) => value === "" || /^(\+?91[\s-]?|0)?[6-9][0-9]{4}[\s-]?[0-9]{5}$/.test(value), {
-    error: "invalidPhone",
-  })
-  .transform((value) => (value === "" ? null : value));
-
-const optionalDate = z
-  .string()
-  .trim()
-  .refine((value) => value === "" || /^\d{4}-\d{2}-\d{2}$/.test(value), { error: "invalidDate" })
-  .transform((value) => (value === "" ? null : value));
-
-const optionalCode = z
-  .string()
-  .trim()
-  .transform((value) => (value === "" ? null : value));
-
-export const personSchema = z.object({
-  full_name: text(120, 2),
-  designation: text(80, 2),
-  category: z.enum(CATEGORIES, { error: "chooseOption" }),
-  appointment_type: optionalCode,
-  gender: optionalCode,
-  date_of_birth: optionalDate,
-  joined_on: optionalDate,
-  left_on: optionalDate,
-  works_with_children: checkbox,
-  academic_qualification: optionalCode,
-  professional_qualification: optionalCode,
-  teaching_levels: z.array(z.string()).max(6, { error: "tooLong" }),
-  subjects: optionalText(400),
-  phone,
-  remove_phone: checkbox,
-  membership_id: optionalCode,
-});
-export type PersonInput = z.output<typeof personSchema>;
 
 /** Subjects typed as "Mathematics, Physics" become a list (at most 10, no repeats). */
 export function subjectList(value: string | null): string[] {
@@ -145,16 +118,6 @@ export function personBody(input: PersonInput, editing: boolean): S["StaffMember
   return body;
 }
 
-export const verificationSchema = z.object({
-  kind: z.enum(KINDS, { error: "chooseOption" }),
-  result: z.enum(RESULTS, { error: "chooseOption" }),
-  requested_on: optionalDate,
-  received_on: optionalDate,
-  issuer: optionalText(120),
-  valid_until: optionalDate,
-});
-export type VerificationInput = z.output<typeof verificationSchema>;
-
 export function verificationBody(input: VerificationInput): S["StaffVerificationWrite"] {
   return {
     result: input.result,
@@ -164,15 +127,6 @@ export function verificationBody(input: VerificationInput): S["StaffVerification
     valid_until: input.valid_until,
   };
 }
-
-export const trainingSchema = z.object({
-  held_on: z.string().trim().min(1, { error: "required" }),
-  topic: z.string().trim().min(1, { error: "chooseOption" }),
-  label: optionalText(120),
-  provider: text(120, 2),
-  policy_id: optionalCode,
-});
-export type TrainingInput = z.output<typeof trainingSchema>;
 
 export function trainingBody(
   input: TrainingInput,

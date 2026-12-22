@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { todayInIndia } from "@/features/change-requests/dates";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { ready } from "@/lib/loadable";
-import { UUID_PATTERN } from "@/lib/validation";
+import { UUID_PATTERN } from "@/lib/patterns";
 import { PK, useSchoolDirectory } from "./data";
 import { FilterCard, activeFilters } from "./FilterCard";
 import { AiQuotaAlerts } from "./AiQuotaAlerts";

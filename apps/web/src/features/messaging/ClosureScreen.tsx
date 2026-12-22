@@ -18,7 +18,7 @@ import { SelectField } from "@/components/ui/Select";
 import { Value } from "@/components/ui/Value";
 import { addEntry, CALENDAR_MANAGE, SCHOOL_CALENDAR_KEYS } from "@/features/school-calendar/data";
 import { useCurrentCalendar } from "@/features/school-calendar/days";
-import { useSchoolStructure, useSectionOptions } from "@/features/students/StudentList";
+import { useSchoolStructure, useSectionOptions } from "@/features/students/structure";
 import type { Locale } from "@/i18n/routing";
 import { ApiError, newIdempotencyKey, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";

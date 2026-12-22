@@ -25,12 +25,12 @@ import {
   actionsFor,
   fetchHolds,
   placeHold,
-  placeSchema,
   type Hold,
   type HoldAction,
   type HoldList,
   type HoldStatus,
 } from "./data";
+import { placeSchema } from "./schemas";
 import * as z from "@/lib/zod";
 import { todayInIndia } from "@/features/change-requests/dates";
 

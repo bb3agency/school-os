@@ -26,12 +26,12 @@ import {
   moveSeat,
   roomGrid,
   setInvigilators,
-  unlockFormSchema,
   unlockPlan,
   type PlanRoom,
   type SeatTarget,
   type SeatingPlan,
 } from "./data";
+import { unlockFormSchema } from "./schemas";
 
 function SeatMap({
   room,

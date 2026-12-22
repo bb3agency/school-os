@@ -1,8 +1,8 @@
 "use client";
 
+import type { Zod } from "@/lib/forms";
 import type { components } from "@schoolos/api-client";
 import { useLocale, useTranslations } from "next-intl";
-import * as z from "@/lib/zod";
 import { DateField } from "@/components/form/DateField";
 import { MoneyField } from "@/components/form/MoneyField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
@@ -27,14 +27,16 @@ import { SponsorshipsTable } from "./SponsorsScreen";
 type Account = components["schemas"]["AccountOut"];
 
 const INVALIDATE = [SPONSOR_KEYS.all, ["staff", "fees"] as const];
-const money = z
-  .string()
-  .trim()
-  .regex(/^\d{1,11}(\.\d{1,2})?$/, { error: "invalidAmount" });
-const optionalDate = z
-  .string()
-  .trim()
-  .refine((v) => v === "" || /^\d{4}-\d{2}-\d{2}$/.test(v), { error: "invalidDate" });
+const money = (z: Zod) =>
+  z
+    .string()
+    .trim()
+    .regex(/^\d{1,11}(\.\d{1,2})?$/, { error: "invalidAmount" });
+const optionalDate = (z: Zod) =>
+  z
+    .string()
+    .trim()
+    .refine((v) => v === "" || /^\d{4}-\d{2}-\d{2}$/.test(v), { error: "invalidDate" });
 
 /** The collectable fee heads of an account (never the late fee) a sponsorship may cover. */
 export function sponsorableHeads(
@@ -62,32 +64,34 @@ function RequestDialog({ account, sponsors }: { account: Account; sponsors: read
       description={t("requestBody")}
       consequence={t("requestConsequence")}
       confirmLabel={t("request")}
-      schema={z
-        .object({
-          sponsor_id: z.string().uuid({ error: "required" }),
-          basis: z.enum(["percent", "amount"]),
-          value: money,
-          cap: z.string().trim(),
-          starts_on: optionalDate,
-          ends_on: optionalDate,
-          reason: z
-            .string()
-            .trim()
-            .min(10, { error: "reasonTooShort" })
-            .max(REASON_MAX, { error: "tooLong" }),
-          heads: z.array(z.string()),
-        })
-        .superRefine((v, ctx) => {
-          if (v.basis === "percent" && Number(v.value) > 100) {
-            ctx.addIssue({ code: "custom", path: ["value"], message: "invalidPercent" });
-          }
-          if (v.cap !== "" && !money.safeParse(v.cap).success) {
-            ctx.addIssue({ code: "custom", path: ["cap"], message: "invalidAmount" });
-          }
-          if (v.starts_on && v.ends_on && v.ends_on < v.starts_on) {
-            ctx.addIssue({ code: "custom", path: ["ends_on"], message: "endAfterStart" });
-          }
-        })}
+      schema={(z) =>
+        z
+          .object({
+            sponsor_id: z.string().uuid({ error: "required" }),
+            basis: z.enum(["percent", "amount"]),
+            value: money(z),
+            cap: z.string().trim(),
+            starts_on: optionalDate(z),
+            ends_on: optionalDate(z),
+            reason: z
+              .string()
+              .trim()
+              .min(10, { error: "reasonTooShort" })
+              .max(REASON_MAX, { error: "tooLong" }),
+            heads: z.array(z.string()),
+          })
+          .superRefine((v, ctx) => {
+            if (v.basis === "percent" && Number(v.value) > 100) {
+              ctx.addIssue({ code: "custom", path: ["value"], message: "invalidPercent" });
+            }
+            if (v.cap !== "" && !money(z).safeParse(v.cap).success) {
+              ctx.addIssue({ code: "custom", path: ["cap"], message: "invalidAmount" });
+            }
+            if (v.starts_on && v.ends_on && v.ends_on < v.starts_on) {
+              ctx.addIssue({ code: "custom", path: ["ends_on"], message: "endAfterStart" });
+            }
+          })
+      }
       extra={(form) => ({ heads: new FormData(form).getAll("head").map(String) })}
       invalidate={INVALIDATE}
       errorNamespace="fees"

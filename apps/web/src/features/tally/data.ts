@@ -2,7 +2,6 @@
 
 import type { components } from "@schoolos/api-client";
 import { useQuery } from "@tanstack/react-query";
-import * as z from "@/lib/zod";
 import { AuthRedirectError } from "@/lib/bff/fetch";
 import { ApiError, NotAvailableError, toLoadable, unwrap, useBffClient } from "@/lib/bff/query";
 import type { Loadable } from "@/lib/loadable";
@@ -16,18 +15,29 @@ import type { Loadable } from "@/lib/loadable";
  */
 
 export const FINANCE_READ = "finance.read";
+
 export const DEVICE_MANAGE = "tally.device.manage";
+
 export const CONFIGURE = "tally.configure";
+
 export const TALLY_PERMISSIONS = [FINANCE_READ, DEVICE_MANAGE, CONFIGURE] as const;
 
 type S = components["schemas"];
+
 export type ConnectorStatus = S["ConnectorStatus"];
+
 export type Device = S["DeviceOut"];
+
 export type EnrolmentCode = S["EnrolmentCodeOut"];
+
 export type Group = S["GroupOut"];
+
 export type Party = S["PartyOut"];
+
 export type PartyDetail = S["PartyDetail"];
+
 export type LinkedStudent = S["LinkedStudentOut"];
+
 /**
  * Shared family ledgers (D54): a ledger linked to several siblings is in each child's own total
  * and marked `shared_ledger`; the school and class totals count it once. Declared here until the
@@ -47,6 +57,7 @@ export interface DueBill {
   overdue: boolean;
   shared: boolean;
 }
+
 export type StudentDues = S["StudentDuesOut"] & {
   shared_ledger?: boolean;
   shared_with?: number;
@@ -54,17 +65,21 @@ export type StudentDues = S["StudentDuesOut"] & {
   overdue_due?: string;
   overdue_bills?: number;
 };
+
 export interface ClassDues {
   class_id: string | null;
   class_name: string | null;
   students_with_dues: number;
   total_due: string;
 }
+
 export type DuesTotals = Omit<S["DuesTotals"], "classes"> & { classes?: ClassDues[] };
+
 export type DuesPage = Omit<S["DuesPage"], "data" | "totals"> & {
   data: StudentDues[];
   totals: DuesTotals;
 };
+
 export type LinkFilter = "all" | "linked" | "unlinked";
 
 export interface Paged<T> {
@@ -198,11 +213,6 @@ export function useDues(cursor: string | null, enabled: boolean): Loadable<DuesP
   });
   return toLoadable(query);
 }
-
-/** "Accounts PC": a label for the office PC, shown on the device list. */
-export const codeSchema = z.object({
-  device_name: z.string().trim().min(1, { error: "required" }).max(80, { error: "tooLong" }),
-});
 
 /** The command the IT person runs on the office PC (as the service account). */
 export function enrolCommand(origin: string, tenantId: string, code: string): string {

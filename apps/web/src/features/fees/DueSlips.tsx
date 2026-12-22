@@ -6,7 +6,6 @@ import { ActionDialog } from "@/components/ui/ActionDialog";
 import { SelectField } from "@/components/ui/Select";
 import { addDays } from "@/lib/days";
 import { printPage } from "@/lib/print-page";
-import * as z from "@/lib/zod";
 import { printHref } from "./data";
 
 /** How far ahead a slip may ask (config `dues_slip.max_days_ahead`). */
@@ -46,10 +45,12 @@ export function DueSlipsDialog({
       title={t("slipsTitle")}
       description={t("slipsBody")}
       confirmLabel={t("slipsConfirm")}
-      schema={z.object({
-        class_id: z.string(),
-        due_by: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: "invalidDate" }),
-      })}
+      schema={(z) =>
+        z.object({
+          class_id: z.string(),
+          due_by: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: "invalidDate" }),
+        })
+      }
       invalidate={[]}
       errorNamespace="fees"
       submit={(input) => {

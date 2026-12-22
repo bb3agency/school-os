@@ -4,7 +4,7 @@ import type * as Navigation from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CR_KEYS } from "@/features/change-requests/ChangeRequestsScreen";
 import { DQ_KEYS } from "@/features/findings/data";
-import { IMPORTS_LIST_KEY } from "@/features/imports/ImportsScreen";
+import { IMPORTS_LIST_KEY } from "@/features/imports/status";
 import { installBffStub, page, uninstallBffStub, type BffStub } from "@/test/bff-stub";
 import { renderWithIntl } from "@/test/render";
 import { me } from "@/test/school-fixtures";

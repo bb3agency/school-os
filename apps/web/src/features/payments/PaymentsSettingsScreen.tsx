@@ -25,12 +25,12 @@ import {
   CONFIGURE,
   FINANCE_READ,
   KEYS,
-  manualSchema,
   useConnection,
   type Connection,
   type ManualConnect,
   type WebhookSetup,
 } from "./data";
+import { manualSchema } from "./schemas";
 import { openFileUrl } from "@/lib/open-file-url";
 
 /** Loading, "fees are off" (404 module_hidden), an error, or the content. */

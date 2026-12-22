@@ -8,7 +8,7 @@ import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Button } from "@/components/ui/Button";
 import { Link } from "@/i18n/navigation";
 import { unwrap, useBffClient } from "@/lib/bff/query";
-import { penDigits } from "./StudentList";
+import { penDigits } from "./structure";
 
 type CheckResult = components["schemas"]["NationalIdCheckOut"];
 

@@ -21,13 +21,13 @@ import {
   formatDayList,
   parseDayList,
   settingsBody,
-  settingsSchema,
   type Account,
   type GuardianOptins,
   type MessagePage,
   type Settings,
   MESSAGE_PURPOSES,
 } from "./data";
+import { settingsSchema } from "./schemas";
 import { parseSignupMessage } from "./embedded-signup";
 import { GuardianOptinsCard } from "./GuardianOptins";
 import { MessagesScreen } from "./MessagesScreen";

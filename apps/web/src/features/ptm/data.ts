@@ -5,7 +5,7 @@ import { useStructureLists, useYearSections } from "@/features/academic-structur
 import { unwrap, useApiQuery, useBffClient, ApiError } from "@/lib/bff/query";
 import { untilAnswered } from "@/lib/bff/until-answered";
 import type { Loadable } from "@/lib/loadable";
-import * as z from "@/lib/zod";
+import type { PlanInput } from "./schemas";
 
 /**
  * Parent-teacher meetings (wave F7; FR-PTM-001..FR-PTM-030) through the BFF. `ptm.manage`
@@ -16,18 +16,30 @@ import * as z from "@/lib/zod";
  */
 
 type S = components["schemas"];
+
 export type PtmEvent = S["PtmEventOut"];
+
 export type PtmEvents = S["PtmEventsOut"];
+
 export type PtmSectionSummary = S["PtmSectionSummaryOut"];
+
 export type PtmSection = S["PtmSectionOut"];
+
 export type PtmStudent = S["PtmStudentOut"];
+
 export type PtmPackFile = S["PtmPackFileOut"];
+
 export type InvitePreview = S["PtmInvitePreviewOut"];
+
 export type InviteResult = S["PtmInviteOut"];
+
 export type InviteLog = S["PtmInviteLogOut"];
+
 /** Wave F9 (FR-PTM-031..038): telling invited families that the meeting is cancelled. */
 export type CancellationPreview = S["PtmCancellationPreviewOut"];
+
 export type CancellationResult = S["PtmCancellationOut"];
+
 export type PtmPeriod = "T1" | "T2" | "T3" | "T4" | "annual";
 
 export const PTM_PERM = {
@@ -138,29 +150,6 @@ export function changedAttendance(
   }
   return out;
 }
-
-const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
-
-/** The plan dialog's fields (the API checks the same rules and the school year). */
-export const planSchema = z
-  .object({
-    title: z.string().min(1, { error: "required" }).max(120, { error: "tooLong" }),
-    period: z.enum(["T1", "T2", "T3", "T4", "annual"], { error: "chooseOption" }),
-    held_on: z
-      .string()
-      .min(1, { error: "required" })
-      .regex(/^\d{4}-\d{2}-\d{2}$/, { error: "invalid" }),
-    starts_at: z.string().regex(TIME, { error: "invalid" }),
-    ends_at: z.string().regex(TIME, { error: "invalid" }),
-    slot_minutes: z.coerce
-      .number({ error: "invalidNumber" })
-      .int({ error: "invalidNumber" })
-      .min(5, { error: "invalidNumber" })
-      .max(60, { error: "invalidNumber" }),
-    section_ids: z.array(z.string()).min(1, { error: "chooseSections" }),
-  })
-  .refine((v) => v.ends_at > v.starts_at, { path: ["ends_at"], error: "endAfterStart" });
-export type PlanInput = z.output<typeof planSchema>;
 
 export function planBody(input: PlanInput): S["PtmEventWrite"] {
   return {

@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { CertificateDetailScreen } from "@/features/certificates/CertificateDetailScreen";
 import { pageMetadata } from "@/lib/metadata";
-import { UUID_PATTERN } from "@/lib/validation";
+import { UUID_PATTERN } from "@/lib/patterns";
 
 // The page title never carries the student's name (browser history on shared office PCs).
 export const generateMetadata = pageMetadata((t) => t("certificates.nav"));

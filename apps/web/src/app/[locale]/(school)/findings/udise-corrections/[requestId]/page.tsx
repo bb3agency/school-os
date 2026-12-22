@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { UdiseRequestScreen } from "@/features/udise/UdiseScreens";
 import { pageMetadata } from "@/lib/metadata";
-import { UUID_PATTERN } from "@/lib/validation";
+import { UUID_PATTERN } from "@/lib/patterns";
 
 export const generateMetadata = pageMetadata((t) => t("udise.detail.title"));
 

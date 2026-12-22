@@ -9,7 +9,6 @@ import { Pill, type PillVariant } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { StudentCombobox, type PickedStudent } from "@/features/privacy/SubjectPicker";
 import { useBffClient } from "@/lib/bff/query";
-import * as z from "@/lib/zod";
 import { needsReview, udiseApi, type MatchDecision } from "./api";
 
 /** How a UDISE+ row found its student (FR-UDI-012); `match_basis` of ImportRowOut. */
@@ -108,7 +107,7 @@ export function MatchCell({
               if (!open) setStudent(null);
             }}
             consequence={t("pick.consequence")}
-            schema={z.object({ student_id: z.string().min(1, { error: "required" }) })}
+            schema={(z) => z.object({ student_id: z.string().min(1, { error: "required" }) })}
             errorNamespace="udise"
             submit={(data) =>
               udiseApi.matchRow(api, importId, row.row_no, version, "student", data.student_id)

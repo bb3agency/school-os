@@ -5,7 +5,8 @@ import { describe, expect, it, vi } from "vitest";
 import * as z from "@/lib/zod";
 import { ApiError } from "@/lib/bff/query";
 import { renderWithIntl } from "@/test/render";
-import { useApiForm, useIntentKey } from "./forms";
+import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
+import { useApiForm, useIntentKey, type SchemaSource } from "./forms";
 
 /** Let the submit promise and its finally() run. */
 const settle = () =>
@@ -202,5 +203,75 @@ describe("FR-QA5-008: the cursor does not jump away from somebody who types on",
     await user.click(screen.getByRole("button", { name: "Save" }));
     draw();
     expect(screen.getByLabelText("Name")).toHaveFocus();
+  });
+});
+
+describe("useApiForm with rules that load when they are needed (FR-SHW-061, FR-SHW-063)", () => {
+  function LateForm({
+    schema: source,
+    submit,
+  }: {
+    schema: SchemaSource<typeof schema>;
+    submit: (data: { name: string }) => Promise<unknown>;
+  }) {
+    const form = useApiForm({ schema: source, submit });
+    return (
+      <form onSubmit={form.onSubmit} aria-label="Late form" noValidate>
+        <input name="name" aria-label="Name" aria-invalid={form.errors.name ? true : undefined} />
+        {form.error ? <ApiErrorAlert error={form.error} /> : null}
+        <button type="submit" disabled={form.pending}>
+          {form.pending ? "Working…" : "Save"}
+        </button>
+      </form>
+    );
+  }
+  const notLoaded = () => Object.assign(new Error("chunk"), { name: "ChunkLoadError" });
+
+  it("checks what was typed at the moment of the press, and a second press sends nothing twice", async () => {
+    const submit = vi.fn(async () => ({}));
+    renderWithIntl(
+      <LateForm
+        schema={(zod) => zod.object({ name: zod.string().min(1, { error: "required" }) })}
+        submit={submit}
+      />,
+    );
+    const form = screen.getByRole("form", { name: "Late form" });
+    fireEvent.submit(form);
+    await waitFor(() => expect(screen.getByLabelText("Name")).toBeInvalid());
+    expect(submit).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Ravi" } });
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+    await settle();
+    expect(submit).toHaveBeenCalledTimes(1);
+    expect(submit).toHaveBeenCalledWith({ name: "Ravi" }, expect.any(String));
+  });
+
+  it("rules that do not arrive are told in the form; the text stays and the next press works", async () => {
+    const submit = vi.fn(async () => ({}));
+    const load = vi.fn<() => Promise<typeof schema>>().mockRejectedValueOnce(notLoaded());
+    load.mockResolvedValue(schema);
+    renderWithIntl(<LateForm schema={load} submit={submit} />);
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Ravi" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "This part of the page did not load",
+    );
+    expect(screen.getByLabelText("Name")).toHaveValue("Ravi");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(submit).toHaveBeenCalledWith({ name: "Ravi" }, expect.any(String)));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("says that it is working when the rules take long", async () => {
+    let arrive: (rules: typeof schema) => void = () => {};
+    const submit = vi.fn(async () => ({}));
+    const slow = () => new Promise<typeof schema>((resolve) => (arrive = resolve));
+    renderWithIntl(<LateForm schema={slow} submit={submit} />);
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Ravi" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByRole("button", { name: "Working…" })).toBeDisabled();
+    arrive(schema);
+    await waitFor(() => expect(submit).toHaveBeenCalledTimes(1));
   });
 });

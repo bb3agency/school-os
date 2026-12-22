@@ -14,7 +14,7 @@ import {
 import type * as z from "@/lib/zod";
 import { cn } from "@/lib/cn";
 import { useDialogClose } from "@/lib/dialog-motion";
-import { focusOnceDrawn, useApiForm, type FieldErrors } from "@/lib/forms";
+import { focusOnceDrawn, useApiForm, type FieldErrors, type SchemaSource } from "@/lib/forms";
 import { Alert } from "./Alert";
 import { ApiErrorAlert, type ErrorNamespace } from "./ApiErrorAlert";
 import { Button, type ButtonSize, type ButtonVariant } from "./Button";
@@ -125,7 +125,8 @@ export interface ActionDialogProps<TSchema extends z.ZodType, TResult> {
    * as the confirm button's description (e.g. "Nothing on the student's record changes.").
    */
   consequence?: ReactNode;
-  schema: TSchema;
+  /** The rules, or how to load them when the dialog opens (`SchemaSource`). */
+  schema: SchemaSource<TSchema>;
   submit: (data: z.output<TSchema>, idempotencyKey: string) => Promise<TResult>;
   fieldMap?: (serverField: string) => string | undefined;
   invalidate?: readonly QueryKey[];
@@ -234,6 +235,7 @@ export function ActionDialog<TSchema extends z.ZodType, TResult>({
     const dialog = dialogRef.current;
     if (!dialog || dialog.open) return;
     form.reset();
+    form.prepare();
     focus.remember();
     setOpen(true);
     dialog.showModal();

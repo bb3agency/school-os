@@ -14,14 +14,8 @@ import { unwrap, useBffClient } from "@/lib/bff/query";
 import { formatCount } from "@/lib/format";
 import { LIST_PAGE_SIZE, useCan, usePagedList } from "../data";
 import { ShowMore } from "../ShowMore";
-import {
-  GROUPS_MANAGE,
-  GROUPS_READ,
-  GROUP_KEYS,
-  GROUP_KINDS,
-  newGroupSchema,
-  type SchoolGroup,
-} from "./data";
+import { GROUPS_MANAGE, GROUPS_READ, GROUP_KEYS, GROUP_KINDS, type SchoolGroup } from "./data";
+import { newGroupSchema } from "./schemas";
 
 export function GroupStatusPill({ status }: { status: SchoolGroup["status"] }) {
   const t = useTranslations("platform.groups.status");

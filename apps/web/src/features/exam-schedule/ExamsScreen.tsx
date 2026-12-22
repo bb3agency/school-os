@@ -25,12 +25,12 @@ import {
   capacityOf,
   createRoom,
   examApi,
-  roomFormSchema,
   updateRoom,
   type Exam,
   type MyDuty,
   type Room,
 } from "./data";
+import { roomFormSchema } from "./schemas";
 
 /**
  * The year's exams with a link to each one's schedule and seating (wave F10; FR-EXM-002,

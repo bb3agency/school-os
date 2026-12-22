@@ -1,7 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Suspense, lazy, useState } from "react";
+import { useState } from "react";
+import { lazyPart } from "@/components/ui/LazyPart";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
 import { Alert } from "@/components/ui/Alert";
 import { Pill } from "@/components/ui/Badge";
@@ -15,9 +16,7 @@ import type { Loadable } from "@/lib/loadable";
 import { PTM_PERM, formatSlot, totals, usePtmEvents, type PtmEvent } from "./data";
 
 /** Once a term, and for the office only: it comes with its button. */
-const PlanDialog = lazy(() =>
-  import("./PlanDialog").then((module) => ({ default: module.PlanDialog })),
-);
+const PlanDialog = lazyPart(() => import("./PlanDialog").then((module) => module.PlanDialog));
 
 function items(state: Loadable<{ items: PtmEvent[] }>): Loadable<readonly PtmEvent[]> {
   return state.status === "ready" ? { status: "ready", data: state.data.items } : state;
@@ -136,11 +135,7 @@ export function PtmScreen() {
         emptyTitle={t("emptyTitle")}
         emptyBody={manage ? t("emptyBodyManage") : t("emptyBody")}
       />
-      {planning ? (
-        <Suspense fallback={null}>
-          <PlanDialog onClose={() => setPlanning(false)} />
-        </Suspense>
-      ) : null}
+      {planning ? <PlanDialog onClose={() => setPlanning(false)} /> : null}
     </div>
   );
 }

@@ -29,19 +29,16 @@ import {
   INCIDENTS_MANAGE,
   INCIDENT_KEYS,
   INCIDENT_STATUSES,
-  addSchoolSchema,
   clockFor,
   confirmationOf,
   reopenOf,
-  reopenSchema,
   reopenTellPending,
-  reopenToldSchema,
-  reportedSchema,
   REOPEN_TOLD_CHANNELS,
   type IncidentDetail,
   type IncidentSchool,
   type ReopenToldBody,
 } from "./data";
+import { addSchoolSchema, reopenSchema, reopenToldSchema, reportedSchema } from "./schemas";
 
 /**
  * One incident (docs/16, ADR-0050; FR-DPDP-030, FR-DPDP-031, SEC-029): the CERT-In clock, the

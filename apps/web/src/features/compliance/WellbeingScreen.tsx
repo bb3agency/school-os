@@ -34,22 +34,24 @@ import {
   addHelpline,
   addService,
   confirmDuty,
-  confirmFormSchema,
   fetchWellbeing,
   markChecked,
-  profileFormSchema,
   recordSession,
   removeService,
   removeSession,
   saveProfile,
-  serviceFormSchema,
-  sessionFormSchema,
   type Duty,
   type DutyState,
   type WellbeingOverview,
   type WellbeingService,
   type WellbeingSession,
 } from "./wellbeing-data";
+import {
+  confirmFormSchema,
+  profileFormSchema,
+  serviceFormSchema,
+  sessionFormSchema,
+} from "./wellbeing-schemas";
 
 const STATE_VARIANTS: Record<DutyState, PillVariant> = {
   not_met: "negative",

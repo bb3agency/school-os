@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
-import * as z from "@/lib/zod";
+import type * as z from "@/lib/zod";
 import { Alert } from "@/components/ui/Alert";
 import { DateField } from "@/components/form/DateField";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
@@ -22,7 +22,7 @@ import { Value } from "@/components/ui/Value";
 import { SourceChip } from "@/features/findings/parts";
 import { Link, useRouter } from "@/i18n/navigation";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
-import { useApiForm } from "@/lib/forms";
+import { useApiForm, type Zod } from "@/lib/forms";
 import { cn } from "@/lib/cn";
 import { formatDate, formatInr } from "@/lib/format";
 import type { Locale } from "@/i18n/routing";
@@ -42,7 +42,7 @@ import {
 } from "./types";
 
 /** The type's inputs as a zod schema (quick feedback only; the API checks every value). */
-export function buildInputSchema(info: Pick<CertificateTypeInfo, "inputs">) {
+export function buildInputSchema(z: Zod, info: Pick<CertificateTypeInfo, "inputs">) {
   const shape: Record<string, z.ZodType<string | undefined>> = {};
   for (const input of info.inputs) {
     let field = z.string().trim();
@@ -462,12 +462,15 @@ function IssueForm({
   // Each failed submit moves focus to the error summary again.
   const [attempt, setAttempt] = useState(0);
   const form = useApiForm({
-    schema: buildInputSchema({
-      inputs: [
-        ...inputs,
-        ...studyYears.flatMap((year) => (year.input_name ? [textInput(year.input_name, "")] : [])),
-      ],
-    }),
+    schema: (z) =>
+      buildInputSchema(z, {
+        inputs: [
+          ...inputs,
+          ...studyYears.flatMap((year) =>
+            year.input_name ? [textInput(year.input_name, "")] : [],
+          ),
+        ],
+      }),
     fieldMap: (serverField) => serverField.replace(/^inputs\./, ""),
     onInvalid: () => setAttempt((count) => count + 1),
     // A TC issued without an approval step ends the enrolments at once (FR-CERT-006).

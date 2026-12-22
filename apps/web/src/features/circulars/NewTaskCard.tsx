@@ -17,7 +17,8 @@ import { unwrap, useBffClient } from "@/lib/bff/query";
 import { useDateInput } from "@/lib/date-format";
 import { useIntentKey, zodErrorKeys } from "@/lib/forms";
 import { translateOr } from "@/lib/i18n-dynamic";
-import { KEYS, taskSchema, todayIst, useAssignees } from "./data";
+import { KEYS, todayIst, useAssignees } from "./data";
+import { taskSchema } from "./schemas";
 
 const FIELD_IDS = {
   title: "new-task-title",
