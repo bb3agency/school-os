@@ -19745,7 +19745,8 @@
       "overdue": "Overdue follow-ups",
       "open": "Open enquiries",
       "openForYear": "Open enquiries for {year}",
-      "admitted": "Admitted this year"
+      "admitted": "Admitted this year",
+      "admittedForYear": "Admitted for {year}"
     },
     "tabs": {
       "label": "Admissions desk",
@@ -20034,7 +20035,7 @@
     "board": {
       "title": "Pipeline",
       "description": "Open enquiries by stage, earliest follow-up first.",
-      "closedLine": "{admitted} admitted and {lost} closed this year are not shown.",
+      "closedLine": "{admitted} admitted and {lost} closed for {year} are not shown.",
       "empty": "None",
       "more": "{count, plural, one {# more in the register} other {# more in the register}}"
     },
@@ -20100,7 +20101,7 @@
     },
     "reportsPage": {
       "title": "Admission reports",
-      "description": "How enquiries turn into admissions this year. Counts only.",
+      "description": "How enquiries turn into admissions, one academic year at a time. Counts only.",
       "total": "Enquiries",
       "admitted": "Admitted",
       "purposeNote": "These counts are for running admissions. Families' details are used only to follow up their enquiry and are never shared or used for marketing.",
@@ -20128,7 +20129,7 @@
       "emptyTitle": "No enquiries this year",
       "emptyBody": "Counts appear once the office records enquiries.",
       "year": "Academic year",
-      "currentYear": "Current year",
+      "currentYear": "Admissions open now",
       "byWeekSummary": "{count, plural, one {Busiest week: # enquiry from {date}.} other {Busiest week: # enquiries from {date}.}}"
     }
   },

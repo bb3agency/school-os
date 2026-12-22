@@ -1063,6 +1063,45 @@ def test_FR_DDA_162_follow_ups_due_are_counted_for_every_year_sought(
     assert (data["due_today"], data["overdue"]) == (1, 1)
 
 
+def test_FR_DDA_163_the_desk_opens_on_the_year_whose_admissions_are_running(
+    api: Any, school: Any, admin_engine: Engine
+) -> None:
+    """In April the running year is ending and families ask about next year: a new enquiry, the
+    board and the seats start there, not at a year whose season has closed (ADR-0061)."""
+    who = school.people["office_staff"]
+    next_year = uuid.uuid4()
+    with admin_engine.begin() as c:
+        c.execute(
+            text(
+                "UPDATE core.academic_years SET starts_on = current_date - 300, "
+                "ends_on = current_date + 30 WHERE id = :y"
+            ),
+            {"y": school.ids["year"]},
+        )
+    before = api.call(who, "GET", f"{BASE}/overview").json()
+    assert before["academic_year_id"] == str(school.ids["year"])  # no later year yet
+    with admin_engine.begin() as c:
+        c.execute(
+            text(
+                "INSERT INTO core.academic_years (id, tenant_id, label, starts_on, ends_on) "
+                "SELECT :i, tenant_id, 'Next year', ends_on + 30, ends_on + 365 "
+                "FROM core.academic_years WHERE id = :y"
+            ),
+            {"i": next_year, "y": school.ids["year"]},
+        )
+    data = api.call(who, "GET", f"{BASE}/overview").json()
+    assert data["academic_year_id"] == str(next_year)
+    with admin_engine.begin() as c:  # early in the running year, admissions are still for it
+        c.execute(
+            text(
+                "UPDATE core.academic_years SET starts_on = current_date - 30 WHERE id = :y"
+            ),
+            {"y": school.ids["year"]},
+        )
+    data = api.call(who, "GET", f"{BASE}/overview").json()
+    assert data["academic_year_id"] == str(school.ids["year"])
+
+
 # --- reminders and retention (FR-ENQ-018, FR-ENQ-036, FR-ENQ-037) -------------------------------
 
 

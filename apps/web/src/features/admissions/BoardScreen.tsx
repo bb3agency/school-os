@@ -102,6 +102,8 @@ export function BoardScreen() {
       {list.error ? <ApiErrorAlert error={list.error} /> : null}
       <p className="text-sm text-ink-muted">
         {ta("board.closedLine", {
+          year:
+            overview.data.years.find((y) => y.id === overview.data.academic_year_id)?.label ?? "",
           admitted: counts["admitted"] ?? 0,
           lost: counts["closed_lost"] ?? 0,
         })}

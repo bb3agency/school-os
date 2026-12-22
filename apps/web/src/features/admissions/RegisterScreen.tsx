@@ -479,7 +479,7 @@ export function RegisterScreen({ view = "register" }: { view?: "register" | "tod
     .filter(([stage]) => stage !== "admitted" && stage !== "closed_lost")
     .reduce((sum, [, n]) => sum + n, 0);
   const seats = data.classes.filter((c) => c.seats !== null);
-  // The list below holds every year's enquiries; this count is one year's, so it says which.
+  // The list below holds every year's enquiries; these two counts are one year's and say which.
   const year = data.years.find((y) => y.id === data.academic_year_id)?.label;
 
   const columns: ColumnV2<Enquiry>[] = [
@@ -577,7 +577,7 @@ export function RegisterScreen({ view = "register" }: { view?: "register" | "tod
           },
           {
             id: "admitted",
-            label: t("counts.admitted"),
+            label: year ? t("counts.admittedForYear", { year }) : t("counts.admitted"),
             value: String(data.stage_counts["admitted"] ?? 0),
           },
         ]}

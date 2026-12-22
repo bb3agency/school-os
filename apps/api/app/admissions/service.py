@@ -661,10 +661,16 @@ def _years(session: Session) -> list[Any]:
 
 
 def _default_year(session: Session, years: list[Any]) -> uuid.UUID | None:
+    """The year whose admissions are running: the current year while its season is open, else the
+    next year the school has set up (FR-DDA-163; ADR-0061 decision 4)."""
     current = next((y for y in years if y.is_current), None)
-    if current is not None:
-        return current.id  # type: ignore[no-any-return]
-    return years[0].id if years else None
+    if current is None:
+        return years[0].id if years else None
+    if _season_closes_on(current.starts_on) < today(session):
+        later = [y for y in years if y.starts_on > current.starts_on]
+        if later:
+            return min(later, key=lambda y: y.starts_on).id  # type: ignore[no-any-return]
+    return current.id  # type: ignore[no-any-return]
 
 
 def _seat_rows(
