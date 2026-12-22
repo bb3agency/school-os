@@ -162,6 +162,39 @@ describe("marks drafts on the device (FR-MRK-061)", () => {
     expect(stub.callsTo(POST)).toHaveLength(0);
   });
 
+  it("FR-DDA-127: typed marks do not move to another subject without a yes", async () => {
+    const gridRoute = `GET /bff/api/v1/sections/${SECTION}/exams/${EXAM}/marks`;
+    const base = stub.routes[gridRoute];
+    stub.routes[gridRoute] = async (...args) => {
+      const grid = await (await base!(...args)).json();
+      return Response.json({
+        ...grid,
+        columns: ["Hindi", "Telugu"].map((subject, n) => ({
+          subject,
+          subject_id: `0192f3a4-0000-7000-8000-00000000b50${n}`,
+          code: subject.slice(0, 3).toUpperCase(),
+          max_marks: null,
+        })),
+      });
+    };
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    await openGrid();
+    const subject = screen.getByLabelText(en.marks.entry.subject);
+    await userEvent.selectOptions(subject, "Hindi");
+    await userEvent.type(screen.getByLabelText("Marks of Synthetica Ravi"), "42");
+    await userEvent.selectOptions(subject, "Telugu");
+    expect(confirm).toHaveBeenCalledWith(
+      en.marks.entry.moveTyped.replaceAll("{from}", "Hindi").replaceAll("{to}", "Telugu"),
+    );
+    expect(subject).toHaveValue("Hindi");
+    expect(screen.getByLabelText("Marks of Synthetica Ravi")).toHaveValue("42");
+    confirm.mockReturnValue(true);
+    await userEvent.selectOptions(subject, "Telugu");
+    expect(subject).toHaveValue("Telugu");
+    expect(screen.getByLabelText("Marks of Synthetica Ravi")).toHaveValue("42");
+    confirm.mockRestore();
+  });
+
   it("FR-MRK-067: marks kept before a subject was chosen ask for the subject again", async () => {
     const gridRoute = `GET /bff/api/v1/sections/${SECTION}/exams/${EXAM}/marks`;
     const base = stub.routes[gridRoute];

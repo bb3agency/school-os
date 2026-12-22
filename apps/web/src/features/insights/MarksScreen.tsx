@@ -613,6 +613,11 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
               error={fieldError(SUBJECT_ID)}
               onChange={(event) => {
                 const next = event.target.value;
+                // FR-DDA-127: typed marks are saved under the subject on the screen, so changing
+                // it with marks typed asks first; "Cancel" keeps the subject they were typed for.
+                if (subject && next !== subject && dirty) {
+                  if (!window.confirm(t("moveTyped", { from: subject, to: next }))) return;
+                }
                 setSubject(next);
                 edited();
                 setPasteNote(null);
