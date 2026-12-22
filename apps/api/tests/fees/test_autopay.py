@@ -685,3 +685,15 @@ def test_FR_FEE_195_no_payer_detail_is_stored_or_logged(
             )
             assert "synthetic.payer" not in plain
             assert "Synthetic Payer" not in plain
+
+
+def test_FR_DDA_216_no_debit_is_asked_for_a_child_who_has_left(
+    ap_school: Any, conn: Any, admin_engine: Engine, client: TestClient, api: Any
+) -> None:
+    """The child got a TC; the later instalments stay on the account until the office settles
+    them. The parent's bank must not be asked to pay them by itself."""
+    sid, account, _ = A.active_mandate(ap_school, api, conn, admin_engine, client)
+    with admin_engine.begin() as db:
+        db.execute(text("UPDATE sis.students SET status = 'left' WHERE id = :s"), {"s": sid})
+    A.run(ap_school)
+    assert A.debits(admin_engine, account) == []
