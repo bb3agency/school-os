@@ -4355,7 +4355,7 @@ The live crawl (FR-QA5-075) had finished for one person only. It now runs on the
 | FR-SHW-011 | The operator console's audit log MUST show details and resources in words ("invoice number", not `invoice_number`); the Action column and the CSV keep the codes, which the Action filter takes. The roles table of operators no longer lists the code of a role. A typed operator page outside the operator's role says so once, as in FR-SHW-001 (`actions.test.tsx`, `nav-access.test.ts`). | T |
 | FR-SHW-012 | The school's audit log MUST link a record only for someone who can open it (an auditor was led to a correction request that refused them), and MUST say the details in words: the filters of a download as "(Action: ...)" and not as JSON, the action that started a check as the Action column says it, and the person of a filter by name (`audit-words.test.tsx`). | T |
 | FR-SHW-013 | An operator whose role reads a school's page but not plans or invoices (a support agent, a platform engineer) MUST NOT be offered "Download PDF" on the school's invoices, which was refused, and the page does not ask for the plans and bundles that role may not read; the plan is named by its code (`actions.test.tsx`). | T |
-| FR-SHW-068 | The page of a school group that does not exist (an old link, a mistyped address) MUST say "Group not found" under its title, with the way back to School groups, like the other operator pages; before, it asked the person to check the internet connection and had no heading (`groups.test.tsx`, `a11y-all.spec.ts`). |
+| FR-SHW-068 | The page of a school group that does not exist (an old link, a mistyped address) MUST say "Group not found" under its title, with the way back to School groups, like the other operator pages; before, it asked the person to check the internet connection and had no heading (`groups.test.tsx`, `a11y-all.spec.ts`). | T |
 
 ### 3.151 The demo school tells the story, and the owner can present it (FR-SHW-020..039) (wave V1-2; lead decision D116)
 
@@ -4408,7 +4408,7 @@ Wave Q5 had raised the first-load budgets of about 40 pages (FR-QA5-241). This w
 | FR-SHW-065 | While the computer is offline a page MUST say that it could not load, with "Try again", and read again by itself when the line is back; a save MUST fail at once with the text kept, never wait as "Working…" and be sent later by itself. A picker whose list came only at the second try MUST still choose a teacher's only section. Tests: `apps/web/src/components/providers/QueryProvider.test.tsx`, `apps/web/src/features/insights/section-picker.test.tsx`. | T |
 | FR-SHW-066 | The first-load budgets of the pages that became lighter MUST be lowered to the measured size + 2%, and none raised (NFR-PERF-030..032). `make web-budgets` holds them. | A |
 
-*As built (2026-12-22):* no migration, no contract change, one dependency removed (`motion`). FR-SHW-067..079 are not used.
+*As built (2026-12-22):* no migration, no contract change, one dependency removed (`motion`). FR-SHW-067 and FR-SHW-069..079 are not used.
 
 ## 4. Non-functional requirements
 
