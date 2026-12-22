@@ -72,8 +72,11 @@ const STEPS: Step[] = [
         .getByRole("row", { name: /Class X · A/ })
         .getByRole("link", { name: /Open section/ })
         .click();
+      await page.waitForURL(/[?&]section=/);
+      // The children of the section; "Open follow-ups" and the sections' own links are not theirs.
       await main(page)
-        .getByRole("link", { name: /^Open(?! section)/ })
+        .getByRole("row")
+        .getByRole("link", { name: /^Open(?! section| follow)/ })
         .first()
         .click();
       await expect(main(page).getByText("Print parent slip").first()).toBeVisible();
