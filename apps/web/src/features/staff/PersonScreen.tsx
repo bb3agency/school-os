@@ -127,7 +127,9 @@ export function PersonScreen({ staffId }: { staffId: string }) {
               p.login
                 ? p.login.invited
                   ? t("loginWaiting")
-                  : (p.login.display_name ?? t("loginLinked"))
+                  : p.login.active
+                    ? (p.login.display_name ?? t("loginLinked"))
+                    : t("loginStopped")
                 : t("noLogin")
             }
           />

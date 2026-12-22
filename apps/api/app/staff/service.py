@@ -657,7 +657,7 @@ def _verification_outs(
 ) -> list[StaffVerificationOut]:
     day = today_ist()
     kinds = cfg.rules().verification_kinds
-    latest = _latest(rows)
+    latest = _standing(rows, day)  # as the register reads them (FR-DDA-253)
     out = []
     for v in rows:
         current = latest.get((v.staff_id, v.kind)) is v

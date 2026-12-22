@@ -37,7 +37,7 @@ import datetime as dt
 import json
 import uuid
 from collections import Counter
-from collections.abc import Collection, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Final
 from zoneinfo import ZoneInfo
@@ -256,6 +256,11 @@ class _Staff:
     school: bool
     section_ids: frozenset[uuid.UUID]
     class_ids: frozenset[uuid.UUID]
+
+    @property
+    def sees_school(self) -> bool:
+        """May act for any child, in a section or not."""
+        return self.permissions >= OWNER_NEEDS and (not self.scoped or self.school)
 
     def may_act_for(self, section: TenancySection) -> bool:
         if not self.permissions >= OWNER_NEEDS:
@@ -1065,37 +1070,58 @@ def erase_flag(session: Session, ctx: UserContext, flag_id: uuid.UUID, data: Era
     return ErasedOut(id=flag.id)
 
 
+def _reminder_target(
+    session: Session, flags: Sequence[InsightFlag]
+) -> Callable[[InsightFlag], notifications.Recipients]:
+    """Who is reminded about each flag: its owner while they can still open it (active, allowed to
+    act, and the child in a section they reach today), else the ``insights.manage`` holders, as
+    for an unassigned flag (FR-DDA-250). An owner who left the school or the class, and a
+    class teacher whose pupil left, would get a reminder for a flag they cannot see."""
+    owners = _Owners(session)
+    placements = students.current_placements(session, {f.student_id for f in flags})
+    sections = {s.id: s for s in tenancy.list_sections(session)}
+
+    def target(flag: InsightFlag) -> notifications.Recipients:
+        owner = flag.owner_membership_id
+        member = owners.staff().get(owner) if owner is not None else None
+        if member is not None:
+            placed = placements.get(flag.student_id)
+            section = sections.get(placed) if placed is not None else None
+            reaches = member.may_act_for(section) if section is not None else member.sees_school
+            if reaches:
+                return [member.membership_id]
+        return notifications.PermissionSelector(MANAGE)
+
+    return target
+
+
 def send_reminders(session: Session, *, today: dt.date | None = None) -> int:
     """Daily (FR-EW-006): one ``insights.flag_overdue`` per open flag past its due date that
-    nobody acted on, to its owner (or the principal when unassigned); reruns never repeat.
+    nobody acted on, to its owner (or the principal when unassigned, or when the owner can no
+    longer open it, FR-DDA-250); reruns never repeat.
     FT-13 (FR-EW-021): also one ``insights.flag_review_due`` per open flag whose planned review
     is today or past, once per planned date."""
     day = today or today_ist()
     tenant_id = repo.current_tenant_id(session)
+    reviews = repo.review_due_flags(session, day)
+    overdue = repo.overdue_flags(session, day)
+    target = _reminder_target(session, [*reviews, *overdue])
     sent = 0
-    for flag in repo.review_due_flags(session, day):
+    for flag in reviews:
         sent += notifications.notify(
             session,
             tenant_id=tenant_id,
-            recipients=(
-                [flag.owner_membership_id]
-                if flag.owner_membership_id is not None
-                else notifications.PermissionSelector(MANAGE)
-            ),
+            recipients=target(flag),
             template_key="insights.flag_review_due",
             params={"flag_id": str(flag.id)},
             resource_id=flag.id,
             dedupe_key=f"insights.flag_review_due:{flag.id}:{flag.review_on}",
         )
-    for flag in repo.overdue_flags(session, day):
+    for flag in overdue:
         sent += notifications.notify(
             session,
             tenant_id=tenant_id,
-            recipients=(
-                [flag.owner_membership_id]
-                if flag.owner_membership_id is not None
-                else notifications.PermissionSelector(MANAGE)
-            ),
+            recipients=target(flag),
             template_key="insights.flag_overdue",
             params={"flag_id": str(flag.id)},
             resource_id=flag.id,

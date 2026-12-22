@@ -280,6 +280,32 @@ describe("subject teachers screen (FR-MRK-030, 031)", () => {
     });
   });
 
+  it("does not count a teacher who can no longer enter marks (FR-DDA-251)", async () => {
+    signedIn(["student.read_basic", "subject.allocate"]);
+    const GONE = "0192f3a4-0000-7000-8000-000000000b09";
+    stub.routes["GET /bff/api/v1/subject-allocations/teachers"] = () =>
+      Response.json({ teachers: [{ membership_id: TEACHER, display_name: "Synthetic Lakshmi" }] });
+    // The API names no one for a teacher who left or lost the role.
+    stub.routes[`GET /bff/api/v1/sections/${SECTION}/subject-allocations`] = () =>
+      Response.json({
+        section: SECTION_OUT,
+        subjects: catalogue().classes[0]?.subjects ?? [],
+        allocations: [
+          { subject_id: MAT, membership_id: GONE, display_name: null },
+          { subject_id: ENG, membership_id: TEACHER, display_name: "Synthetic Lakshmi" },
+        ],
+      });
+    const user = userEvent.setup();
+    renderWithIntl(<SubjectTeachersScreen />);
+    await screen.findByRole("option", { name: "Class IX A" });
+    await user.selectOptions(screen.getByRole("combobox", { name: t.teachers.section }), SECTION);
+    const maths = await screen.findByRole("combobox", { name: "Teacher of Mathematics" });
+    expect(maths).toHaveValue("");
+    expect(maths).toHaveAccessibleDescription(t.teachers.formerTeacher);
+    expect(screen.getByText("1 subject without a teacher")).toBeVisible();
+    expect(screen.queryByText(t.teachers.allGiven)).not.toBeInTheDocument();
+  });
+
   it("tells others they can't choose subject teachers", async () => {
     signedIn(["student.read_basic"]);
     renderWithIntl(<SubjectTeachersScreen />);

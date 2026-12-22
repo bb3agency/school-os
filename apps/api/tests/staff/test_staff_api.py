@@ -579,6 +579,39 @@ def test_FR_DDA_167_FR_STF_018_asking_for_a_renewal_does_not_silence_the_lapse(
     assert service.send_reminders(school.tenant_id, day=lapsed_on) == len(cfg_required())
 
 
+def test_FR_DDA_253_the_persons_page_agrees_with_the_register_while_a_renewal_is_asked_for(
+    api: Any, school: Any, admin_engine: Engine
+) -> None:
+    """The register said "due soon" and the person's own page said "clear"."""
+    person = X.add_person(admin_engine, school)
+    today = service.today_ist()
+    old = X.add_verification(
+        admin_engine,
+        school,
+        person,
+        kind="police",
+        received_on=(today - dt.timedelta(days=700)).isoformat(),
+        requested_on=None,
+        valid_until=(today + dt.timedelta(days=20)).isoformat(),
+    )
+    X.add_verification(
+        admin_engine,
+        school,
+        person,
+        kind="police",
+        result="pending",
+        requested_on=today.isoformat(),
+        received_on=None,
+        valid_until=None,
+    )
+    res = api.call(
+        school.people["principal"], "GET", f"/api/v1/staff-register/{person}/verifications"
+    )
+    assert res.status_code == 200, res.text
+    states = {i["result"]: i["state"] for i in res.json()["items"]}
+    assert states == {"clear": "due_soon", "pending": "pending"}, old
+
+
 def cfg_required() -> list[str]:
     return list(staff_config.rules().required_kinds())
 

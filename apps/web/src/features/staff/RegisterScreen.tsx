@@ -128,7 +128,9 @@ export function RegisterScreen() {
       header: t("colLogin"),
       cell: (p) =>
         p.login ? (
-          <span className="text-sm">{t("hasLogin")}</span>
+          <span className="text-sm">
+            {p.login.active || p.login.invited ? t("hasLogin") : t("loginStopped")}
+          </span>
         ) : (
           <Pill variant="tag">{t("noLogin")}</Pill>
         ),
