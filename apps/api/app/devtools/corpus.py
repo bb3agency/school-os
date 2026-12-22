@@ -10,12 +10,15 @@ roles only; amounts and dates are invented.
 
 from __future__ import annotations
 
+import dataclasses
 import datetime as dt
 import io
 import zipfile
 from dataclasses import dataclass
 from typing import Final, Literal
 from xml.sax.saxutils import escape
+
+from app.core.languages import contains_telugu
 
 DOCX_MIME: Final = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 _ZIP_TIME: Final = (2026, 6, 1, 0, 0, 0)
@@ -102,18 +105,24 @@ def _saturday(year: int, month: int, n: int) -> dt.date:
     return first + dt.timedelta(days=(5 - first.weekday()) % 7 + 7 * (n - 1))
 
 
-def build_corpus(school_name: str, year: int = 2026) -> list[CorpusDocument]:
+def build_corpus(
+    school_name: str, year: int = 2026, *, telugu: bool = True
+) -> list[CorpusDocument]:
     """Eight documents per school for the academic year that starts in June ``year``: the year's
     dates, circulars (EN, TE, bilingual), SMC minutes, fee policy EN/TE. What they say agrees with
     the records the seeders make (FR-QA5-080, FR-SHW-023): the exam days of academics_seeder, the
-    holidays of the demo's calendar, the Class X fees of finance_seeder."""
+    holidays of the demo's calendar, the Class X fees of finance_seeder.
+
+    ``telugu=False`` (a school seeded while Telugu is hidden, ADR-0036, FR-DDA-174): six, in
+    English only. The two Telugu twins of English papers are left out, and the bilingual meeting
+    circular has its English half."""
     label = f"{year}-{(year + 1) % 100:02d}"
     exams_from, exams_to = dt.date(year, 12, 8), dt.date(year, 12, 18)
     off_from, off_to = dt.date(year + 1, 1, 10), dt.date(year + 1, 1, 18)
     back_on = off_to + dt.timedelta(days=1)
     scripts_on = _saturday(year + 1, 1, 1)
     ptm_on = _saturday(year, 10, 5 if _saturday(year, 10, 5).month == 10 else 4)
-    return [
+    documents = [
         CorpusDocument(
             key="academic-calendar",
             title=f"Academic calendar {label}",
@@ -260,3 +269,20 @@ def build_corpus(school_name: str, year: int = 2026) -> list[CorpusDocument]:
             ),
         ),
     ]
+    if telugu:
+        return documents
+    return [_english_half(d) for d in documents if d.language != "te"]
+
+
+def _english_half(document: CorpusDocument) -> CorpusDocument:
+    """A bilingual paper without its Telugu lines and halves ("Principal / ..."); an English one
+    as it is."""
+    if document.language != "mixed":
+        return document
+    halves = (p.split(" / ")[0] for p in document.paragraphs)
+    return dataclasses.replace(
+        document,
+        title=document.title.split(" / ")[0],
+        language="en",
+        paragraphs=tuple(p for p in halves if not contains_telugu(p)),
+    )
