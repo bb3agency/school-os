@@ -9,6 +9,7 @@ import { intlErrors, messages, renderWithIntl } from "@/test/render";
 import { me } from "@/test/school-fixtures";
 import { BoardScreen } from "./BoardScreen";
 import { EnquiryScreen } from "./EnquiryScreen";
+import { RegisterScreen } from "./RegisterScreen";
 
 vi.mock("next/navigation", async (importOriginal) => {
   const actual = await importOriginal<typeof Navigation>();
@@ -287,5 +288,16 @@ describe("the office edits and admits an enquiry (wave A2-9)", () => {
     expect(stage).not.toBeNull();
     await waitFor(() => expect(stage).toHaveTextContent("30 more in the register"));
     expect(within(stage as HTMLElement).queryByText(messages.en.admissions.board.empty)).toBeNull();
+  });
+});
+
+describe("the desk's numbers and its list (FR-DDA-162)", () => {
+  it("says which year its open enquiries are of, as the list holds every year's", async () => {
+    stub.routes["GET /bff/api/v1/admissions/overview"] = () => Response.json(OVERVIEW);
+    stub.routes["GET /bff/api/v1/me"] = () => Response.json(me(["admissions.read"]));
+    stub.routes["POST /bff/api/v1/admissions/enquiries/search"] = () =>
+      Response.json({ data: [], next_cursor: null, total: 0, limit: 50 });
+    renderWithIntl(<RegisterScreen />);
+    expect(await screen.findByText("Open enquiries for 27-28")).toBeInTheDocument();
   });
 });

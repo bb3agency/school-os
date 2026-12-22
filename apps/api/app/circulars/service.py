@@ -989,10 +989,12 @@ def _notify_owner(session: Session, ctx: UserContext, task: Task) -> None:
 def _due_bounds(due: DueWindow | None, today: dt.date) -> tuple[dt.date | None, dt.date | None]:
     if due == "overdue":
         return today, None
+    # "Next 7 days" takes in the seventh day, as the inbox's "This week" group does (FR-DDA-166).
+    after_week = today + dt.timedelta(days=8)
     if due == "week":
-        return today + dt.timedelta(days=7), today
+        return after_week, today
     if due == "later":
-        return None, today + dt.timedelta(days=7)
+        return None, after_week
     return None, None
 
 
@@ -1332,22 +1334,29 @@ def assignees(session: Session, ctx: UserContext) -> list[AssigneeOut]:
 
 def send_reminders(session: Session, *, today: dt.date | None = None) -> int:
     """Daily (FR-TASK-007): one ``task.due_soon`` reminder per open task due within the
-    configured days, one ``task.overdue`` once it is late; dedupe keys make reruns harmless."""
+    configured days, one ``task.overdue`` once it is late; dedupe keys make reruns harmless.
+    A task whose owner no longer works here goes to the holders of ``task.manage`` instead,
+    once per due date (FR-DDA-165)."""
     day = today or today_ist()
     tenant_id = repo.current_tenant_id(session)
     horizon = day + dt.timedelta(days=rules().reminders.days_before_due)
     sent = 0
     for task in repo.tasks_to_remind(session, until=horizon):
-        if task.due_on < day:
-            key, template = f"task.overdue:{task.id}:{task.due_on}", "task.overdue"
+        recipients: notifications.Recipients = [task.owner_membership_id]
+        if not identity.is_active_member(session, task.owner_membership_id):
+            key, template = f"task.owner_left:{task.id}:{task.due_on}", "task.owner_left"
             params: dict[str, Any] = {"task_id": str(task.id)}
+            recipients = notifications.PermissionSelector(TASK_MANAGE)
+        elif task.due_on < day:
+            key, template = f"task.overdue:{task.id}:{task.due_on}", "task.overdue"
+            params = {"task_id": str(task.id)}
         else:
             key, template = f"task.due_soon:{task.id}:{task.due_on}", "task.due_soon"
             params = {"task_id": str(task.id), "days": (task.due_on - day).days}
         sent += notifications.notify(
             session,
             tenant_id=tenant_id,
-            recipients=[task.owner_membership_id],
+            recipients=recipients,
             template_key=template,
             params=params,
             resource_id=task.id,

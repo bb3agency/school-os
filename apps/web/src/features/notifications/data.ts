@@ -46,7 +46,8 @@ const LINKS: Record<string, (id: string, item: LinkSource) => string> = {
   document: (id) => `/documents/${id}`,
   // M4: a circular's reading is ready or needs manual review; a task was given or is due.
   circular: (id) => `/circulars/${id}`,
-  task: () => "/tasks",
+  // A task whose owner left (FR-DDA-165) is not among the reader's own.
+  task: (_id, item) => (item.template_key === "task.owner_left" ? "/tasks?view=all" : "/tasks"),
   // M5 (FR-EW-006): a flag was raised, given to you or is overdue.
   insight_flag: (id) => `/flags/${id}`,
   // M6 (FR-TALLY-009): a Tally agent went silent; the connector screen shows its status.

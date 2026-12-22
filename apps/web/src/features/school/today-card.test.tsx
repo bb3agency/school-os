@@ -70,6 +70,25 @@ describe("the Today card", () => {
     expect(intlErrors).toEqual([]);
   });
 
+  it("opens the whole school's tasks when the count is the whole school's (FR-DDA-164)", () => {
+    const { unmount } = renderWithIntl(
+      <TodayCard today={{ status: "ready", data: TODAY }} can={anyone} />,
+    );
+    // The page starts at "My tasks", which would hold none of the principal's "2 tasks late".
+    expect(within(row(t.late)).getByRole("link")).toHaveAttribute("href", "/tasks?view=all");
+    unmount();
+    renderWithIntl(
+      <TodayCard
+        today={{
+          status: "ready",
+          data: { ...TODAY, tasks: { overdue: 2, due_today: 1, whole_school: false } },
+        }}
+        can={anyone}
+      />,
+    );
+    expect(within(row(t.late)).getByRole("link")).toHaveAttribute("href", "/tasks");
+  });
+
   it("a row opens the screen behind it only for those who may open it", () => {
     const { unmount } = renderWithIntl(
       <TodayCard today={{ status: "ready", data: TODAY }} can={() => false} />,

@@ -1031,6 +1031,75 @@ def test_FR_ENQ_032_reports_count_by_source_stage_class_and_week(
     assert [r["child_first_name"] for r in names["overdue_list"]] == ["Farah"]
 
 
+def test_FR_DDA_162_follow_ups_due_are_counted_for_every_year_sought(
+    api: Any, school: Any, admin_engine: Engine
+) -> None:
+    """The counts of the desk open "Follow-ups due", which lists every year's enquiries: in the
+    admission season most of them are for next year, not for the year that is running."""
+    who = school.people["office_staff"]
+    next_year = uuid.uuid4()
+    with admin_engine.begin() as c:
+        c.execute(
+            text(
+                "INSERT INTO core.academic_years (id, tenant_id, label, starts_on, ends_on) "
+                "SELECT :i, tenant_id, 'Next year', ends_on + 1, ends_on + 365 "
+                "FROM core.academic_years WHERE id = :y"
+            ),
+            {"i": next_year, "y": school.ids["year"]},
+        )
+    today_one = _create(api, school, child_first_name="Qamar", academic_year_id=str(next_year))
+    late_one = _create(api, school, child_first_name="Rekha", academic_year_id=str(next_year))
+    with admin_engine.begin() as c:
+        c.execute(
+            text(
+                "UPDATE sis.admission_enquiries SET next_follow_up_on = "
+                "(now() AT TIME ZONE 'Asia/Kolkata')::date - :n WHERE id = :i"
+            ),
+            [{"n": 0, "i": today_one["id"]}, {"n": 2, "i": late_one["id"]}],
+        )
+    data = api.call(who, "GET", f"{BASE}/overview").json()
+    listed = api.call(who, "POST", f"{BASE}/enquiries/search", json={"due": "due"}).json()
+    assert listed["total"] == 2
+    assert (data["due_today"], data["overdue"]) == (1, 1)
+
+
+def test_FR_DDA_163_the_desk_opens_on_the_year_whose_admissions_are_running(
+    api: Any, school: Any, admin_engine: Engine
+) -> None:
+    """In April the running year is ending and families ask about next year: a new enquiry, the
+    board and the seats start there, not at a year whose season has closed (ADR-0061)."""
+    who = school.people["office_staff"]
+    next_year = uuid.uuid4()
+    with admin_engine.begin() as c:
+        c.execute(
+            text(
+                "UPDATE core.academic_years SET starts_on = current_date - 300, "
+                "ends_on = current_date + 30 WHERE id = :y"
+            ),
+            {"y": school.ids["year"]},
+        )
+    before = api.call(who, "GET", f"{BASE}/overview").json()
+    assert before["academic_year_id"] == str(school.ids["year"])  # no later year yet
+    with admin_engine.begin() as c:
+        c.execute(
+            text(
+                "INSERT INTO core.academic_years (id, tenant_id, label, starts_on, ends_on) "
+                "SELECT :i, tenant_id, 'Next year', ends_on + 30, ends_on + 365 "
+                "FROM core.academic_years WHERE id = :y"
+            ),
+            {"i": next_year, "y": school.ids["year"]},
+        )
+    data = api.call(who, "GET", f"{BASE}/overview").json()
+    assert data["academic_year_id"] == str(next_year)
+    with admin_engine.begin() as c:  # early in the running year, admissions are still for it
+        c.execute(
+            text("UPDATE core.academic_years SET starts_on = current_date - 30 WHERE id = :y"),
+            {"y": school.ids["year"]},
+        )
+    data = api.call(who, "GET", f"{BASE}/overview").json()
+    assert data["academic_year_id"] == str(school.ids["year"])
+
+
 # --- reminders and retention (FR-ENQ-018, FR-ENQ-036, FR-ENQ-037) -------------------------------
 
 
@@ -1066,6 +1135,50 @@ def test_FR_ENQ_018_follow_up_reminders_once_a_day_without_names(
     assert staff.membership_id in recipients
     assert school.people["principal"].membership_id in recipients  # the unassigned one
     assert all("Isha" not in str(r.params) and "Jaya" not in str(r.params) for r in rows)
+
+
+def test_FR_DDA_161_follow_up_reminder_counts_every_follow_up_the_person_has_due(
+    api: Any, school: Any, admin_engine: Engine
+) -> None:
+    """The notice opens "Follow-ups due", so it must count what that list holds, also the ones
+    reminded yesterday that are not due a reminder of their own today."""
+    from app.admissions import service
+
+    staff = school.people["office_staff"]
+    ids = [
+        _create(
+            api, school, assigned_membership_id=str(staff.membership_id), child_first_name=name
+        )["id"]
+        for name in ("Nila", "Omar", "Priya")
+    ]
+    with admin_engine.begin() as c:
+        # Two have been waiting since yesterday (reminded then); one falls due today.
+        c.execute(
+            text(
+                "UPDATE sis.admission_enquiries SET "
+                "next_follow_up_on = (now() AT TIME ZONE 'Asia/Kolkata')::date - 1, "
+                "last_reminded_on = (now() AT TIME ZONE 'Asia/Kolkata')::date - 1 "
+                "WHERE id IN (:a, :b)"
+            ),
+            {"a": ids[0], "b": ids[1]},
+        )
+        c.execute(
+            text(
+                "UPDATE sis.admission_enquiries SET next_follow_up_on = "
+                "(now() AT TIME ZONE 'Asia/Kolkata')::date WHERE id = :c"
+            ),
+            {"c": ids[2]},
+        )
+    assert service.send_reminders(school.tenant_id) == 1
+    with admin_engine.connect() as c:
+        params = c.execute(
+            text(
+                "SELECT params FROM ops.notifications WHERE tenant_id = :t "
+                "AND template_key = 'admissions.follow_up.due' AND recipient_membership_id = :m"
+            ),
+            {"t": school.tenant_id, "m": staff.membership_id},
+        ).scalar_one()
+    assert params == {"count": 3, "overdue": 2}
 
 
 def test_FR_ENQ_036_retention_deletes_old_unadmitted_and_clears_admitted_contact(
