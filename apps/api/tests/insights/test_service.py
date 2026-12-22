@@ -19,6 +19,7 @@ from app.core.errors import Conflict, NotFound, PreconditionFailed, ValidationFa
 from app.core.redaction import verhoeff_check_digit
 from app.insights import service as insights
 from app.insights.schemas import ActionIn, AssignIn, CloseIn, EraseIn, NoteIn, SettingsIn
+from app.students import service as students
 
 pytestmark = pytest.mark.db
 
@@ -916,3 +917,37 @@ def test_FR_EW_003_a_run_longer_than_the_history_window_keeps_its_first_day(
     with tenant_session(school.tenant_id) as db:
         raised = insights.evaluate(db, [sid], today=last + dt.timedelta(days=7))
     assert raised == 0
+
+
+def test_FR_DDA_250_reminders_of_a_flag_its_owner_cannot_open_go_to_the_principal(
+    world: Any, admin_engine: Engine
+) -> None:
+    """The class teacher left the school, or the child did: the reminder went to somebody who
+    could not open the flag, and nobody else heard of it."""
+    own = S.insights_school(admin_engine)  # a school of its own: a person and a child leave it
+    gone_child = S.manual_flag(own, "a1", who=S.ct_ctx(own))
+    gone_owner = S.manual_flag(own, "c1", who=S.ct_ctx(own, "ct9c", "section_9c"))
+    still_there = S.manual_flag(own, "a2", who=S.ct_ctx(own))
+    owner_ctx = S.SW.admin_ctx(own)
+    with tenant_session(own.tenant_id, own.people["owner"].user_id) as db:
+        version = students.get_profile(db, owner_ctx, own.ids["a1"]).version
+        students.update_student_status(
+            db, owner_ctx, own.ids["a1"], "left", expected_version=version
+        )
+    with admin_engine.begin() as c:
+        c.execute(
+            text("UPDATE core.memberships SET status = 'removed' WHERE id = :i"),
+            {"i": own.people["ct9c"].membership_id},
+        )
+    later = insights.today_ist() + dt.timedelta(days=30)
+    with tenant_session(own.tenant_id) as db:
+        insights.send_reminders(db, today=later)
+    told = {
+        n["resource_id"]: n["recipient_membership_id"]
+        for n in S.notifications(admin_engine, own.tenant_id, "insights.flag_overdue")
+    }
+    assert told == {
+        gone_child.id: own.people["principal"].membership_id,
+        gone_owner.id: own.people["principal"].membership_id,
+        still_there.id: own.people["ct"].membership_id,
+    }
