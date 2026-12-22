@@ -298,6 +298,19 @@ A deep audit of the whole product by 17 agents (docs/03 §3.133 to §3.149, FR-Q
 | D115 | Portal calendar reminders run again for a new closing date when a portal extends its window | docs/03 §3.147 FR-QA5-211 |
 | D115 | Thirty web pages' size budgets raised to their measured size + 2% (and ten more by 10% earlier in the wave): the fixes added shared code | docs/03 §3.149 FR-QA5-241 |
 
+## Wave V1 (D116, 2026-12-22)
+
+Making SchoolOS ready to show to schools (docs/03 §3.150 to §3.153, FR-SHW-001..066).
+
+| D | What the lead chose | Where |
+|---|---|---|
+| D116 | A school's own consent purpose gets its internal key from its name; the office is no longer asked for a "short code" | docs/03 §3.150 FR-SHW-004 |
+| D116 | A demo school made in April or May is still in the school year that is ending; the new year starts on 1 June | docs/03 §3.151 FR-SHW-020 |
+| D116 | In the demo, today's attendance is marked except in four classes, so the demo is reset on the morning it is shown | docs/03 §3.151 FR-SHW-026 |
+| D116 | The billing contact of a school in trial gets an e-mail 14 and 3 days before the end (English; none to suspended or leaving schools) | docs/03 §3.152 FR-SHW-043 |
+| D116 | The sponsor report's CSV needs the fee report permission and a fresh confirmation, like the other fee downloads; people who may only view the report do not see the button | docs/03 §3.152 FR-SHW-044 |
+| D116 | Without a connection, a save fails at once and is pressed again; it is no longer sent later unseen (attendance still queues on the device, ADR-0078) | docs/03 §3.153 FR-SHW-065 |
+
 ## Open product questions (no default built)
 
 Wave F14 listed these and the lead built nothing for them, because each needs your decision.
