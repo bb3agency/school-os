@@ -1,5 +1,6 @@
 import { useTranslations } from "next-intl";
 import { Pill } from "@/components/ui/Badge";
+import { todayInIndia } from "@/lib/days";
 import { formatDate } from "@/lib/format";
 import { changeRequestPill, type ChangeRequest, type ChangeRequestStatus } from "./types";
 
@@ -21,9 +22,12 @@ export function ChangeRequestStatusBadge({
   );
 }
 
-/** Whole days until `iso` (0 on the last day, negative once passed). */
+/** Calendar days in India from today to the day of `iso` (0 today, negative once passed). */
 export function daysUntil(iso: string, now: number = Date.now()): number {
-  return Math.floor((new Date(iso).getTime() - now) / DAY_MS);
+  const until = new Date(iso);
+  if (until.getTime() <= now) return -1;
+  const day = (at: Date) => Date.parse(`${todayInIndia(at)}T00:00:00Z`);
+  return Math.round((day(until) - day(new Date(now))) / DAY_MS);
 }
 
 /** Field label in the reader's language. */
@@ -96,7 +100,7 @@ export function ExpiryText({ request }: { request: ChangeRequest }) {
   if (days < 0) return <span suppressHydrationWarning>{t("expiredNow")}</span>;
   return (
     <span suppressHydrationWarning>
-      {t("expiresOn", { date: formatDate(request.expires_at) ?? "", days: Math.max(days, 0) })}
+      {t("expiresOn", { date: formatDate(request.expires_at) ?? "", days })}
     </span>
   );
 }

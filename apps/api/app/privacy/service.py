@@ -1757,7 +1757,7 @@ def close_request(
 
 def notify_due(session: Session) -> int:
     """Daily (07:00 IST): tell ``privacy.request.manage`` holders how many open requests are
-    due tomorrow or overdue (counts only). Idempotent per school and day."""
+    due today or tomorrow, or overdue (counts only). Idempotent per school and day."""
     today = _today(session)
     rows = repo.due_open_requests(session, today + dt.timedelta(days=1))
     if not rows:

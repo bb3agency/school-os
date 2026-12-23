@@ -155,25 +155,29 @@ def test_FR_FIT_024_a_study_certificate_with_conduct_is_a_study_and_conduct_cert
 def test_FR_FIT_022_a_study_certificate_lists_every_year_and_asks_for_the_earlier_ones(
     office: Any, api: Any, admin_engine: Engine
 ) -> None:
-    sid = C.student(office, extra=[_register("admission_date", "2024-06-14")])
+    # Counted from the school's year, so the test holds in every school year (FR-DDA-329).
+    this = C.W.YEAR_STARTS.year
+    first, second = (C.W.year_label(dt.date(this - back, 6, 1)) for back in (2, 1))
+    sid = C.student(office, extra=[_register("admission_date", f"{this - 2}-06-14")])
     rows = _preview(office, sid, "study").study_years
     assert [(r.academic_year_label, r.class_label, r.input_name) for r in rows] == [
-        ("2024-25", None, "class_in_2024"),
-        ("2025-26", None, "class_in_2025"),
-        ("2026-27", "Class IX A", None),
+        (first, None, f"class_in_{this - 2}"),
+        (second, None, f"class_in_{this - 1}"),
+        (C.W.YEAR_LABEL, "Class IX A", None),
     ]
     head = {"address_en": "1 Synthetic Road", "mandal_district": "Synthetic mandal, Guntur"}
     _set(admin_engine, office, {"certificate_letterhead": head})
-    cert = C.issue(office, sid, "study", inputs={"class_in_2024": " Class VII "})
+    cert = C.issue(office, sid, "study", inputs={f"class_in_{this - 2}": " Class VII "})
     assert cert.content is not None
     assert [(y.academic_year_label, y.class_label) for y in cert.content.study_years] == [
-        ("2024-25", "Class VII"),
-        ("2025-26", None),
-        ("2026-27", "Class IX A"),
+        (first, "Class VII"),
+        (second, None),
+        (C.W.YEAR_LABEL, "Class IX A"),
     ]
     page = _print(api, office, cert).text
-    assert "<td>2024-25</td><td>Class VII</td>" in page
-    assert '<td>2025-26</td><td class="blank"></td>' in page, "left to fill by hand, never guessed"
+    assert f"<td>{first}</td><td>Class VII</td>" in page
+    blank = f'<td>{second}</td><td class="blank"></td>'
+    assert blank in page, "left to fill by hand, never guessed"
     assert "Synthetic mandal, Guntur" in page
 
 

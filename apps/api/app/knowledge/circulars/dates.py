@@ -78,6 +78,12 @@ _NUMERIC: Final = re.compile(
     r"(?P<year>\d{4}|\d{2})(?!\d)"
 )
 _ISO: Final = re.compile(r"(?<!\d)(?P<year>\d{4})-(?P<month>\d{2})-(?P<day>\d{2})(?!\d)")
+# FR-DDA-327: "15-Oct-2026", "15.Oct.2026", "15/OCT/26": the month named between two strokes.
+_DAY_STROKE_MONTH: Final = re.compile(
+    rf"(?<![\d/.\-])(?P<day>\d{{1,2}})\s?(?P<sep>[./\-])\s?(?P<month>{_EN})\s?(?P=sep)\s?"
+    r"(?P<year>\d{4}|\d{2})(?!\d)",
+    re.IGNORECASE,
+)
 _DAY_MONTH_EN: Final = re.compile(
     rf"(?<![\w])(?P<day>\d{{1,2}}){_ORD}\s*(?:of\s+)?(?P<month>{_EN})\b\.?,?\s*{_YEAR}?",
     re.IGNORECASE,
@@ -93,7 +99,15 @@ _DAY_MONTH_TE: Final = re.compile(
 _MONTH_DAY_TE: Final = re.compile(
     rf"(?P<month>{_TE})\s*(?P<day>\d{{1,2}})(?!\d)(?:\s*(?:వ|న)?\s*(?:తేదీ)?\s*,?\s*{_YEAR})?"
 )
-_PATTERNS: Final = (_ISO, _NUMERIC, _DAY_MONTH_EN, _MONTH_DAY_EN, _DAY_MONTH_TE, _MONTH_DAY_TE)
+_PATTERNS: Final = (
+    _ISO,
+    _NUMERIC,
+    _DAY_STROKE_MONTH,
+    _DAY_MONTH_EN,
+    _MONTH_DAY_EN,
+    _DAY_MONTH_TE,
+    _MONTH_DAY_TE,
+)
 
 
 @dataclass(frozen=True, slots=True)

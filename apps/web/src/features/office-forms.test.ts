@@ -25,6 +25,8 @@ const OFFICE = [
   "fix-letters",
   "holds",
   "imports",
+  // FR-DDA-328: the behaviour note's date is typed on the office PC too.
+  "insights",
   "portal-calendar",
   "privacy",
   "readiness",

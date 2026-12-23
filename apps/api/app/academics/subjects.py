@@ -127,7 +127,7 @@ def _year_results(session: Session, subject: Subject) -> ReportSection | None:
         return None
     rows = [
         (
-            fmt_date(row.confirmed_at.date()),
+            fmt_date(row.confirmed_at),
             RESULT_LABELS.get(row.result, row.result),
             _number(row.percent),
             fmt_text(None if row.days_attended is None else str(row.days_attended)),
@@ -156,7 +156,7 @@ def _condonations(session: Session, subject: Subject) -> ReportSection | None:
     labels = {r.key: r.label for r in load_rules().reasons}
     rows = [
         (
-            fmt_date(row.created_at.date()),
+            fmt_date(row.created_at),
             fmt_text(labels.get(row.reason, row.reason)),
             _number(row.percent_shown),
             CONDONATION_STATUS.get(row.status, row.status),
@@ -181,7 +181,7 @@ def _letters(session: Session, subject: Subject) -> ReportSection | None:
         return None
     rows = [
         (
-            fmt_date(row.issued_at.date()),
+            fmt_date(row.issued_at),
             LETTER_KINDS.get(row.kind, row.kind),
             _number(row.percent),
             fmt_date(row.as_of),
@@ -230,7 +230,7 @@ def _computed(session: Session, subject: Subject) -> list[ReportSection]:
             (
                 fmt_text("Annual" if r.period == "annual" else r.period),
                 fmt_text(r.remark),
-                fmt_date(r.updated_at.date()),
+                fmt_date(r.updated_at),
             )
             for r in remarks
         ]
@@ -249,7 +249,7 @@ def _computed(session: Session, subject: Subject) -> list[ReportSection]:
         card_rows = [
             (
                 fmt_text("Annual" if b.period == "annual" else b.period),
-                fmt_date(b.generated_at.date()),
+                fmt_date(b.generated_at),
                 "Approved" if b.status == "approved" else "Waiting for approval",
             )
             for _, b in cards

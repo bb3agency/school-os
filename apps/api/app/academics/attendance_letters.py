@@ -460,10 +460,10 @@ def _page(letter: AttendanceLetterOut) -> page.LetterPage:
     cfg = texts()
     kind = cfg.kinds[letter.kind]
     values = letter_values(letter)
-    issued = _fmt(letter.issued_at.astimezone(eligibility.IST).date())
+    issued = letter.issued_at.astimezone(eligibility.IST).date()
     return page.LetterPage(
-        reference=f"AL/{letter.issued_at.year}/{str(letter.id)[-8:].upper()}",
-        issued_on=issued,
+        reference=f"AL/{issued.year}/{str(letter.id)[-8:].upper()}",
+        issued_on=_fmt(issued),
         student=values["student"],
         section=letter.section.label,
         admission_no=values["admission_no"],
