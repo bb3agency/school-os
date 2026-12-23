@@ -1660,17 +1660,14 @@ def readiness_for_ask(
 
 
 def windows_closing(session: Session, today: dt.date, days: int) -> list[ClosingWindow]:
-    """Portal calendar windows of the current academic years that close within ``days`` days of
+    """Portal calendar windows of the live academic years that close within ``days`` days of
     ``today`` (not yet closed), soonest first (FR-BRF-006; the dates of ``GET /readiness/
     calendar``)."""
     from app.dq import calendar as cal  # noqa: PLC0415 - pure, kept local like its service
     from app.dq import calendar_service  # noqa: PLC0415 - imports this module
 
-    years = [
-        y
-        for y in tenancy.list_academic_years(session, include_archived=False)
-        if y.ends_on >= today
-    ]
+    # Every live year: a window may close after its school year has ended (FR-DDA-330).
+    years = tenancy.list_academic_years(session, include_archived=False)
     out = [
         ClosingWindow(
             event_key=e.key,
@@ -1715,7 +1712,7 @@ def check_progress(session: Session) -> CheckProgress:
 
 @dataclass(frozen=True, slots=True)
 class CalendarReview:
-    """Board and portal windows of the current academic years still open within the horizon,
+    """Board and portal windows of the live academic years still open within the horizon,
     and how many of them the school has confirmed (no student data)."""
 
     upcoming: int
@@ -1723,17 +1720,14 @@ class CalendarReview:
 
 
 def calendar_review(session: Session, today: dt.date, horizon_days: int) -> CalendarReview:
-    """Portal calendar windows of the current academic years (calendar-file events, not the
+    """Portal calendar windows of the live academic years (calendar-file events, not the
     school's own) that have not closed and open within ``horizon_days`` of ``today``, and how
     many of them carry the school's confirmed dates (FR-RDY-002; ``GET /readiness/calendar``)."""
     from app.dq import calendar as cal  # noqa: PLC0415 - pure, kept local like its service
     from app.dq import calendar_service  # noqa: PLC0415 - imports this module
 
-    years = [
-        y
-        for y in tenancy.list_academic_years(session, include_archived=False)
-        if y.ends_on >= today
-    ]
+    # Every live year: a window may close after its school year has ended (FR-DDA-330).
+    years = tenancy.list_academic_years(session, include_archived=False)
     horizon = today + dt.timedelta(days=horizon_days)
     events = [
         e

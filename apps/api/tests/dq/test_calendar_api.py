@@ -501,6 +501,19 @@ def test_FR_DDA_330_the_next_window_survives_the_end_of_its_school_year(
     assert window.closes_on == dt.date(2027, 7, 31)
 
 
+def test_FR_DDA_330_brief_dates_and_checklist_keep_a_window_that_outlives_its_year(
+    admin_engine: Engine, api: Any
+) -> None:
+    from app.dq import service as dq
+
+    s = school(admin_engine)
+    with tenant_session(s.tenant_id) as db:
+        closing = dq.windows_closing(db, dt.date(2027, 7, 25), 14)
+        review = dq.calendar_review(db, dt.date(2027, 7, 25), 60)
+    assert "udise_plus_2027_progression" in {w.event_key for w in closing}
+    assert review.upcoming >= 1
+
+
 # --- linking a circular's task (FR-RDY-010) ----------------------------------------------------
 
 
