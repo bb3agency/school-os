@@ -9,7 +9,8 @@ each other.
 from __future__ import annotations
 
 import uuid
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from typing import Any
 
@@ -38,6 +39,7 @@ __all__ = [
     "PlatformAuditEvent",
     "PlatformEventHook",
     "VerifyResult",
+    "deferred",
     "on_platform_event",
     "platform_event_hooks",
     "record",
@@ -76,10 +78,66 @@ def platform_event_hooks(action: str) -> tuple[PlatformEventHook, ...]:
 # Events per statement of a bulk action (:func:`record_many`).
 APPEND_BATCH = 500
 
+# Where :func:`deferred` holds back the events of a long transaction.
+_HELD = "audit_held_back"
+
+
+def _held(session: Session) -> list[AuditEventInput] | None:
+    """The list events wait in, or ``None`` when they are appended at once: outside
+    :func:`deferred`, and inside a savepoint, whose rollback must take its events with it."""
+    held: list[AuditEventInput] | None = session.info.get(_HELD)
+    return None if held is None or session.in_nested_transaction() else held
+
+
+@contextmanager
+def deferred(session: Session) -> Iterator[None]:
+    """Append the events recorded inside this block only when it ends, in their order, in the
+    same transaction (FR-DDA-301).
+
+    For a long bulk action that records one event per item (an import and its undo): the first
+    event locks the school's chain until the transaction ends, so without this nobody else at the
+    school could save anything audited for as long as the whole action takes. An error leaves the
+    block without appending: the transaction, and what was done in it, must then roll back (the
+    error must not be caught inside the same transaction and the transaction committed). Inside
+    the block :func:`record` returns an event that is not in the chain yet (``seq`` 0, no
+    hash)."""
+    if _HELD in session.info:  # already held back by an outer block
+        yield
+        return
+    held: list[AuditEventInput] = []
+    session.info[_HELD] = held
+    try:
+        yield
+    finally:
+        session.info.pop(_HELD, None)
+    record_many(session, held)
+
 
 def _now() -> datetime:
     # Microsecond precision matches timestamptz, so the hashed value is exactly what is stored.
     return datetime.now(UTC)
+
+
+def _not_yet_appended(
+    tenant_id: uuid.UUID, actor: uuid.UUID | None, data: AuditEventInput
+) -> AuditEvent:
+    """What :func:`record` answers inside :func:`deferred`."""
+    return AuditEvent(
+        id=new_id(),
+        tenant_id=tenant_id,
+        seq=0,
+        occurred_at=_now(),
+        actor_type=data.actor_type,
+        actor_id=actor,
+        action=data.action,
+        resource_type=data.resource_type,
+        resource_id=data.resource_id,
+        summary=data.summary,
+        request_id=data.request_id,
+        ip_hash=data.ip_hash,
+        prev_hash=b"",
+        hash=b"",
+    )
 
 
 def record(
@@ -118,6 +176,10 @@ def record(
     if actor is None and data.actor_type == "user":
         actor = repository.current_user_id(session)
 
+    held = _held(session)
+    if held is not None:
+        held.append(data)
+        return _not_yet_appended(tenant_id, actor, data)
     last_seq, prev_hash = repository.lock_head(session, tenant_id)
     row: dict[str, Any] = {
         "id": new_id(),
@@ -155,6 +217,10 @@ def record_many(session: Session, items: Sequence[AuditEventInput]) -> None:
     tenant_id = repository.current_tenant(session)
     if tenant_id is None:
         raise AuditContextError("audit.record must run inside tenant_session (no tenant context)")
+    held = _held(session)
+    if held is not None:
+        held.extend(items)
+        return
     user_id = repository.current_user_id(session)
     seq, prev_hash = repository.lock_head(session, tenant_id)
     batch: list[dict[str, Any]] = []
