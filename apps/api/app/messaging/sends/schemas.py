@@ -102,12 +102,18 @@ class BroadcastOut(_Out):
     status: BroadcastStatus
     section_ids: list[uuid.UUID]
     resend: bool
-    recipients: int
-    skipped: dict[str, int]
-    languages: dict[str, int]
-    language_fallbacks: int
-    estimated_cost_inr: str
-    queued: int
+    recipients: int = Field(
+        description="For a reader without school-wide message.read: messages to their students."
+    )
+    skipped: dict[str, int] = Field(description="Empty without school-wide message.read.")
+    languages: dict[str, int] = Field(description="Empty without school-wide message.read.")
+    language_fallbacks: int = Field(description="Zero without school-wide message.read.")
+    estimated_cost_inr: str | None = Field(
+        description="The whole send's estimate; null without school-wide message.read."
+    )
+    queued: int = Field(
+        description="For a reader without school-wide message.read: messages to their students."
+    )
     counts: dict[str, int] = Field(
         description="Messages by status now (queued, sent, delivered, read, failed, skipped)."
     )

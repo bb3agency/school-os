@@ -627,3 +627,45 @@ def test_SEC_008_sending_logs_no_phone_or_token(
     logs = "".join(capsys.readouterr())
     for secret in (mobile, "91" + mobile, sent[0]["url_suffix"]):
         assert secret not in logs
+
+
+def test_FR_DDA_401_a_class_teachers_broadcast_figures_are_of_their_students_only(
+    send_school: Any, api: Any, admin_engine: Engine, fake_state: Any
+) -> None:
+    """A notice to two sections, read by the class teacher of one: how many messages, who was
+    left out and the cost are not the whole send's (before: "1 of 2 delivered", for ever)."""
+    school = send_school
+    _reset(school)
+    S.opted_guardian(api, school, "notices")
+    S.opted_guardian(api, school, "notices", section_key="section_9c")
+    S.opted_guardian(api, school, "fees", section_key="section_9c")  # left out: no opt-in
+    notice_id = S.notice(school)
+    sections = [str(school.ids["section_9a"]), str(school.ids["section_9c"])]
+    preview = api.call(
+        school.people["office_admin"],
+        "POST",
+        f"/api/v1/notices/{notice_id}/broadcasts/preview",
+        json={"section_ids": sections},
+    ).json()
+    confirmed = _confirm(api, school, notice_id, preview["preview_token"], section_ids=sections)
+    assert confirmed.status_code == 202, confirmed.text
+    broadcast_id = confirmed.json()["id"]
+    sends.send_due(school.tenant_id, now=S.at(12))
+
+    whole = api.call(
+        school.people["principal"], "GET", f"/api/v1/messaging/broadcasts/{broadcast_id}"
+    ).json()["broadcast"]
+    assert whole["queued"] == preview["recipients"]
+    assert whole["estimated_cost_inr"] == preview["estimated_cost_inr"]
+
+    teacher = school.people["class_teacher"]  # 9A only
+    report = api.call(teacher, "GET", f"/api/v1/messaging/broadcasts/{broadcast_id}").json()
+    listed = api.call(teacher, "GET", "/api/v1/messaging/broadcasts").json()["items"][0]
+    for_notice = api.call(teacher, "GET", f"/api/v1/notices/{notice_id}/broadcasts").json()
+    own = sum(report["broadcast"]["counts"].values())
+    assert 0 < own < whole["queued"]
+    for shown in (report["broadcast"], listed, for_notice["items"][0]):
+        assert shown["id"] == broadcast_id
+        assert (shown["queued"], shown["recipients"]) == (own, own)
+        assert (shown["skipped"], shown["languages"], shown["language_fallbacks"]) == ({}, {}, 0)
+        assert shown["estimated_cost_inr"] is None

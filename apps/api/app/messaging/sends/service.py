@@ -560,11 +560,18 @@ def _broadcast_out(
     row: Broadcast,
     counts: Mapping[uuid.UUID, Mapping[str, int]],
     titles: Mapping[uuid.UUID, str],
+    reach: set[uuid.UUID] | None = None,
 ) -> BroadcastOut:
+    """One broadcast as ``reach`` may see it (:func:`_reach`). The stored figures describe the
+    whole send, so a scoped reader gets the number of messages to their own students instead,
+    and no skip reasons, languages or cost (FR-MSG-017)."""
     title = titles.get(row.notice_id)
     if title is None:
         notice = circulars.notice_for_sending(session, row.notice_id)
         title = notice.title_en if notice is not None else None
+    own_counts = dict(counts.get(row.id, {}))
+    school_wide = reach is None
+    own_messages = sum(own_counts.values())
     return BroadcastOut(
         id=row.id,
         notice_id=row.notice_id,
@@ -572,13 +579,13 @@ def _broadcast_out(
         status=row.status,
         section_ids=list(row.section_ids),
         resend=row.resend,
-        recipients=row.recipients,
-        skipped={str(k): int(v) for k, v in (row.skipped or {}).items()},
-        languages={str(k): int(v) for k, v in (row.languages or {}).items()},
-        language_fallbacks=row.language_fallbacks,
-        estimated_cost_inr=f"{row.estimated_cost_inr:.2f}",
-        queued=row.queued,
-        counts=dict(counts.get(row.id, {})),
+        recipients=row.recipients if school_wide else own_messages,
+        skipped={str(k): int(v) for k, v in (row.skipped or {}).items()} if school_wide else {},
+        languages={str(k): int(v) for k, v in (row.languages or {}).items()} if school_wide else {},
+        language_fallbacks=row.language_fallbacks if school_wide else 0,
+        estimated_cost_inr=f"{row.estimated_cost_inr:.2f}" if school_wide else None,
+        queued=row.queued if school_wide else own_messages,
+        counts=own_counts,
         requested_by=row.requested_by,
         confirmed_at=row.confirmed_at,
         completed_at=row.completed_at,
@@ -630,7 +637,8 @@ def list_broadcasts(
         else None
     )
     return BroadcastPage(
-        items=[_broadcast_out(session, r, counts, titles) for r in rows], next_cursor=next_cursor
+        items=[_broadcast_out(session, r, counts, titles, reach) for r in rows],
+        next_cursor=next_cursor,
     )
 
 
@@ -685,7 +693,7 @@ def broadcast_report(
         key=lambda s: (s.label is None, s.label or ""),
     )
     return BroadcastReportOut(
-        broadcast=_broadcast_out(session, row, {row.id: dict(totals)}, {}),
+        broadcast=_broadcast_out(session, row, {row.id: dict(totals)}, {}, reach),
         sections=sections,
         failure_reasons=dict(reasons),
     )

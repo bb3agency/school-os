@@ -10340,8 +10340,16 @@
             "type": "string"
           },
           "estimated_cost_inr": {
-            "title": "Estimated Cost Inr",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The whole send's estimate; null without school-wide message.read.",
+            "title": "Estimated Cost Inr"
           },
           "id": {
             "format": "uuid",
@@ -10349,6 +10357,7 @@
             "type": "string"
           },
           "language_fallbacks": {
+            "description": "Zero without school-wide message.read.",
             "title": "Language Fallbacks",
             "type": "integer"
           },
@@ -10356,6 +10365,7 @@
             "additionalProperties": {
               "type": "integer"
             },
+            "description": "Empty without school-wide message.read.",
             "title": "Languages",
             "type": "object"
           },
@@ -10376,10 +10386,12 @@
             "title": "Notice Title"
           },
           "queued": {
+            "description": "For a reader without school-wide message.read: messages to their students.",
             "title": "Queued",
             "type": "integer"
           },
           "recipients": {
+            "description": "For a reader without school-wide message.read: messages to their students.",
             "title": "Recipients",
             "type": "integer"
           },
@@ -10404,6 +10416,7 @@
             "additionalProperties": {
               "type": "integer"
             },
+            "description": "Empty without school-wide message.read.",
             "title": "Skipped",
             "type": "object"
           },
