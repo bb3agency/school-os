@@ -295,3 +295,85 @@ dishonest clerk with money and records; a stolen or half-signed-in session; host
 text; webhooks replayed, forged and out of order; the database, Valkey, file store or AI slow or
 down; a school with 2,000 students, an empty school, very long names and withdrawn students;
 migrations up and down on filled data.
+
+## Wave 4: adversaries and hard conditions (7 agents)
+
+Fixed: 22 rows, in docs/03 §3.157 (401 access, 413..414 the second person, 425..426 sessions,
+437..441 files and text, 449..450 outside callers, 461..465 services down, 473..477 edges of
+scale). Migration `0159_w4e_handle_reuse` (FR-DDA-449; its downgrade is refused once a revoked
+key is in use again). The downgrade of `0093` was corrected (FR-DDA-474) using the documented
+row-security exception of the migration lint rule, which asks for a code owner's review.
+Contract: `BroadcastOut.estimated_cost_inr` may be null, `ChangeRequestOut.evidence_version` added.
+
+| Class | Ids |
+|---|---|
+| One person could be both sides of an approval | 413, 414 |
+| Somebody sees more than their part of the school | 401, 475 |
+| Money or messages lost or stuck when something fails | 450, 461, 462 |
+| Stuck for good | 449, 440, 464, 474 |
+| A wrong answer or value instead of an error | 441, 465 |
+| One long job or slow service fails the others | 463, 473 |
+| Shared office PC | 425, 426 |
+| Files and text | 437, 438, 439 |
+| Wording | 476, 477 |
+
+The serious ones: 413 (the office admin could make up, or take over, the accountant who approves
+its concessions and refunds), 449 (a disconnected WhatsApp account could never be connected
+again), 450 (an online payment whose notice was lost could stay unseen for good), 464 and 465
+(Ask said a document did not exist, or could never index a long one).
+
+Findings that are not fixed and concern security or privacy are not written here (the repository
+is public); the owner has them from the lead.
+
+### Seen and not fixed
+
+- Money: a held Razorpay event is dropped if the school disconnects first (`fees/online.py`
+  `process_events`); a financing settlement recorded by hand needs one person (by design,
+  ADR-0063).
+- Outside callers: a removed dedicated host keeps its WhatsApp relay account id
+  (`platform/whatsapp_relay.py` `activate`); a process killed in the middle of a webhook can make
+  the retries count as duplicates (read only).
+- Slow services: the web gives up after 30 s while a model call may take 60 s, so report-card
+  remark drafts can show "server not responding" (`server/bff/upstream.ts`,
+  `knowledge/remark_drafts.py`); a database restart answers 500, not 503.
+- Records: an approved identity value names its evidence document, not the version
+  (`sis.attribute_values.evidence_document_id`).
+- Migrations: the populated migration test seeds no students, fees or attendance, so 220 of 299
+  tables are empty when downgrades run.
+- Large school: the user list and the change-request memo read people one by one (within limits).
+
+### False alarms (do not report again)
+
+A class teacher's scoped numbers from `GET /messaging/automatic` (documented); C3 circulars are
+never indexed; a stale tab after a school switch (writes are refused); interval polls sliding the
+idle timeout; formula injection, template injection and Aadhaar masking bypasses in exports and
+printed pages (all closed earlier); the 3 MB Meta webhook body; readiness and APAAR section lists
+(labels only); receipt and certificate clipping with long names.
+
+### Checked and found sound
+
+Object ids from another school and other sections on the teacher roles' routes; fee approval,
+day close, refund and cancellation rules; certificate values and approval; BFF open redirects,
+CSRF, token rotation and ending of sessions; upload limits and parsers; Razorpay and Meta
+signature checks and event order; parent links and certificate verification; every staff GET
+route on an empty school and on 2,500 students (no server error); step-by-step downgrade to the
+base and back with three schools of 300 students; the whole security suite (w4-b).
+
+### Methods that worked
+
+Asking who can create or control the second person; asking of every number whether it was counted
+for this caller or stored for a wider one; "what releases this?" for every unique key and every
+"yesterday only" job; a fault put at the provider object with a 1 s idle limit; listing every
+data change in migrations against forced row security; calling real routes with odd labels.
+
+### Where nobody has looked yet (after wave 4)
+
+Attendance correction, marks and year-result confirmation as self-approval paths; APAAR consent
+and break-glass approval; platform billing under file-store failure; KMS slow or refusing; real
+Excel, LibreOffice and provider behaviour; back/forward cache after sign-out in a real browser.
+
+### Wave 5 targets
+
+Fresh reviewers try to break every fix of waves 1 to 4 without being told why it was made; a
+sample of tests is checked to fail without its fix; one more hunt in the three areas with most
+bugs (fees and money, screens and typed work, records and certificates); then every full suite.

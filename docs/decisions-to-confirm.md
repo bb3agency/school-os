@@ -346,6 +346,12 @@ conservative ones.
 | D117 | `GET /me` says which permissions are held only for some classes (`scoped_permissions`) | docs/03 §3.156 FR-DDA-366 |
 | D117 | On a school's own server the Support page takes no ticket and says to phone or e-mail, rather than building a relay to SchoolOS | docs/03 §3.156 FR-DDA-373 |
 | D117 | Operators are told that dedicated schools get no limit or quota notice in the app, rather than sending those notices to dedicated servers | docs/03 §3.156 FR-DDA-380 |
+| D117 | Only the principal or owner adds the accountant and the read-only auditor, or resets their sign-in; the office admin no longer can (narrows US-102 and FR-IAM-032) | docs/03 §3.157 FR-DDA-413 |
+| D117 | The person deciding a correction is shown the version of the evidence that was attached, not a newer one | docs/03 §3.157 FR-DDA-414 |
+| D117 | A dropped connection that returns reloads only what failed; a "Sign out now" that does not get through keeps the page and says so | docs/03 §3.157 FR-DDA-425, 426 |
+| D117 | A spreadsheet error such as #N/A in an import is a row error, not a blank cell | docs/03 §3.157 FR-DDA-441 |
+| D117 | The morning payment check also looks at unfinished days of the last 31 | docs/03 §3.157 FR-DDA-450 |
+| D117 | Ask's answer may wait longer than 30 seconds for the model (that one database transaction only); search falls back to words without a "search is limited" notice | docs/03 §3.157 FR-DDA-463, 465 |
 
 Questions the audit raised and did not answer (nothing built):
 
@@ -362,6 +368,7 @@ Questions the audit raised and did not answer (nothing built):
 | "Add student" offers this year's sections only, so an April admission for next year outside the admissions desk needs the new year made current first. Offer next year? | As built |
 | Invoices to schools are not rounded to the rupee and there is no write-off: a school that pays 5,899 for 5,898.82 is refused. Round invoices, accept a small excess, or leave it? (Ask your accountant.) | Refused; a short payment leaves paise open |
 | A financing partner's settlement line whose partner id names one child and admission number another: the partner id wins (FR-FEE-171). Send such lines to review instead? | The partner id wins |
+| A WhatsApp send that times out is sent again, so a parent may get the message twice and the school pays twice. Treat it as "outcome unknown" and do not resend, as e-mail does? | It is sent again |
 
 ## Open product questions (no default built)
 
