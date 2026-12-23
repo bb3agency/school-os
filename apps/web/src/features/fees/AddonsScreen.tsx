@@ -610,7 +610,9 @@ function StudentPicker({
         </ul>
       ) : null}
       {search.data?.some((row) => row.more_matches) ? (
-        <p className="text-sm text-ink-muted">{tchoose("cut", { shown: search.data.length })}</p>
+        <p className="text-sm text-ink-muted">
+          {tchoose("cut", { shown: search.data.filter((row) => !row.earlier_year).length })}
+        </p>
       ) : null}
       {picked.length ? (
         <ul className="flex flex-wrap gap-2" aria-label={t("picked")}>
