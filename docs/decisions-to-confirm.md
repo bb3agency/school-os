@@ -339,6 +339,13 @@ conservative ones.
 | D117 | A language the child does not take is left off the report card; seats for next year say promotions are not counted yet; past years' month registers stay open to whole-school staff | docs/03 §3.155 FR-DDA-241, 242, 244 |
 | D117 | Reminders about a student flag go to the principal when its owner can no longer open it | docs/03 §3.155 FR-DDA-250 |
 | D117 | On the three subject-choice grids, what is typed on screen stays when somebody else changed the same field, and is what Save sends | docs/03 §3.155 FR-DDA-268 |
+| D117 | A share of students or of money never reads 100% while anything is left; a class's "% collected" leaves out money refunded | docs/03 §3.156 FR-DDA-314, 315 |
+| D117 | The privacy reminder says "due today or tomorrow" rather than splitting the two counts | docs/03 §3.156 FR-DDA-325 |
+| D117 | A row of an uploaded sheet with a roll number two children share is refused; typing a shared roll number on a student record still gives no warning | docs/03 §3.156 FR-DDA-337 |
+| D117 | A suspended or closing school's owner and principal see only Home, Plan and billing, data export and their own account | docs/03 §3.156 FR-DDA-361 |
+| D117 | `GET /me` says which permissions are held only for some classes (`scoped_permissions`) | docs/03 §3.156 FR-DDA-366 |
+| D117 | On a school's own server the Support page takes no ticket and says to phone or e-mail, rather than building a relay to SchoolOS | docs/03 §3.156 FR-DDA-373 |
+| D117 | Operators are told that dedicated schools get no limit or quota notice in the app, rather than sending those notices to dedicated servers | docs/03 §3.156 FR-DDA-380 |
 
 Questions the audit raised and did not answer (nothing built):
 
@@ -353,6 +360,8 @@ Questions the audit raised and did not answer (nothing built):
 | A refund made on the Razorpay dashboard cannot be entered in the ledger. Add a way to record it? | The ledger stays wrong for that receipt |
 | A new plan version that changes only due dates reaches existing accounts only after "Propose differences". Move them by itself, or say so on the screen? | Old due dates stay until pressed |
 | "Add student" offers this year's sections only, so an April admission for next year outside the admissions desk needs the new year made current first. Offer next year? | As built |
+| Invoices to schools are not rounded to the rupee and there is no write-off: a school that pays 5,899 for 5,898.82 is refused. Round invoices, accept a small excess, or leave it? (Ask your accountant.) | Refused; a short payment leaves paise open |
+| A financing partner's settlement line whose partner id names one child and admission number another: the partner id wins (FR-FEE-171). Send such lines to review instead? | The partner id wins |
 
 ## Open product questions (no default built)
 

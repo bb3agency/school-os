@@ -211,3 +211,87 @@ One agent per class of bug across the whole code: two people at once, double pre
 die half way; money and rounding; days, months and years (IST, financial year, 29 February); the
 wrong child, section, school or scope; list, count, filter, export and print disagreeing; a button
 a role sees and is refused, or the reverse; text that says something untrue.
+
+## Wave 3: one hunter per class of bug (7 agents)
+
+Fixed: 35 rows, in docs/03 §3.156 (301 two at once, 313..318 money and rounding, 325..331 dates,
+337 wrong child, 349..354 lists and totals, 361..366 offered then refused, 373..380 untrue text).
+34 are product bugs; 329 is tests that would have started failing by the calendar. No migration.
+Contract: two additions only (`MeOut.scoped_permissions`, `AccountSummary.more_matches`).
+
+| Class | Ids |
+|---|---|
+| One person's long job stops everybody else saving | 301 |
+| A row, payment or search result that can reach the wrong child | 337, 352 |
+| A list or total cut short without saying so | 349, 350, 351, 353, 354 |
+| A figure wrong or misleading | 313, 314, 315, 316, 317, 318 |
+| A day or year wrong | 325, 326, 327, 328, 330, 331 (329: tests) |
+| Offered, then refused | 361, 362, 363, 364, 365, 366 |
+| Text that says something untrue | 373, 374, 375, 376, 377, 378, 379, 380 |
+
+The serious ones: 301 (an import of 2,000 rows locked the school's audit chain for over a minute;
+every receipt and attendance save failed meanwhile), 337, 349, 352, 373 (tickets on a school's
+own server were read by nobody), 374 (a failed load read as "there are no classes", inviting
+"Whole school").
+
+### Seen and not fixed
+
+- Jobs: the daily insights run can hold the audit chain when it raises hundreds of flags
+  (`insights/service.py` `evaluate`; `audit.deferred` would apply); a data check overlapping a
+  write can store findings from older values (`dq/engine.py` `execute`, not reproduced); a very
+  large register batch can pass the task time limit and waits for redelivery.
+- Money: platform ARR is the rounded month x 12 (intended, docs/16).
+- Lists: `compliance/checks.py` `register_page` takes the newest 1,000 entries before filtering by
+  date; break-glass "open" and "waiting" alerts are counted from the filtered rows; several lists
+  stop at 200 without a notice (sponsor payments and sponsorships, pending approvals, financed
+  payments, UDISE corrections, contact changes).
+- Roles: readiness and APAAR board section lists and `messaging/data.ts`
+  `reachesSectionsOnly` do not handle a person with two roles (not verified).
+- Text: many messages say "Settings > ..." though no menu has that name; many "{count} things"
+  strings still have no singular.
+- Dates: `platform/deletion_certificate.py` retention dates are UTC days; a few operator and
+  greeting times use UTC or the PC clock.
+- Wrong child: the legal-hold dialog keeps its picked student after closing; a board-marks message
+  can stay after switching section.
+
+### The export test failures, measured
+
+On about 2,500 students without coverage, the longest pause inside an export or data check
+transaction was 2.4 s (limit 30 s), and a whole export took up to 29 s. The 20 matrix failures
+need coverage and load together (or the test world's look-alike records, not checked). No product
+change.
+
+### False alarms (do not report again)
+
+Fee decisions pressed twice (row locks and `pending` checks); two data checks at once; grade from
+a rounded percentage (FR-MRK-044); chart shares not adding to 100; UTC month partitions;
+certificates' "today" (already IST); table "select all" (page only, cleared on paging); dues
+"remind all" and payment links (send the shown rows); audit CSV (carries the filters); "not
+requester ... expires by itself"; "messages are queued"; the offboarding and support timers named
+in text (the jobs exist).
+
+### Methods that worked
+
+During one long job, doing another person's save with a short statement timeout; listing every
+loop that writes audit events; dividing-then-multiplying in TypeScript and ratios known to
+misbehave; moving the clock; comparing two readers of the same data; every `limit`/`cursor` route
+against its web caller; `.length` used as a count over paged data; every place that turns a roll
+number into a student; a syntax-tree list of every link and write call with the conditions around
+it; every English string listed and searched for promises; consumers of one loading hook that
+ignore `failed`. Found nothing: searching for `date.today()`, read-then-update scans, query keys.
+
+### Where nobody has looked yet (after wave 3)
+
+Autopay when the worker dies between the provider call and the save; billing jobs overlapping a
+manual run; two workers sending messages; knowledge ingest killed half way; money cells in Excel;
+long amounts on 80 mm receipts; printed registers and hall tickets row by row against their
+screens; parent pages; operator console buttons per operator role; support sessions; links into
+switched-off modules; PDFs and e-mail texts line by line; the edge agent; Playwright.
+
+### Wave 4 targets
+
+Adversaries, each against our own local copy only: a curious teacher and another school's ids; a
+dishonest clerk with money and records; a stolen or half-signed-in session; hostile uploads and
+text; webhooks replayed, forged and out of order; the database, Valkey, file store or AI slow or
+down; a school with 2,000 students, an empty school, very long names and withdrawn students;
+migrations up and down on filled data.
