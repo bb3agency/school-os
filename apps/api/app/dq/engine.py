@@ -35,6 +35,7 @@ No per-student queries: 2,000 students are checked well inside the 2-minute budg
 
 from __future__ import annotations
 
+import dataclasses
 import datetime as dt
 import functools
 import hashlib
@@ -42,7 +43,7 @@ import json
 import time
 import uuid
 from collections import Counter
-from collections.abc import Collection, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Final
 
@@ -70,7 +71,7 @@ from app.dq.checks import (
 from app.dq.marks_checks import MARKS_CODE_KEYS
 from app.dq.matching import load_match_policy, load_variant_dictionary
 from app.dq.models import ACTIVE_STATUSES, NEEDS_CONFIRMATION
-from app.dq.profiles import Profile, load_engine_config, load_profiles
+from app.dq.profiles import EngineConfig, Profile, load_engine_config, load_profiles
 from app.dq.rules import Finding, RuleCheck, Severity, load_rules
 from app.students import service as students
 from app.tenancy import service as tenancy
@@ -642,6 +643,23 @@ def _differs(stored: Any, new: Any) -> bool:
 # --- execute --------------------------------------------------------------------------------------
 
 
+def _keepalive(session: Session, config: EngineConfig) -> Callable[[], None]:
+    """FR-DDA-561: the checks compute in the run's transaction, for minutes when DQ-008 has very
+    many pairs to compare. Called from inside that work, this sends the database a no-op every
+    ``keepalive_seconds``, so the transaction is never closed as idle. It stops with the work:
+    a process that hangs or dies still loses its transaction after the role's limit."""
+    last = time.monotonic()
+
+    def ping() -> None:
+        nonlocal last
+        now = time.monotonic()
+        if now - last >= config.keepalive_seconds:
+            repo.ping(session)
+            last = now
+
+    return ping
+
+
 def execute(
     session: Session,
     *,
@@ -654,6 +672,7 @@ def execute(
     started = time.monotonic()
     profiles = profiles_for(profile_keys)
     context = load_context(session, list(student_ids), profiles)
+    context = dataclasses.replace(context, keepalive=_keepalive(session, context.config))
     findings = evaluate(context, _checks())
     stats = reconcile(
         session,

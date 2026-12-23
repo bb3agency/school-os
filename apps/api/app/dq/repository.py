@@ -62,6 +62,11 @@ def current_tenant(session: Session) -> uuid.UUID:
     return uuid.UUID(str(value))
 
 
+def ping(session: Session) -> None:
+    """A statement that does nothing, to show the database the transaction is in use."""
+    session.execute(text("SELECT 1"))
+
+
 def now(session: Session) -> dt.datetime:
     value: dt.datetime = session.execute(select(func.now())).scalar_one()
     return value
