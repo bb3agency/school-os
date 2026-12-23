@@ -332,6 +332,7 @@ def _collection(session: Session, first: dt.date, last: dt.date) -> _Collection:
     refunded = prepo.refunded_by_head(session, refund_rows)
     heads = repo.heads_by_id(session)
     keys = set(collected) | set(cancelled) | set(refunded)
+    # Looked up only when a late fee or cheque charge line has to be named.
     other = ledger.other_line_name(
         prepo.lines_without_head(
             session,
@@ -341,6 +342,8 @@ def _collection(session: Session, first: dt.date, last: dt.date) -> _Collection:
                 *(y.receipt_id for y in refund_rows),
             },
         )
+        if any(k not in heads for k in keys)
+        else ()
     )
 
     def head_key(k: uuid.UUID | None) -> tuple[int, int, str]:

@@ -96,7 +96,9 @@ def _by_head(session: Session, day: dt.date, ids: list[uuid.UUID]) -> list[DayHe
     order = sorted(
         sums, key=lambda h: (h is None, heads[h].sort_order if h in heads else 0, str(h))
     )
-    other = ledger.other_line_name(prepo.lines_without_head(session, ids))
+    # Only a day with a late fee or cheque charge needs the name of that line looked up.
+    nameless = any(h not in heads for h in sums)
+    other = ledger.other_line_name(prepo.lines_without_head(session, ids) if nameless else ())
     return [
         DayHeadTotal(
             head_id=h,
