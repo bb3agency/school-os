@@ -950,7 +950,8 @@ Trace spans: `kb.ask` → `llm.call` (model, tokens, latency, stop reason) → `
 
 | Failure | Fallback |
 |---|---|
-| LLM timeout/outage | Search-only mode with cited snippets; banner "AI answers temporarily unavailable" |
+| LLM timeout/outage | Search-only mode with cited snippets; banner "AI answers temporarily unavailable". The answer transaction may wait idle as long as the longest model call may take (`budget.reservation.ttl_s`, set transaction-locally; the role keeps 30 s, docs/05 §3.1), so a slow model is not lost to the database (FR-DDA-463) |
+| Query embedding timeout/outage | `search_documents` and the search-only view search by the words alone (full text and trigram, same ACL predicate), logged `kb.search.keyword_only` (FR-DDA-465, NFR-AVL-004) |
 | Tool error | Model told the tool failed; answer states partial coverage; alert if repeated |
 | Empty retrieval | Honest "not found" + suggestion to upload/verify the document |
 | Budget exhausted | Search-only mode |

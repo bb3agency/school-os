@@ -22,8 +22,10 @@ from typing import TYPE_CHECKING, Final, Literal, get_args
 from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.errors import DomainError
+from app.core.logging import get_logger
 from app.core.textnorm import nfc
 from app.documents import service as documents
 from app.documents.schemas import DocumentOut, VersionOut
@@ -47,6 +49,8 @@ if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
     from app.authz.context import UserContext
+
+log = get_logger(__name__)
 
 NAME: Final = "search_documents"
 MAX_QUERY_CHARS: Final = 300
@@ -176,13 +180,23 @@ class DocumentSearch:
         text = nfc(query).strip()
         if acl is None or not text:
             return []
-        vector = self._embedder.embed(session, ctx.tenant_id, [text], "query")[0]
+        vectors: tuple[tuple[float, ...], ...] = ()
+        try:
+            vectors = (tuple(self._embedder.embed(session, ctx.tenant_id, [text], "query")[0]),)
+        except SQLAlchemyError:
+            raise  # the transaction is broken
+        except Exception as exc:
+            # The provider is down or slow (NFR-AVL-004): search by the words rather than
+            # tell the person the school has no such document (FR-DDA-465).
+            log.warning(
+                "kb.search.keyword_only", tenant_id=ctx.tenant_id, error_type=type(exc).__name__
+            )
         return self._retriever.search(
             session,
             acl,
             RetrievalQuery(
                 texts=(text,),
-                vectors=(tuple(vector),),
+                vectors=vectors,
                 k=k,
                 filters=filters or SearchFilters(),
                 prefer_latest=self.prefers_latest(text),

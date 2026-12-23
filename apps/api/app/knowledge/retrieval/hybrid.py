@@ -107,7 +107,7 @@ class QueryText:
     """One query text with its embedding and the tsquery PostgreSQL built from it."""
 
     text: str
-    vector: tuple[float, ...]
+    vector: tuple[float, ...] | None
     tsquery: str
 
 
@@ -193,14 +193,13 @@ def branch_statements(
     *,
     vector_route: VectorRoute = "ann",
 ) -> dict[BranchName, Select[Any]]:
-    """The three candidate lists for one query text: ``(id, r)`` rows plus candidate columns.
+    """The candidate lists for one query text: ``(id, r)`` rows plus candidate columns. Two,
+    by the words only, for a text with no vector (the embeddings provider did not answer).
 
     Each carries ``acl_predicate`` in its own WHERE clause (docs/06 §6: a shared CTE would be
     materialised and stop the indexes from being used). Exposed for the EXPLAIN tests.
     """
     b = config.branches
-
-    vector = vector_statement(config, acl, filters, query.vector, index, route=vector_route)
 
     tsq = cast(bindparam(f"tsquery_{index}", query.tsquery, type_=Text), TSQUERY)
     # Contextual retrieval (docs/06 §4.11): the chunk's context is searched with its text.
@@ -236,7 +235,11 @@ def branch_statements(
         *(trg_inner.c[c.key] for c in _CANDIDATE_COLUMNS),
         func.row_number().over(order_by=(trg_inner.c.score.desc(), trg_inner.c.id)).label("r"),
     )
-    return {"vector": vector, "full_text": full_text, "trigram": trigram}
+    by_words: dict[BranchName, Select[Any]] = {"full_text": full_text, "trigram": trigram}
+    if query.vector is None:
+        return by_words
+    vector = vector_statement(config, acl, filters, query.vector, index, route=vector_route)
+    return {"vector": vector, **by_words}
 
 
 def apply_session_settings(session: Session, config: RetrievalConfig) -> None:
@@ -280,16 +283,23 @@ class HybridRetriever:
         return self._reranker
 
     def query_texts(self, session: Session, query: RetrievalQuery) -> list[QueryText]:
-        if not query.texts or len(query.texts) != len(query.vectors):
-            raise ValueError("RetrievalQuery needs one vector per text and at least one text")
+        if not query.texts or (query.vectors and len(query.texts) != len(query.vectors)):
+            raise ValueError("RetrievalQuery needs one vector per text (or none) and a text")
         count = len(query.texts) if self._config.translated_query_fusion.enabled else 1
         tsquery_sql = _tsquery_sql(self._config)
         out = []
-        for text_, vector in zip(query.texts[:count], query.vectors[:count], strict=True):
-            if len(vector) != EMBEDDING_DIMENSIONS:
+        vectors: tuple[tuple[float, ...] | None, ...] = query.vectors or (None,) * len(query.texts)
+        for text_, vector in zip(query.texts[:count], vectors[:count], strict=True):
+            if vector is not None and len(vector) != EMBEDDING_DIMENSIONS:
                 raise ValueError(f"query vectors must have {EMBEDDING_DIMENSIONS} dimensions")
             tsquery = session.execute(tsquery_sql, {"q": text_}).scalar_one()
-            out.append(QueryText(text=text_, vector=tuple(vector), tsquery=str(tsquery)))
+            out.append(
+                QueryText(
+                    text=text_,
+                    vector=None if vector is None else tuple(vector),
+                    tsquery=str(tsquery),
+                )
+            )
         return out
 
     def candidates(
@@ -297,8 +307,10 @@ class HybridRetriever:
     ) -> list[Candidate]:
         """Every branch list for every text, in one statement (all ACL-filtered in SQL). The
         vector route is decided once for the caller and filters (:func:`vector_route`)."""
-        route = vector_route(session, self._config, acl, filters)
-        trace.get_current_span().set_attribute("retrieval.vector.route", route)
+        route: VectorRoute = "ann"
+        if any(qt.vector is not None for qt in texts):
+            route = vector_route(session, self._config, acl, filters)
+            trace.get_current_span().set_attribute("retrieval.vector.route", route)
         parts = []
         list_no = 0
         for index, qt in enumerate(texts):

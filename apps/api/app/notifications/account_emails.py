@@ -82,10 +82,13 @@ def send_pending(limit: int = BATCH) -> int:
     sender = email.get_sender(get_settings())
     if sender is None:
         return 0
-    links = account_links.claim(limit)
-    for link in links:
-        _send(sender, link)
-    return len(links)
+    taken = 0
+    # One link at a time (FR-DDA-462): a taken link is ``sending`` and never taken again, so a
+    # run that dies may strand only the one in flight, not every link it had listed.
+    while taken < limit and (links := account_links.claim(1)):
+        _send(sender, links[0])
+        taken += 1
+    return taken
 
 
 @shared_task(name="notifications.send_account_emails", acks_late=True, ignore_result=True)

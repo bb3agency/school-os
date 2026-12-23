@@ -53,6 +53,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any, Final
 
+from sqlalchemy import event as sa_event
 from sqlalchemy import select
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
@@ -660,7 +661,36 @@ def _active(session: Session, *, lock: bool = False) -> PaymentConnection:
 
 def mark_revoked(session: Session, conn: PaymentConnection, reason: str) -> None:
     """The school withdrew SchoolOS's access or its keys stopped working (FR-PAY-012): no new
-    links until it reconnects; owners are told. Audit ``payments.revoked`` (system)."""
+    links until it reconnects; owners are told. Audit ``payments.revoked`` (system).
+
+    A refusal is often found by a request that then fails (a new link, an Autopay page), which
+    rolls its transaction back: the revocation is then written again on its own (FR-DDA-461)."""
+    if not session.in_nested_transaction():
+        _keep_through_rollback(session, conn.tenant_id, conn.id, reason)
+    _revoke(session, conn, reason)
+
+
+def _keep_through_rollback(
+    session: Session, tenant_id: uuid.UUID, connection_id: uuid.UUID, reason: str
+) -> None:
+    def again(_: Session) -> None:
+        try:
+            with tenant_session(tenant_id) as own:
+                found = orepo.get_connection(own, connection_id, lock=True)
+                if found is not None:
+                    _revoke(own, found, reason)
+        except Exception as exc:  # never hides the request's own error; the daily run repeats it
+            log.warning(
+                "payments.revocation_not_kept",
+                resource_type="payment_connection",
+                resource_id=connection_id,
+                error_type=type(exc).__name__,
+            )
+
+    sa_event.listen(session, "after_rollback", again, once=True)
+
+
+def _revoke(session: Session, conn: PaymentConnection, reason: str) -> None:
     if conn.status != "active":
         return
     now = orepo.now(session)

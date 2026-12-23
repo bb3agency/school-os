@@ -555,3 +555,31 @@ def test_FR_IAM_017_an_admins_unlock_ends_the_wait_after_wrong_passwords(
     assert res.json()["was_locked"] is True
     assert limiter.blocked_for("password", key) == 0
     make_bff().signed_in(who.sign_in_name, GOOD)
+
+
+def test_FR_DDA_462_a_stopped_run_leaves_the_emails_not_yet_tried_in_the_queue(
+    admin_engine: Engine, mailbox: email.FakeEmailSender, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A run that dies part way (a restart, the database away while it records the result) used
+    to strand every e-mail it had taken: ``sending`` is never picked up again."""
+    people = [
+        A.person(password=None, email=f"q.{uuid.uuid4().hex[:8]}@example.test") for _ in range(3)
+    ]
+    for who in people:
+        accounts.send_setup_link(who.id, actor=SYSTEM)
+    real = mailbox.send
+
+    def dies(message: email.EmailMessage) -> str:
+        raise RuntimeError("synthetic: the worker stopped")
+
+    monkeypatch.setattr(mailbox, "send", dies)
+    with pytest.raises(RuntimeError):
+        account_emails.send_pending()
+    monkeypatch.setattr(mailbox, "send", real)
+    assert account_emails.send_pending() == 2, "the two never tried are still queued"
+    assert len(mailbox.sent) == 2
+    states = [
+        A.rows(admin_engine, "SELECT delivery FROM auth.links WHERE account_id = :a", a=who.id)
+        for who in people
+    ]
+    assert sorted(r[0]["delivery"] for r in states) == ["sending", "sent", "sent"]

@@ -28,7 +28,8 @@ invariant 1) or a worker job's. Nothing in these contracts carries a raw Aadhaar
 from __future__ import annotations
 
 import uuid
-from collections.abc import Generator, Iterator, Mapping, Sequence
+from collections.abc import Callable, Generator, Iterator, Mapping, Sequence
+from contextlib import AbstractContextManager
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 from app.knowledge.domain import (
@@ -111,6 +112,18 @@ class TenantEmbedder(Protocol):
         texts: Sequence[str],
         input_type: InputType,
     ) -> list[list[float]]: ...
+
+
+@runtime_checkable
+class WarmingEmbedder(Protocol):
+    """An embedder that can fill its cache with no transaction open (FR-DDA-464)."""
+
+    def warm(
+        self,
+        transaction: Callable[[uuid.UUID], AbstractContextManager[Session]],
+        tenant_id: uuid.UUID,
+        texts: Sequence[str],
+    ) -> None: ...
 
 
 @runtime_checkable

@@ -62,7 +62,7 @@ from app.knowledge.ingestion.ports import (
     VersionFacts,
     VersionIndex,
 )
-from app.knowledge.interfaces import Chunker, TenantEmbedder
+from app.knowledge.interfaces import Chunker, TenantEmbedder, WarmingEmbedder
 
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session
@@ -389,6 +389,8 @@ class DocumentIngestionPipeline:
         if not chunks:
             return []
         texts = [embedding_text(c, x.text) for c, x in zip(chunks, contexts, strict=True)]
+        if isinstance(self._embedder, WarmingEmbedder):
+            self._embedder.warm(self._session, tenant_id, texts)
         with self._session(tenant_id) as s:
             vectors = self._embedder.embed(s, tenant_id, texts, "document")
         if len(vectors) != len(texts):
