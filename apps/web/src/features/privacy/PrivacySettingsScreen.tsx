@@ -269,6 +269,8 @@ function RecordClasses() {
   const t = useTranslations("privacy.recordClasses");
   const te = useTranslations("privacy.recordClasses.erasure");
   const api = useBffClient("staff");
+  // The retention screen is the owner's and principal's; others read the periods here.
+  const canRetention = useStaffCan()(SETTINGS_MANAGE);
   const classes = useQuery({
     queryKey: PRIVACY_KEYS.recordClasses,
     queryFn: () => unwrap(api.GET("/api/v1/privacy/record-classes")),
@@ -288,15 +290,17 @@ function RecordClasses() {
             <h2 id="privacy-record-classes" className="text-lg font-semibold text-ink">
               {t("title")}
             </h2>
-            <p className="text-sm text-ink-muted">
-              {t("matches")}{" "}
-              <Link
-                href="/settings/retention"
-                className="font-semibold text-primary underline-offset-4 hover:underline"
-              >
-                {t("retentionLink")}
-              </Link>
-            </p>
+            {canRetention ? (
+              <p className="text-sm text-ink-muted">
+                {t("matches")}{" "}
+                <Link
+                  href="/settings/retention"
+                  className="font-semibold text-primary underline-offset-4 hover:underline"
+                >
+                  {t("retentionLink")}
+                </Link>
+              </p>
+            ) : null}
           </div>
         }
         id="privacy-record-classes-table"
