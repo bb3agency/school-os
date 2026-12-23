@@ -442,6 +442,22 @@ def update_run(session: Session, run_id: uuid.UUID, values: Mapping[str, Any]) -
     )
 
 
+def done_run_dates(session: Session, first: dt.date, last: dt.date) -> set[dt.date]:
+    return set(
+        session.scalars(
+            select(ReconciliationRun.run_date).where(
+                ReconciliationRun.run_date.between(first, last),
+                ReconciliationRun.status == "done",
+            )
+        )
+    )
+
+
+def first_connected_at(session: Session) -> dt.datetime | None:
+    """When the school first connected, over every connection it has had."""
+    return session.scalar(select(func.min(PaymentConnection.connected_at)))
+
+
 def latest_runs(session: Session, limit: int) -> list[ReconciliationRun]:
     return list(
         session.scalars(

@@ -22,6 +22,7 @@ from sqlalchemy.exc import DBAPIError
 from app.core.db import tenant_session
 from app.messaging import runtime, service
 from app.messaging.providers.fake import STATE
+from app.messaging.schemas import ManualConnectIn
 from app.public import service as public
 
 pytestmark = pytest.mark.db
@@ -1102,3 +1103,42 @@ def test_SEC_008_messaging_flows_log_no_phone_token_or_text(
     summaries = " ".join(str(e["summary"]) for e in W.audit_events(admin_engine, world.a.tenant_id))
     assert mobile not in summaries
     assert "private question" not in summaries
+
+
+def test_FR_DDA_449_a_disconnected_whatsapp_account_can_be_connected_again(
+    world: Any, api: Any, admin_engine: Engine, fake_state: Any
+) -> None:
+    """Disconnect is the only way to replace a broken token, so the same WhatsApp Business
+    account must connect again. While one school holds it, another still cannot."""
+    owner = world.person("owner")
+    M.disconnect(world.a)
+    M.disconnect(world.b)
+    body = {
+        "token": "synthetic-pilot-token-" + M.digits(20),
+        "waba_id": "3" + M.digits(14),
+        "phone_number_id": "4" + M.digits(14),
+    }
+    first = api.call(owner, "POST", "/api/v1/messaging/account/manual", json=body)
+    assert first.status_code == 201, first.text
+    assert api.call(owner, "DELETE", "/api/v1/messaging/account").status_code == 204
+
+    again = api.call(owner, "POST", "/api/v1/messaging/account/manual", json=body)
+    assert again.status_code == 201, again.text
+    found = public.resolve("meta_waba", body["waba_id"])
+    assert found is not None
+    assert found.tenant_id == world.a.tenant_id
+    # Held: another school still cannot take it.
+    with pytest.raises(service.AlreadyConnected):
+        _connect_as_owner(world.b, body)
+    # Released: then it can (the number moved to the other school).
+    assert api.call(owner, "DELETE", "/api/v1/messaging/account").status_code == 204
+    _connect_as_owner(world.b, body)
+    moved = public.resolve("meta_waba", body["waba_id"])
+    assert moved is not None
+    assert moved.tenant_id == world.b.tenant_id
+    M.disconnect(world.b)
+
+
+def _connect_as_owner(school: Any, body: dict[str, str]) -> None:
+    with tenant_session(school.tenant_id, school.people["owner"].user_id) as db:
+        service.connect_manual(db, M.owner_ctx(school), ManualConnectIn.model_validate(body))
