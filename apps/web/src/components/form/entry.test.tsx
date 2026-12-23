@@ -250,6 +250,13 @@ describe("FR-UI-005 MoneyField: rupees as text, Indian grouping", () => {
     expect(groupAmount("0")).toBe("0");
   });
 
+  it("FR-DDA-318: a stray decimal point after the rupees is not an unreadable amount", () => {
+    // The box shows "500" for it once left, so the form must hold "500" too.
+    expect(cleanAmount("500.")).toBe("500");
+    expect(cleanAmount("1,25,000.")).toBe("125000");
+    expect(cleanAmount("abc.")).toBe("abc.");
+  });
+
   it("shows plain digits while typing, all selected, and the grouped amount afterwards", async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
