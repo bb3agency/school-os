@@ -46,6 +46,8 @@ teachers, tick their classes. SchoolOS chooses the sign-in name (for example `la
 and a **one-time password**: **Print the slip** and hand it over. The password is shown only now and works
 for 7 days. At the first sign-in they choose their own.
 
+- The **accountant** and a read-only **auditor** are added, and given new passwords, by the principal or an
+  owner: they approve fee requests and see money reports that the office does not.
 - **Email** is optional. With one, the person can get a new password themselves once they confirmed it (see
   below), and you may let SchoolOS send a link instead of printing a slip.
 - **They already sign in to SchoolOS at another school**: select that line and type the sign-in name they
