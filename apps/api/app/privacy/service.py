@@ -1175,6 +1175,25 @@ def _event_detail(events: Sequence[PrivacyRequestEvent], name: str) -> Mapping[s
     return {}
 
 
+def _recorded_withdrawals(
+    session: Session, events: Sequence[PrivacyRequestEvent]
+) -> tuple[str, str] | None:
+    """The purposes whose withdrawal this request recorded, and the day or days written on the
+    forms (FR-DDA-521); ``None`` when it has recorded none."""
+    labels: dict[uuid.UUID, str] = {}
+    days: set[dt.date] = set()
+    for event in events:
+        if event.event != "consent_withdrawn" or not event.detail:
+            continue
+        found = consents.withdrawal(session, uuid.UUID(str(event.detail["consent_id"])))
+        if found is not None:
+            labels[uuid.UUID(str(event.detail["purpose_id"]))] = found[0]
+            days.add(found[1])
+    if not labels:
+        return None
+    return "; ".join(labels.values()), " and ".join(_fmt(d) for d in sorted(days))
+
+
 def letter_html(
     session: Session, ctx: UserContext, request_id: uuid.UUID, letter: cfg.LetterKey
 ) -> str:
@@ -1208,6 +1227,7 @@ def letter_html(
         if partly:
             some = "; ".join(f"some {classes[k].label} ({LEGAL_HOLD_LETTER})" for k in partly)
             refusal_lines = some if refusal_lines == "none" else f"{refusal_lines}; {some}"
+    withdrawn = _recorded_withdrawals(session, events) if letter == "consent_withdrawn" else None
     if letter == "erasure" and not erased and row.status == "closed":
         decision_lines, refusal_lines = NOTHING_ERASED
     # A withdrawn request's response is the office's note of how it was withdrawn, not an answer.
@@ -1233,6 +1253,8 @@ def letter_html(
         "nominee_relationship": nominee[1] if len(nominee) > 1 and nominee[1] else None,
         "purpose_label": None,
     }
+    if withdrawn is not None:
+        values["purpose_label"], values["decided_on"] = withdrawn
     body = render.fill(template.body, values)
     # "It is printed on the answer letter": a letter with no place of its own for the answer
     # ends with it (FR-DDA-137). The acknowledgement says only that the request arrived.

@@ -596,6 +596,16 @@ def record_withdrawal_from_request(
     return record_consent(session, ctx, student_id, data, privacy_request_id=privacy_request_id)
 
 
+def withdrawal(session: Session, consent_id: uuid.UUID) -> tuple[str, dt.date] | None:
+    """The purpose and the day on the form of one recorded withdrawal, for the answer letter of
+    the request that asked for it (FR-DDA-521; the caller has checked the request)."""
+    entry = repo.get_consent(session, consent_id)
+    if entry is None or entry.status != "withdrawn" or entry.decided_on is None:
+        return None
+    purpose = repo.get_purpose(session, entry.purpose_id)
+    return (purpose.label_en, entry.decided_on) if purpose is not None else None
+
+
 # --- the one consent view (FR-DPDP-025) --------------------------------------------------------
 
 
@@ -1000,4 +1010,5 @@ __all__ = [
     "summary",
     "tenant_data_counts",
     "update_purpose",
+    "withdrawal",
 ]

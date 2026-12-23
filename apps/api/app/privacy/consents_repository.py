@@ -132,6 +132,10 @@ def history(
     return list(session.scalars(stmt.order_by(Consent.purpose_id, Consent.seq.desc())))
 
 
+def get_consent(session: Session, consent_id: uuid.UUID) -> Consent | None:
+    return session.scalars(select(Consent).where(Consent.id == consent_id)).one_or_none()
+
+
 def current(
     session: Session, student_ids: Collection[uuid.UUID], purpose_id: uuid.UUID | None = None
 ) -> dict[tuple[uuid.UUID, uuid.UUID], Consent]:
