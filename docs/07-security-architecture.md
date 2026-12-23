@@ -154,7 +154,7 @@ Review the model at each milestone and after any incident.
 - CSRF: synchronizer token on all state-changing BFF routes in addition to SameSite.
 - Browser storage holds no tokens and no personal data. The one exception for records is a teacher's unsent attendance day (FT-11, FR-ATT-032): student ids, statuses and the versions read, kept in `localStorage` under `sos.draft.` for at most `draft_keep_hours` (default 24), per membership (another person's drafts are removed unread), and cleared on save, sign-out, Lock now, the idle timeout and the signed-out page. No service worker caches pages or the student list.
 - Users can list and revoke sessions; admins can force sign-out for a user.
-- Signing out ends the session in Valkey and revokes its refresh token at the API (NFR-PRD-007). Changing the password ends this person's other sessions at once; "Sign out everywhere" (in "Your account") ends them all, here and at the API (FR-ACC-040, FR-ACC-042).
+- Signing out ends the session in Valkey and revokes its refresh token at the API (NFR-PRD-007). Locking or signing out of the school console also ends a support session held by the same browser, so the console does not stay open as it (FR-DDA-556). Changing the password ends this person's other sessions at once; "Sign out everywhere" (in "Your account") ends them all, here and at the API (FR-ACC-040, FR-ACC-042).
 
 ## 6. Authorization
 
