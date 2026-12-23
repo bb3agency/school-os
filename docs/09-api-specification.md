@@ -846,7 +846,7 @@ As built (R2-1A): `GET /certificates/types` gives the transfer certificate in th
 | Method | Path | Guard |
 |---|---|---|
 | GET | `/fees/upi-settings` → `{configured, payee_name, vpa, confirm_within_days, upi_uri, version}` (ETag) | any of `fee.collect`, `fee.manage`, `finance.read`, `fee.reconcile` |
-| PUT | `/fees/upi-settings` (`payee_name`, `vpa`, `confirm_within_days`; `If-Match` once set, 412 when stale) | `fee.manage` |
+| PUT | `/fees/upi-settings` (`payee_name`, `vpa`, `confirm_within_days`; `If-Match` once set, 412 when stale; a new or changed payee name or UPI ID needs a recent two-step confirmation, 428 `step_up_required`, and notifies the owner and principal) | `fee.manage` |
 | GET | `/fees/upi-settings/qr.svg` → `image/svg+xml` (the static QR, no amount; `no-store`, `default-src 'none'`); 404 `upi_not_set` | as GET settings |
 | POST | `/fees/upi/utr-check` (`{"utr"}`) → `{state: invalid\|free\|in_use, receipt_id, receipt_number, seen_in_bank}`; rate limit `search` | `fee.collect` |
 | GET | `/fees/bank-statement-presets` → `[{preset, version, name, verified}]` | `fee.reconcile` |

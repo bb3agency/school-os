@@ -132,6 +132,8 @@ EVENTS_TABLE: Final = "fin.provider_events"
 INBOX_EVENT: Final = "fees.payments.inbox"
 INBOX_TASK: Final = "fees.process_payment_events"
 REVOKED_TEMPLATE: Final = "payments.connection_revoked"
+CONNECTED_TEMPLATE: Final = "payments.account_connected"
+CONNECTED_NOTICE_TO: Final = "tenant.settings.manage"  # the owner and the principal
 REFUND_FAILED_TEMPLATE: Final = "payments.refund_failed"
 EXCEPTIONS_TEMPLATE: Final = "payments.reconciliation_exceptions"
 EXPIRING_TEMPLATE: Final = "payments.authorization_expiring"
@@ -454,6 +456,20 @@ def _route_handle(
     return issued.handle_id, issued.key
 
 
+def _tell_connected(session: Session, conn: PaymentConnection) -> None:
+    """Online fee payments now go to this account (FR-DDA-555): say so to the owner and the
+    principal."""
+    notifications.notify(
+        session,
+        tenant_id=conn.tenant_id,
+        recipients=notifications.PermissionSelector(CONNECTED_NOTICE_TO),
+        template_key=CONNECTED_TEMPLATE,
+        params={"environment": conn.environment},
+        resource_id=conn.id,
+        dedupe_key=f"{CONNECTED_TEMPLATE}:{conn.id}",
+    )
+
+
 def connect_manual(session: Session, ctx: UserContext, data: ManualKeysIn) -> ManualConnectOut:
     """Connect with the school's own key id and secret (pilots until partner approval, D13;
     FR-PAY-003; ``payments.configure``, step-up). The keys are checked with a read call, wrapped
@@ -516,6 +532,7 @@ def connect_manual(session: Session, ctx: UserContext, data: ManualKeysIn) -> Ma
         conn.id,
         {"mode": conn.mode, "environment": conn.environment},
     )
+    _tell_connected(session, conn)
     log.info("payments.connected", resource_type="payment_connection", resource_id=conn.id)
     return ManualConnectOut(
         connection=_connection_out(session, conn),
@@ -631,6 +648,7 @@ def oauth_callback(
         conn.id,
         {"mode": conn.mode, "environment": conn.environment},
     )
+    _tell_connected(session, conn)
     return _connection_out(session, conn)
 
 

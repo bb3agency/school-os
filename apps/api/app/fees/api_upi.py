@@ -74,7 +74,8 @@ def put_upi_settings(
 ) -> UpiSettingsOut:
     """Set the payee name and UPI ID (shape checked only, never with a bank) and the days
     within which a UPI receipt should be seen in a bank statement (``fee.manage``; ``If-Match``
-    once set)."""
+    once set). A new or changed payee name or UPI ID needs a recent two-step confirmation (428
+    ``step_up_required``)."""
     out = service.put_upi_settings(db, ctx, body, expected_version=expected)
     response.headers["ETag"] = etag(out.version)
     return out

@@ -15,7 +15,7 @@ import { confirmPath, signInPath, type SessionKind } from "@/server/config";
 import { accountHash } from "@/server/auth/rate-limit";
 import { logEvent } from "@/server/log";
 import type { AuthRuntime } from "@/server/runtime";
-import { clearCookie, sessionCookieName } from "@/server/session/cookies";
+import { clearCookie, parseCookies, sessionCookieName } from "@/server/session/cookies";
 import { schoolIdleTimeoutFromMe } from "@/server/session/school-settings";
 import type { Session } from "@/server/session/store";
 import {
@@ -72,6 +72,24 @@ export async function handleStepUpPage(request: Request, runtime: AuthRuntime, k
   return seeOther(runtime, withNext(signedIn ? confirmPath(kind) : signInPath(kind), next));
 }
 
+/**
+ * Locking or signing out of the school console leaves no school session in this browser. A support
+ * session has its own cookie, and the console would otherwise stay open as it for whoever sits
+ * down next (FR-DDA-556). Call only once the request has been checked. Returns the clearing cookie.
+ */
+async function endSupportHere(request: Request, runtime: AuthRuntime): Promise<string[]> {
+  const secure = runtime.config.secureCookies;
+  const name = sessionCookieName("support", secure);
+  if (!parseCookies(request.headers.get("cookie")).get(name)) return [];
+  const support = await readSession(request, runtime, "support", { touch: false });
+  if (support) {
+    await revokeTokens(runtime, support.session);
+    await runtime.store.revoke(support.session.id);
+    logEvent("signed_out", { kind: "support" }, "info");
+  }
+  return [clearCookie(name, secure)];
+}
+
 /** POST /bff/auth/logout?kind= (CSRF): end the session here and its tokens at the API. */
 export async function handleLogout(request: Request, runtime: AuthRuntime) {
   const requestId = requestIdFrom(request.headers);
@@ -88,14 +106,22 @@ export async function handleLogout(request: Request, runtime: AuthRuntime) {
     // A form on another site comes here without the SameSite cookie: that is not "no session",
     // and clearing the cookie would sign the person out (FR-ACC-047).
     if (!sameOriginPost(request, runtime)) return csrfFailed(requestId);
-    return jsonResponse({ redirect_to: signedOutUrl(kind) }, { cookies: [clear], requestId });
+    const also = kind === "staff" ? await endSupportHere(request, runtime) : [];
+    return jsonResponse(
+      { redirect_to: signedOutUrl(kind) },
+      { cookies: [clear, ...also], requestId },
+    );
   }
   if (!csrfOk(request, current.session, runtime)) return csrfFailed(requestId);
 
   await revokeTokens(runtime, current.session);
   await runtime.store.revoke(current.session.id);
   logEvent("signed_out", { kind }, "info");
-  return jsonResponse({ redirect_to: signedOutUrl(kind) }, { cookies: [clear], requestId });
+  const also = kind === "staff" ? await endSupportHere(request, runtime) : [];
+  return jsonResponse(
+    { redirect_to: signedOutUrl(kind) },
+    { cookies: [clear, ...also], requestId },
+  );
 }
 
 /**
@@ -180,6 +206,7 @@ async function endAllAtApi(
  * know (Valkey was emptied, another host); if it fails, each known one is still revoked.
  */
 async function signOutEverywhere(
+  request: Request,
   runtime: AuthRuntime,
   owner: Session,
   kind: SessionKind,
@@ -192,9 +219,10 @@ async function signOutEverywhere(
   const revoked = await runtime.store.revokeAllFor(owner);
   logEvent("signed_out_everywhere", { kind }, "info");
   const secure = runtime.config.secureCookies;
+  const also = kind === "staff" ? await endSupportHere(request, runtime) : [];
   return jsonResponse(
     { redirect_to: signedOutUrl(kind), revoked: revoked.length },
-    { cookies: [clearCookie(sessionCookieName(kind, secure), secure)], requestId },
+    { cookies: [clearCookie(sessionCookieName(kind, secure), secure), ...also], requestId },
   );
 }
 
@@ -211,7 +239,7 @@ export async function handleSessions(request: Request, runtime: AuthRuntime) {
   if (request.method === "DELETE") {
     if (!csrfOk(request, owner, runtime)) return csrfFailed(requestId);
     if (new URL(request.url).searchParams.get("all") === "1") {
-      return signOutEverywhere(runtime, owner, kind, requestId);
+      return signOutEverywhere(request, runtime, owner, kind, requestId);
     }
     const handle = new URL(request.url).searchParams.get("id") ?? "";
     const revoked = /^[A-Za-z0-9_-]{16,64}$/.test(handle)
@@ -221,8 +249,9 @@ export async function handleSessions(request: Request, runtime: AuthRuntime) {
     await revokeTokens(runtime, revoked);
     await runtime.store.revoke(revoked.id);
     const secure = runtime.config.secureCookies;
-    const cookies =
-      revoked.id === owner.id ? [clearCookie(sessionCookieName(kind, secure), secure)] : [];
+    const own = revoked.id === owner.id;
+    const cookies = own ? [clearCookie(sessionCookieName(kind, secure), secure)] : [];
+    if (own && kind === "staff") cookies.push(...(await endSupportHere(request, runtime)));
     const response = jsonResponse(null, { status: 204, cookies, requestId });
     response.headers.delete("Content-Type");
     return response;

@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { proxyToApi } from "@/server/bff/proxy";
 import { createHarness, defaultApi, type Harness } from "@/test/bff-harness";
-import { handleLogin, handleLogout, handleSessionInfo } from "./handlers";
+import { handleLogin, handleLogout, handleSessionInfo, handleSessions } from "./handlers";
 import { handleSupportRedeem, handleSupportStart, handleSupportStepUp } from "./support";
 
 /**
@@ -262,5 +262,83 @@ describe("a support session", () => {
     expect(h.auth.revoked).toHaveLength(1);
     const login = await handleLogin(h.request("/bff/auth/login"), h.runtime, "support");
     expect(login.status).toBe(404);
+  });
+});
+
+describe("FR-DDA-556: a browser with a staff session and a support session (SEC-004, ADR-0023)", () => {
+  const clerk = { sub: "staff-sub-1", name: "Office Clerk", mfa: true };
+
+  async function both() {
+    apiWithSupport(200);
+    await h.signIn("staff", clerk);
+    await open();
+    expect(await who()).toMatchObject({ authenticated: true, kind: "staff" });
+    return { staff: h.jar.get("__Host-sos_session") ?? "", support: h.jar.get(SESSION) ?? "" };
+  }
+
+  const who = async () =>
+    (await (
+      await handleSessionInfo(h.request("/bff/auth/session?kind=staff"), h.runtime)
+    ).json()) as { authenticated: boolean; kind: string };
+
+  async function nothingIsLeft(cookies: { staff: string; support: string }) {
+    expect(await who()).toMatchObject({ authenticated: false });
+    expect((await proxyToApi(h.request("/bff/api/v1/me"), h.runtime)).status).toBe(401);
+    expect(h.jar.has("__Host-sos_session")).toBe(false);
+    expect(h.jar.has(SESSION)).toBe(false);
+    expect(await h.runtime.store.load(cookies.staff, { touch: false })).toBeNull();
+    expect(await h.runtime.store.load(cookies.support, { touch: false })).toBeNull();
+  }
+
+  it("'Lock now' ends both: the console does not stay open as the support session", async () => {
+    const cookies = await both();
+    const csrf = await h.csrf("staff");
+    const out = h.absorb(
+      await handleLogout(
+        h.post("/bff/auth/logout?kind=staff", {}, { "x-csrf-token": csrf }),
+        h.runtime,
+      ),
+    );
+    expect(await out.json()).toEqual({ redirect_to: "/signed-out" });
+    await nothingIsLeft(cookies);
+    // Both sign-ins end at the API too, not only the cookies.
+    expect(h.auth.revoked).toHaveLength(2);
+  });
+
+  it.each(["all=1", "current"])(
+    "so does ending the staff session from the list (%s)",
+    async (how) => {
+      const cookies = await both();
+      const csrf = await h.csrf("staff");
+      let query = how;
+      if (how === "current") {
+        const list = (await (
+          await handleSessions(h.request("/bff/auth/sessions?kind=staff"), h.runtime)
+        ).json()) as { data: { id: string; current: boolean }[] };
+        query = `id=${list.data.find((session) => session.current)?.id ?? ""}`;
+      }
+      const out = h.absorb(
+        await handleSessions(
+          h.request(`/bff/auth/sessions?kind=staff&${query}`, {
+            method: "DELETE",
+            headers: { "x-csrf-token": csrf },
+          }),
+          h.runtime,
+        ),
+      );
+      expect(out.status).toBeLessThan(300);
+      await nothingIsLeft(cookies);
+    },
+  );
+
+  it("a forged sign-out ends neither", async () => {
+    const cookies = await both();
+    const forged = await handleLogout(
+      h.post("/bff/auth/logout?kind=staff", {}, { "x-csrf-token": "x" }),
+      h.runtime,
+    );
+    expect(forged.status).toBe(403);
+    expect(forged.headers.getSetCookie()).toEqual([]);
+    expect(await h.runtime.store.load(cookies.support, { touch: false })).not.toBeNull();
   });
 });

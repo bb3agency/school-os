@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import type * as Navigation from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setStoragePostForTesting } from "@/features/imports/upload";
+import { registerStepUpHandler } from "@/lib/bff/step-up";
 import { installBffStub, problem, uninstallBffStub, type BffStub } from "@/test/bff-stub";
 import { intlErrors, messages, renderWithIntl } from "@/test/render";
 import { me } from "@/test/school-fixtures";
@@ -193,6 +194,33 @@ describe("UPI settings (US-2109 AC1, FR-FEE-015)", () => {
       vpa: "school.fees@hdfcbank",
       confirm_within_days: 7,
     });
+  });
+
+  it("FR-DDA-551: a changed UPI ID is sent again once the person confirms it is them", async () => {
+    signedIn(["fee.manage"]);
+    stub.routes["GET /bff/api/v1/fees/upi-settings"] = () => Response.json(SETTINGS);
+    let asked = 0;
+    stub.routes["PUT /bff/api/v1/fees/upi-settings"] = () =>
+      asked === 0
+        ? problem(428, "step_up_required")
+        : Response.json({ ...SETTINGS, vpa: "school.fees@hdfcbank", version: 3 });
+    const unregister = registerStepUpHandler("staff", async () => {
+      asked += 1;
+      return true;
+    });
+    const user = userEvent.setup();
+    renderWithIntl(<UpiSettingsScreen />);
+    const vpa = await screen.findByLabelText(en.upi.vpa);
+    await user.clear(vpa);
+    await user.type(vpa, "school.fees@hdfcbank");
+    await user.click(screen.getByRole("button", { name: en.upi.save }));
+    expect(await screen.findByText(en.upi.saved)).toBeInTheDocument();
+    expect(asked).toBe(1);
+    const puts = stub.callsTo("PUT /bff/api/v1/fees/upi-settings");
+    expect(puts).toHaveLength(2);
+    expect(puts[1]?.headers.get("If-Match")).toBe('W/"2"');
+    expect(puts[1]?.body).toBe(puts[0]?.body);
+    unregister();
   });
 
   it("shows the details read-only to the counter", async () => {

@@ -9,8 +9,10 @@ FR-FEE-017). Internal: other modules use ``app.fees.service``.
 - **Permissions.** Settings: read with any of ``fee.collect``, ``fee.manage``, ``finance.read``,
   ``fee.reconcile``; write ``fee.manage``. UTR check: ``fee.collect``. Exceptions:
   ``fee.reconcile``. Report: ``fee.reconcile`` or ``finance.read``. School-wide only.
+- **Where the money goes** (FR-DDA-551..553): a new UPI ID or payee name needs a fresh two-step
+  confirmation (SEC-005) and tells the owner and the principal in the app.
 - **Audit** (same transaction; ids, codes and counts only, never the UPI ID, payee name or a UTR):
-  ``fee.upi.settings_updated``.
+  ``fee.upi.settings_updated``, with a keyed fingerprint of the UPI ID before and after.
 """
 
 from __future__ import annotations
@@ -29,6 +31,7 @@ from sqlalchemy.orm import Session
 from app.authz.context import UserContext
 from app.core.errors import NotFound, PreconditionFailed, ValidationFailed
 from app.core.ids import new_id
+from app.core.redaction import hex_as_letters
 from app.fees import _common as c
 from app.fees import repository as fees_repo
 from app.fees import upi_repository as repo
@@ -45,10 +48,14 @@ from app.fees.upi_schemas import (
     UpiSettingsOut,
     UtrCheckOut,
 )
+from app.notifications import service as notifications
+from app.students import crypto
 
 SETTINGS_READERS: Final = (c.COLLECT, c.MANAGE, c.READ, c.RECONCILE)
 REPORT_READERS: Final = (c.RECONCILE, c.READ)
 MAX_REPORT_DAYS: Final = 366
+CHANGED_TEMPLATE: Final = "fee.upi_details_changed"
+CHANGE_NOTICE_TO: Final = "tenant.settings.manage"  # the owner and the principal
 
 
 def config() -> UpiConfig:
@@ -105,11 +112,20 @@ def get_settings(session: Session, ctx: UserContext) -> UpiSettingsOut:
     return _out(repo.get_settings(session))
 
 
+def _upi_ref(session: Session, vpa: str) -> str:
+    """A keyed fingerprint of a UPI ID for the audit (it can hold a phone number): the same ID
+    gives the same letters, so a change and a change back can be told apart."""
+    digest, _ = crypto.blind_index(session, vpa.casefold(), purpose="upi_id")
+    return hex_as_letters(digest.hex()[:16])
+
+
 def put_settings(
     session: Session, ctx: UserContext, data: UpiSettingsIn, *, expected_version: int | None
 ) -> UpiSettingsOut:
     """Set the school's payee name, UPI ID and confirmation window (``fee.manage``; ``If-Match``
-    once set). The UPI ID is checked for its shape only, never with a bank (FR-FEE-015)."""
+    once set). The UPI ID is checked for its shape only, never with a bank (FR-FEE-015). Setting
+    or changing the payee name or UPI ID needs a fresh two-step confirmation (428
+    ``step_up_required``) and tells the owner and the principal."""
     c.require_on(session, ctx)
     c.require_school_wide(ctx, c.MANAGE)
     c.refuse_aadhaar("payee_name", data.payee_name)
@@ -120,17 +136,18 @@ def put_settings(
         "confirm_within_days": data.confirm_within_days,
         "updated_by": ctx.membership_id,
     }
+    if row is not None:
+        c.check_version(row, expected_version)
+    elif expected_version not in (None, 0):
+        raise PreconditionFailed("This was changed by someone else. Reload it and try again.")
+    payee_changed = row is None or row.vpa != data.vpa or row.payee_name != values["payee_name"]
+    if payee_changed:
+        c.require_recent_mfa(ctx)
+    previous_ref = None if row is None else _upi_ref(session, row.vpa)
     with db_errors():
         if row is None:
-            if expected_version not in (None, 0):
-                raise PreconditionFailed(
-                    "This was changed by someone else. Reload it and try again."
-                )
-            vpa_changed = True
             row = repo.insert_settings(session, {"id": new_id(), **values})
         else:
-            c.check_version(row, expected_version)
-            vpa_changed = row.vpa != data.vpa or row.payee_name != values["payee_name"]
             row = repo.update_settings(session, row.id, values)
     c.record(
         session,
@@ -138,11 +155,23 @@ def put_settings(
         resource_type="upi_settings",
         resource_id=row.id,
         summary={
-            "payee_changed": vpa_changed,
+            "payee_changed": payee_changed,
+            "upi_ref": _upi_ref(session, row.vpa),
+            "previous_upi_ref": previous_ref,
             "confirm_within_days": row.confirm_within_days,
             "version": row.version,
         },
     )
+    if payee_changed:
+        notifications.notify(
+            session,
+            tenant_id=ctx.tenant_id,
+            recipients=notifications.PermissionSelector(CHANGE_NOTICE_TO),
+            template_key=CHANGED_TEMPLATE,
+            params={},
+            resource_id=row.id,
+            dedupe_key=f"{CHANGED_TEMPLATE}:{row.id}:{row.version}",
+        )
     return _out(row)
 
 
