@@ -68,13 +68,16 @@ function Grid({
     [grid],
   );
   const [drafts, setDrafts] = useState<Record<string, SecondDraft>>(recorded);
-  const [base, setBase] = useState(recorded);
+  // `read`: the answer the drafts follow; `was`: what a field must differ from to count as
+  // typed here. After a save that is what was sent, so a field put back meanwhile stays
+  // (FR-DDA-517).
+  const [base, setBase] = useState({ read: recorded, was: recorded });
   const [source, setSource] = useState<"manual_entry" | "parent_form">("parent_form");
   const [saved, setSaved] = useState<number | null>(null);
   // What was chosen here stays when the list is read again (FR-DDA-268).
-  if (base !== recorded) {
-    setBase(recorded);
-    setDrafts(keepTyped(base, drafts, recorded));
+  if (base.read !== recorded) {
+    setBase({ read: recorded, was: recorded });
+    setDrafts(keepTyped(base.was, drafts, recorded));
   }
   const entries = grid.rows
     .map((row) => {
@@ -97,6 +100,7 @@ function Grid({
           out.grid.rows.map((r) => [r.student_id, secondDraftOf(r)]),
         );
         setDrafts((current) => keepTyped(sent, current, stored));
+        setBase((b) => ({ ...b, was: sent }));
         setSaved(out.recorded);
         queryClient.setQueryData(BOARD_MARKS_KEYS.second(grid.section_id), out.grid);
       },

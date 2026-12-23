@@ -30,6 +30,7 @@ import {
   fetchSectionGrid,
   fillBlanks,
   saveSectionGrid,
+  SINGLE_KEYS,
   type BoardScheme,
   type CandidateEntry,
   type CandidateGrid,
@@ -73,10 +74,13 @@ function Grid({
   const [saved, setSaved] = useState<{ recorded: number } | null>(null);
   // A new answer (after a save or a reload) moves every field nobody changed on to what the school
   // has now; what was chosen here stays (FR-DDA-268; state adjusted during render).
-  const [base, setBase] = useState(recorded);
-  if (base !== recorded) {
-    setBase(recorded);
-    setDrafts(keepTyped(base, drafts, recorded));
+  // `read`: the answer the drafts follow; `was`: what a field must differ from to count as
+  // typed here. After a save that is what was sent, so a field put back meanwhile stays
+  // (FR-DDA-517).
+  const [base, setBase] = useState({ read: recorded, was: recorded });
+  if (base.read !== recorded) {
+    setBase({ read: recorded, was: recorded });
+    setDrafts(keepTyped(base.was, drafts, recorded, SINGLE_KEYS));
   }
 
   const entries = grid.rows
@@ -104,6 +108,7 @@ function Grid({
           out.grid.rows.map((row) => [row.student_id, draftOf(scheme, row.values)]),
         );
         setDrafts((current) => keepTyped(sent, current, stored));
+        setBase((b) => ({ ...b, was: sent }));
         setSaved({ recorded: out.recorded });
         queryClient.setQueryData(CANDIDATE_KEYS.section(grid.section_id, scheme.key), out.grid);
       },

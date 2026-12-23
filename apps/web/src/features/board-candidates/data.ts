@@ -87,7 +87,12 @@ export interface Draft {
   photo: boolean;
 }
 
-const SINGLE_KEYS = ["exam_medium", "first_language", "second_language", "third_language"] as const;
+export const SINGLE_KEYS = [
+  "exam_medium",
+  "first_language",
+  "second_language",
+  "third_language",
+] as const;
 export type SingleKey = (typeof SINGLE_KEYS)[number];
 
 /** The draft of a row as recorded now (subject codes sorted into the scheme's groups). */
