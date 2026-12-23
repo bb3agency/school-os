@@ -496,6 +496,17 @@ templates:
       title: "మీ ఫీజు అభ్యర్థన {decision, select, approved {ఆమోదించబడింది} approved_online {ఆమోదించబడింది} other {తిరస్కరించబడింది}}"
       body: "మీ {kind, select, concession {ఫీజు రాయితీ} adjustment {ఫీజు సర్దుబాటు} cancellation {రసీదు రద్దు} refund {ఫీజు వాపసు} sponsorship {ఫీజు స్పాన్సర్‌షిప్} other {ఫీజు}} అభ్యర్థన {decision, select, approved {ఆమోదించబడింది, విద్యార్థి ఫీజు ఖాతా నవీకరించబడింది} approved_online {ఆమోదించబడింది. డబ్బు Razorpay ద్వారా తిరిగి వెళ్తుంది; Razorpay నిర్ధారించినప్పుడే విద్యార్థి ఫీజు ఖాతా మారుతుంది} other {తిరస్కరించబడింది; కారణం చూడటానికి తెరవండి}}."
   # --- R2-2D online payments (ADR-0042; FR-PAY-010..012, FR-FEE-026): ids, codes and counts ---
+  # FR-DDA-555: a Razorpay account was connected, to the owner and the principal. Param: whether
+  # it takes real money (live) or is a test account.
+  payments.account_connected:
+    params: [environment]
+    resource_type: payment_connection
+    en:
+      title: A Razorpay account was connected for fees
+      body: "{environment, select, live {Online fee payments now go to the Razorpay account that was just connected.} other {A Razorpay test account was connected; it takes no real money.}} Open School admin > Online payments and check that it is the school's own account. If nobody in your school connected it, ask the owner to disconnect it now."
+    te:
+      title: ఫీజుల కోసం ఒక Razorpay ఖాతా కనెక్ట్ చేయబడింది
+      body: "{environment, select, live {ఆన్‌లైన్ ఫీజు చెల్లింపులు ఇప్పుడు కనెక్ట్ చేసిన Razorpay ఖాతాకు వెళ్తాయి.} other {ఒక Razorpay టెస్ట్ ఖాతా కనెక్ట్ చేయబడింది; దానికి నిజమైన డబ్బు రాదు.}} సెట్టింగులు > ఆన్‌లైన్ చెల్లింపులు తెరిచి అది పాఠశాల సొంత ఖాతా అని చూడండి. మీ పాఠశాలలో ఎవరూ కనెక్ట్ చేయకపోతే, వెంటనే డిస్‌కనెక్ట్ చేయమని యజమానిని అడగండి."
   payments.connection_revoked:
     params: [connection_id, reason]
     resource_type: payment_connection

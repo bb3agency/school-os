@@ -334,3 +334,21 @@ def test_FR_PAY_012_tokens_refreshed_before_expiry_and_refusal_revokes(
         == "revoked"
     )
     P.disconnect_if_connected(school)
+
+
+def test_FR_DDA_555_the_owner_and_principal_are_told_of_a_newly_connected_account(
+    school: Any, admin_engine: Engine
+) -> None:
+    """Online fee payments go to whatever account is connected (FR-PAY-003)."""
+    conn = P.connect(school)
+    told = P.rows(
+        admin_engine,
+        "SELECT recipient_membership_id, params FROM ops.notifications WHERE tenant_id = :t "
+        "AND template_key = 'payments.account_connected' AND resource_id = :i",
+        t=school.tenant_id,
+        i=conn.connection_id,
+    )
+    assert sorted(str(r["recipient_membership_id"]) for r in told) == sorted(
+        str(school.people[r].membership_id) for r in ("owner", "principal")
+    )
+    assert [r["params"] for r in told] == [{"environment": "test"}] * 2
