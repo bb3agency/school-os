@@ -13,6 +13,7 @@
     "loadErrorTitle": "We couldn't load this information",
     "loadErrorBody": "Check your internet connection and try again. If it keeps happening, contact support.",
     "documentsNotLoaded": "The list of documents could not be loaded. Check your internet connection, then open this again.",
+    "classesNotLoaded": "The list of classes could not be loaded. Check your internet connection, then open this again.",
     "retry": "Try again",
     "cancel": "Cancel",
     "close": "Close",
@@ -523,7 +524,7 @@
         "loadError": "This could not be loaded. Reload the page to try again.",
         "checksAction": "Review checks",
         "checksNone": "No open problems. Run the checks again after each import.",
-        "checksBody": "{blockers} blocking problems and {warnings} warnings are open.",
+        "checksBody": "{blockers, plural, one {# blocking problem} other {# blocking problems}} and {warnings, plural, one {# warning are open.} other {# warnings are open.}}",
         "lastRun": "Checks last ran on {time}.",
         "neverRun": "The checks have not run yet.",
         "changesAction": "Open change requests",
@@ -592,7 +593,7 @@
         "noSchool": "No school today",
         "allMarked": "{count, plural, one {The class has marked attendance} other {All # classes have marked attendance}}",
         "notMarked": "{count, plural, one {# class not marked} other {# classes not marked}}: {named}",
-        "notMarkedMore": "{count} classes not marked: {named} and {more} more",
+        "notMarkedMore": "{count, plural, one {# class} other {# classes}} not marked: {named} and {more} more",
         "cameIn": "Fees collected today",
         "noReceipts": "No receipt yet",
         "receipts": "{count, plural, one {# receipt} other {# receipts}}",
@@ -1347,7 +1348,11 @@
       "backToList": "Back to all tickets",
       "priorityLine": "Priority: {priority}",
       "home": "Home",
-      "pagesLabel": "Pages of tickets"
+      "pagesLabel": "Pages of tickets",
+      "byPhoneTitle": "Phone or e-mail SchoolOS support",
+      "byPhoneBody": "Your school runs SchoolOS on its own server, so a ticket written here would not reach SchoolOS. Phone or e-mail SchoolOS support instead.",
+      "byPhoneDescription": "Ask SchoolOS for help by phone or e-mail.",
+      "byPhoneEmptyBody": "Tickets cannot be opened from your school's own server."
     }
   },
   "platform": {
@@ -2178,7 +2183,7 @@
         "trial": "Trial answers are free. Answers count against this bundle from the month after the paid subscription starts.",
         "quotaNear": "80% of this month's included answers used",
         "quotaUsedUp": "All included answers used; extra answers are billed at {amount} each",
-        "quotaNote": "The school's owner and principal are told in the app. Alert only: nothing is switched off."
+        "quotaNote": "On the shared platform the school's owner and principal are told in the app. A school on its own server is not told: tell it yourself. Alert only: nothing is switched off."
       },
       "quota": {
         "title": "AI answer quota alerts this month",
@@ -2190,7 +2195,7 @@
       },
       "limitAlerts": {
         "title": "Plan-limit alerts this billing period",
-        "description": "Each school's crossings of 80% and 100% of its plan limits in its current billing period. The owner and principal are told in the app. Limits never block work. Counts only.",
+        "description": "Each school's crossings of 80% and 100% of its plan limits in its current billing period. On the shared platform the owner and principal are told in the app. A school on its own server is not told: tell it yourself. Limits never block work. Counts only.",
         "none": "No school has reached 80% of a plan limit this billing period.",
         "near": "80% reached",
         "reached": "Limit reached",
@@ -4245,6 +4250,10 @@
       "report_cards_outdated": {
         "title": "These cards are older than the marks",
         "body": "A mark or a remark changed after the cards were made. Make the report cards again, check them, then approve the new ones."
+      },
+      "support_by_phone": {
+        "title": "Phone or e-mail SchoolOS support",
+        "body": "A ticket written here would not reach SchoolOS. Phone or e-mail SchoolOS support instead."
       }
     },
     "stepUp": {
@@ -5256,7 +5265,7 @@
       "submit": "Add rows",
       "summary": "{valid} of {total} rows are ready to add.",
       "sourceLabel": "Source:",
-      "skipErrors": "Add only the valid rows and skip the {errors} rows with errors",
+      "skipErrors": "{errors, plural, one {Add only the valid rows and skip the # row with errors} other {Add only the valid rows and skip the # rows with errors}}",
       "undoNote": "You can undo this import within 24 hours if nothing was changed since.",
       "parents": "Parents: {parents} added, {numbers} mobile numbers added. This signs nobody up for WhatsApp."
     },
@@ -5895,7 +5904,7 @@
       "failedBody": "Try again in a few minutes. If it keeps happening, contact support with the code below.",
       "errorCode": "Code: {code}",
       "completedTitle": "Check finished",
-      "completedBody": "{students} students checked: {blockers} blockers and {warnings} warnings.",
+      "completedBody": "{students, plural, one {# student checked} other {# students checked}}: {blockers, plural, one {# blocker} other {# blockers}} and {warnings, plural, one {# warning.} other {# warnings.}}",
       "changes": "New: {new} · came back: {reopened} · cleared: {cleared}",
       "finishedAt": "Finished on {time}",
       "loadErrorTitle": "We couldn't read the check's progress",
@@ -11939,7 +11948,7 @@
       "discard": "Discard changes",
       "noMessageDates": "Days without automatic messages",
       "noMessageDatesHint": "School holidays as DD/MM/YYYY, separated by commas. Absence alerts, late arrival alerts and automatic fee reminders are not sent on these days. Fee receipts and anything a person sends, such as notices, still go out.",
-      "repliesWaiting": "Absence alerts go out without the answer buttons until Meta approves the new message for your number. Select Sync now in the message list to check."
+      "repliesWaiting": "Absence alerts go out without the answer buttons until Meta approves the new message for your number. Choose Check with Meta under Message templates to see whether it is approved."
     },
     "optins": {
       "title": "WhatsApp messages",
@@ -12250,14 +12259,14 @@
       "blockedTitle": "Nothing can be sent now",
       "blockedOther": "WhatsApp cannot send messages now.",
       "openSettings": "Open WhatsApp settings",
-      "resend": "Send again to the {count} guardians who already got this notice",
+      "resend": "{count, plural, one {Send again to the # guardian who already got this notice} other {Send again to the # guardians who already got this notice}}",
       "reason": "Why send it again",
       "reasonHint": "At least 10 characters. Kept with the record of this send.",
       "reasonTooShort": "Write at least 10 characters.",
       "consequence": "Messages go out from the school's WhatsApp number outside quiet hours and cannot be called back. Each parent gets a link to the full notice.",
-      "confirm": "Send to {count} parents",
+      "confirm": "{count, plural, one {Send to # parent} other {Send to # parents}}",
       "nobody": "Nobody in these sections can get this notice yet.",
-      "preparing": "Preparing {count} messages. This takes a few seconds; keep this page open.",
+      "preparing": "{count, plural, one {Preparing # message.} other {Preparing # messages.}} This takes a few seconds; keep this page open.",
       "queued": "The messages are queued. Delivery counts update below.",
       "sectionsLabel": "Who gets it",
       "sectionsNone": "No section chosen yet"
@@ -12313,7 +12322,7 @@
       "off": "Off",
       "at": "Daily at {time}",
       "afterReceipt": "Right after each receipt",
-      "waiting": "{count} messages are waiting to be sent (quiet hours, the daily limit or a retry).",
+      "waiting": "{count, plural, one {# message is waiting} other {# messages are waiting}} to be sent (quiet hours, the daily limit or a retry).",
       "runs": "Recent runs",
       "columns": {
         "day": "Day",
@@ -13715,7 +13724,7 @@
       },
       "financing_off": {
         "title": "Fee financing is off",
-        "body": "Turn it on in Settings > Fees > Fee financing."
+        "body": "Turn it on under Financing partners in the School admin menu."
       },
       "amount_differs": {
         "title": "Amounts do not match",
@@ -14575,7 +14584,7 @@
       "partnerRequired": "Choose the partner whose report this is.",
       "partnerRef": "Partner's reference (optional)",
       "partnerRefHint": "The partner's application or loan ID for this student, used to match its report.",
-      "noPartners": "Add a partner in Settings > Fees > Fee financing first.",
+      "noPartners": "Add a partner under Financing partners in the School admin menu first.",
       "record": "Record financed payment",
       "recordTitle": "Record a financed payment",
       "recordBody": "Tick the instalments and heads the partner will pay. Each is taken in full as due now.",
@@ -19051,16 +19060,16 @@
       "summary": "{recipients} messages to {guardians} parents about {students} students.",
       "leftOut": "Left out",
       "reasons": {
-        "no_slot": "{count} students have no slot yet: make slots first",
-        "slot_passed": "{count} students whose time has already passed",
-        "left_section": "{count} students left the section",
-        "no_guardian": "{count} students have no parent on record",
-        "no_optin": "{count} parents have not agreed to WhatsApp notices",
-        "opted_out": "{count} parents stopped WhatsApp messages",
-        "optin_for_other_number": "{count} parents agreed with another mobile number",
-        "no_mobile_number": "{count} parents have no mobile number",
-        "already_invited": "{count} parents were already invited for this time",
-        "other": "{count} others"
+        "no_slot": "{count, plural, one {# student has no slot yet: make slots first} other {# students have no slot yet: make slots first}}",
+        "slot_passed": "{count, plural, one {# student whose time has already passed} other {# students whose time has already passed}}",
+        "left_section": "{count, plural, one {# student left the section} other {# students left the section}}",
+        "no_guardian": "{count, plural, one {# student has no parent on record} other {# students have no parent on record}}",
+        "no_optin": "{count, plural, one {# parent has not agreed to WhatsApp notices} other {# parents have not agreed to WhatsApp notices}}",
+        "opted_out": "{count, plural, one {# parent stopped WhatsApp messages} other {# parents stopped WhatsApp messages}}",
+        "optin_for_other_number": "{count, plural, one {# parent agreed with another mobile number} other {# parents agreed with another mobile number}}",
+        "no_mobile_number": "{count, plural, one {# parent has no mobile number} other {# parents have no mobile number}}",
+        "already_invited": "{count, plural, one {# parent was already invited for this time} other {# parents were already invited for this time}}",
+        "other": "{count, plural, one {# other} other {# others}}"
       },
       "cost": "Estimated WhatsApp cost: ₹{cost} including GST, paid by the school to Meta.",
       "replies": "Parents who cannot come call the office. Change their slot here, then invite them again for the new time.",
@@ -19211,13 +19220,13 @@
       "summary": "{recipients} messages to the {invited} families who were invited.",
       "leftOut": "Left out",
       "reasons": {
-        "left_section": "{count} parents whose child left the section",
-        "no_optin": "{count} parents have not agreed to WhatsApp notices",
-        "opted_out": "{count} parents stopped WhatsApp messages",
-        "optin_for_other_number": "{count} parents agreed with another mobile number",
-        "no_mobile_number": "{count} parents have no mobile number",
-        "already_told": "{count} parents were already told",
-        "other": "{count} others"
+        "left_section": "{count, plural, one {# parent whose child left the section} other {# parents whose child left the section}}",
+        "no_optin": "{count, plural, one {# parent has not agreed to WhatsApp notices} other {# parents have not agreed to WhatsApp notices}}",
+        "opted_out": "{count, plural, one {# parent stopped WhatsApp messages} other {# parents stopped WhatsApp messages}}",
+        "optin_for_other_number": "{count, plural, one {# parent agreed with another mobile number} other {# parents agreed with another mobile number}}",
+        "no_mobile_number": "{count, plural, one {# parent has no mobile number} other {# parents have no mobile number}}",
+        "already_told": "{count, plural, one {# parent was already told} other {# parents were already told}}",
+        "other": "{count, plural, one {# other} other {# others}}"
       },
       "cost": "Estimated WhatsApp cost: ₹{cost} including GST, paid by the school to Meta.",
       "blockedTitle": "Nothing can be sent now",

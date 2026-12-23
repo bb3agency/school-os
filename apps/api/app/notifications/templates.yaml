@@ -479,11 +479,11 @@ templates:
     params: [request_id, kind, account_id, decision]
     resource_type: fee_request
     en:
-      title: "Your fee request was {decision, select, approved {approved} other {rejected}}"
-      body: "Your {kind, select, concession {fee concession} adjustment {fee adjustment} cancellation {receipt cancellation} refund {fee refund} sponsorship {fee sponsorship} other {fee request}} request was {decision, select, approved {approved and the student's fee account is updated} other {rejected; open it to read the reason}}."
+      title: "Your fee request was {decision, select, approved {approved} approved_online {approved} other {rejected}}"
+      body: "Your {kind, select, concession {fee concession} adjustment {fee adjustment} cancellation {receipt cancellation} refund {fee refund} sponsorship {fee sponsorship} other {fee request}} request was {decision, select, approved {approved and the student's fee account is updated} approved_online {approved. The money goes back through Razorpay, and the student's fee account changes only when Razorpay confirms it} other {rejected; open it to read the reason}}."
     te:
-      title: "మీ ఫీజు అభ్యర్థన {decision, select, approved {ఆమోదించబడింది} other {తిరస్కరించబడింది}}"
-      body: "మీ {kind, select, concession {ఫీజు రాయితీ} adjustment {ఫీజు సర్దుబాటు} cancellation {రసీదు రద్దు} refund {ఫీజు వాపసు} sponsorship {ఫీజు స్పాన్సర్‌షిప్} other {ఫీజు}} అభ్యర్థన {decision, select, approved {ఆమోదించబడింది, విద్యార్థి ఫీజు ఖాతా నవీకరించబడింది} other {తిరస్కరించబడింది; కారణం చూడటానికి తెరవండి}}."
+      title: "మీ ఫీజు అభ్యర్థన {decision, select, approved {ఆమోదించబడింది} approved_online {ఆమోదించబడింది} other {తిరస్కరించబడింది}}"
+      body: "మీ {kind, select, concession {ఫీజు రాయితీ} adjustment {ఫీజు సర్దుబాటు} cancellation {రసీదు రద్దు} refund {ఫీజు వాపసు} sponsorship {ఫీజు స్పాన్సర్‌షిప్} other {ఫీజు}} అభ్యర్థన {decision, select, approved {ఆమోదించబడింది, విద్యార్థి ఫీజు ఖాతా నవీకరించబడింది} approved_online {ఆమోదించబడింది. డబ్బు Razorpay ద్వారా తిరిగి వెళ్తుంది; Razorpay నిర్ధారించినప్పుడే విద్యార్థి ఫీజు ఖాతా మారుతుంది} other {తిరస్కరించబడింది; కారణం చూడటానికి తెరవండి}}."
   # --- R2-2D online payments (ADR-0042; FR-PAY-010..012, FR-FEE-026): ids, codes and counts ---
   payments.connection_revoked:
     params: [connection_id, reason]

@@ -1173,7 +1173,8 @@ def _approve_online_refund(
         request_id=row.id,
         account_id=receipt.account_id,
         requester=row.requested_by,
-        decision="approved",
+        # FR-DDA-377: no ledger entry until the provider confirms, and it can fail.
+        decision="approved_online",
     )
     return _refund_out(session, row, receipt)
 

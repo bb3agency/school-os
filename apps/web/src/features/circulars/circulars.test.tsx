@@ -9,6 +9,7 @@ import { intlErrors, messages, renderWithIntl } from "@/test/render";
 import { me } from "@/test/school-fixtures";
 import { CircularDetailScreen } from "./CircularDetailScreen";
 import { CircularsScreen } from "./CircularsScreen";
+import { GiveCard } from "./GiveCard";
 import {
   dueState,
   looksPersonal,
@@ -1021,5 +1022,17 @@ describe("a parent notice left half edited (FR-DDA-194)", () => {
     await waitFor(() => expect(asked()).toBe(true));
     unmount();
     resetUnsavedGuardForTesting();
+  });
+});
+
+describe("who a circular was given to, when the list does not load (FR-DDA-379)", () => {
+  it("FR-DDA-379: says it could not load, instead of the form for a circular nobody has", async () => {
+    signedIn(["document.read", "task.read", "task.read_all", "task.manage"]);
+    stub.routes["GET /bff/api/v1/tasks"] = () => problem(503, "service_unavailable");
+    renderWithIntl(<GiveCard circular={detail()} />);
+    expect(
+      await screen.findByText(messages.en.common.loadErrorTitle, undefined, { timeout: 4000 }),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText(en.circulars.givePerson)).toBeNull();
   });
 });

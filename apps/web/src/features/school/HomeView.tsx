@@ -506,8 +506,8 @@ export function HomeView({ data }: { data: HomeData }) {
           ) : (
             <p>
               {t("work.checksBody", {
-                blockers: count(blockers) ?? "—",
-                warnings: count(warnings) ?? "—",
+                blockers: blockers ?? 0,
+                warnings: warnings ?? 0,
               })}
             </p>
           )

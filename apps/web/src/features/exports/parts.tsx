@@ -150,7 +150,7 @@ export function ScopePicker({
 }) {
   const t = useTranslations("exports.scope");
   const tc = useTranslations("common");
-  const { sections, loading } = useSectionOptions();
+  const { sections, loading, failed } = useSectionOptions();
   const [mode, setMode] = useState<ScopeMode>("all");
   const errorId = useId();
   const error = errors.scope ?? errors.class_ids ?? errors.section_ids;
@@ -182,7 +182,8 @@ export function ScopePicker({
         ))}
       </div>
       {mode !== "all" && loading ? <p className="text-sm">{tc("loading")}</p> : null}
-      {mode !== "all" && !loading && sections.length === 0 ? (
+      {mode !== "all" && failed ? <Alert tone="warning">{tc("classesNotLoaded")}</Alert> : null}
+      {mode !== "all" && !loading && !failed && sections.length === 0 ? (
         <p className="text-sm text-ink-muted">{t("noStructure")}</p>
       ) : null}
       {mode === "classes" ? (

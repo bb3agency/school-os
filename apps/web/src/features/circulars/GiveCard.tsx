@@ -28,7 +28,7 @@ import {
   type Task,
 } from "./data";
 import { confirmSchema } from "./schemas";
-import { DuePill, TaskStatusPill } from "./parts";
+import { DuePill, LoadGate, TaskStatusPill } from "./parts";
 
 /** The tasks of one circular the person may see: every one, or their own. */
 function useCircularTasks(documentId: string) {
@@ -74,6 +74,14 @@ export function GiveCard({
   const [saved, setSaved] = useState(false);
   const [adding, setAdding] = useState(false);
   const today = todayIst();
+  // FR-DDA-379: a list that did not load is not "given to nobody".
+  if (tasks.status === "error") {
+    return (
+      <Card title={t("giveTitle")}>
+        <LoadGate data={tasks}>{() => null}</LoadGate>
+      </Card>
+    );
+  }
   if (!manager && given.length === 0) return null;
   const open = manager && tasks.status !== "loading" && (given.length === 0 || adding);
   return (

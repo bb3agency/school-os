@@ -20,6 +20,7 @@ from app.fees import online_repository as orepo
 from app.fees import service as fees
 from app.fees.providers.fake import STATE, webhook_body
 from app.fees.schemas import DecisionIn, RefundCreate
+from app.notifications import templates
 
 pytestmark = pytest.mark.db
 
@@ -247,3 +248,32 @@ def test_FR_PAY_011_refund_needs_a_connection(school: Any, api: Any, admin_engin
     with pytest.raises(Conflict) as caught:
         _request(school, receipt_id)
     assert caught.value.code == "payments_not_connected"
+
+
+def test_FR_DDA_377_approving_an_online_refund_does_not_say_the_account_changed(
+    school: Any, api: Any, admin_engine: Engine
+) -> None:
+    """The ledger entry follows Razorpay's confirmation (FR-PAY-011), and the refund can fail:
+    the requester's notice must not say the fee account is already updated."""
+    _, payment, _ = _online_receipt(school, api)
+    refund = _request(school, _receipt_id(admin_engine, payment.id))
+    F.call(
+        school,
+        "accountant2",
+        fees.approve_refund,
+        refund.id,
+        DecisionIn(),
+        expected_version=None,
+        person=school.people["accountant2"],
+        as_ctx=F.ctx(school, school.people["accountant2"], "accountant"),
+    )
+    params = P.scalar(
+        admin_engine,
+        "SELECT params FROM ops.notifications WHERE template_key = 'fee.request_decided' "
+        "AND resource_id = :r",
+        r=refund.id,
+    )
+    message = templates.render("fee.request_decided", params, "en")
+    assert message.title == "Your fee request was approved"
+    assert "account is updated" not in message.body
+    assert "when Razorpay confirms" in message.body

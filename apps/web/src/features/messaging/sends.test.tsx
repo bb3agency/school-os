@@ -163,7 +163,7 @@ describe("Send on WhatsApp (US-2204)", () => {
     );
     expect(body).toEqual({ section_ids: [SECTION], resend: false });
     const confirm = within(card).getByRole("button", {
-      name: en.send.confirm.replace("{count}", "412"),
+      name: "Send to 412 parents",
     });
     expect(confirm).toHaveAccessibleDescription(en.send.consequence);
     await userEvent.click(confirm);
@@ -200,11 +200,15 @@ describe("Send on WhatsApp (US-2204)", () => {
     await user.click(await screen.findByRole("checkbox"));
     await user.click(screen.getByRole("button", { name: en.send.check }));
     const confirm = await screen.findByRole("button", {
-      name: en.send.confirm.replace("{count}", "412"),
+      name: "Send to 412 parents",
     });
     const path = `POST /bff/api/v1/notices/${NOTICE}/broadcasts`;
     await user.click(confirm);
-    expect(await screen.findByText(en.send.preparing.replace("{count}", "412"))).toBeVisible();
+    expect(
+      await screen.findByText(
+        "Preparing 412 messages. This takes a few seconds; keep this page open.",
+      ),
+    ).toBeVisible();
     await waitFor(() => expect(stub.callsTo(path).length).toBeGreaterThan(0));
     expect(screen.queryByRole("alert")).toBeNull();
     expect(confirm).toBeDisabled();
@@ -284,10 +288,12 @@ describe("Send on WhatsApp (US-2204)", () => {
     await userEvent.click(screen.getByRole("button", { name: en.send.check }));
     expect(await screen.findByText(en.send.nobody)).toBeInTheDocument();
     await userEvent.click(
-      screen.getByRole("checkbox", { name: en.send.resend.replace("{count}", "40") }),
+      screen.getByRole("checkbox", {
+        name: "Send again to the 40 guardians who already got this notice",
+      }),
     );
     const confirm = await screen.findByRole("button", {
-      name: en.send.confirm.replace("{count}", "40"),
+      name: "Send to 40 parents",
     });
     await userEvent.click(confirm);
     expect(await screen.findByText(en.send.reasonTooShort)).toBeInTheDocument();
@@ -353,7 +359,11 @@ describe("broadcasts and automatic messages on /messages (FR-MSG-017)", () => {
       ).length,
     ).toBeGreaterThan(0);
     expect((await screen.findAllByText(en.automatic.jobs.absence_alerts)).length).toBe(2);
-    expect(screen.getByText(en.automatic.waiting.replace("{count}", "3"))).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "3 messages are waiting to be sent (quiet hours, the daily limit or a retry).",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("FR-SHW-002: asks for neither card for somebody who may not read messages", async () => {

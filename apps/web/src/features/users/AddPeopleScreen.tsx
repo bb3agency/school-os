@@ -126,7 +126,7 @@ export function AddPeopleScreen({ fromRegister = false }: { fromRegister?: boole
   // Asked once it is known that the person may: the route refuses everybody else.
   const roles = useRoles(me !== undefined && allowed);
   const roleLabel = useRoleLabel(roles.data);
-  const { sections, loading: loadingSections } = useSectionOptions();
+  const { sections, loading: loadingSections, failed: noClassList } = useSectionOptions();
   const register = useStaffWithoutSignIn(allowed && can(USER_PERM.staffManage));
   const schoolName = useSchoolName();
 
@@ -194,6 +194,8 @@ export function AddPeopleScreen({ fromRegister = false }: { fromRegister?: boole
     return <LoadingState label={tc("loading")} />;
   }
   if (!roles.data) return page(<ApiErrorAlert error={roles.error} namespace="school.users" />);
+  // FR-DDA-374: without the class list every pasted class would be called unknown.
+  if (noClassList) return page(<Alert tone="warning">{tc("classesNotLoaded")}</Alert>);
 
   const all = roles.data;
   const scopedRoles = new Set(all.filter((role) => role.scoped).map((role) => role.key));
