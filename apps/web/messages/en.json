@@ -9504,7 +9504,7 @@
       },
       "no_current_academic_year": {
         "title": "Set the current academic year first",
-        "body": "Serial numbers run per academic year. Mark one year as current in Settings, School structure."
+        "body": "Serial numbers run per academic year. Mark one year as current in School admin > School structure."
       },
       "pdf_not_ready": {
         "title": "The PDF is still being made",
@@ -11147,7 +11147,7 @@
       },
       "no_current_year": {
         "title": "No current academic year",
-        "body": "Ask the office admin to set the current academic year in Settings, then try again."
+        "body": "Ask the office admin to set the current academic year in School admin > School structure, then try again."
       },
       "review_not_after_today": "Choose a review date after today.",
       "review_too_far": "Choose a review date within the next 60 days."
@@ -12586,7 +12586,7 @@
       "calendarAdded": "{marks, plural, =0 {These days are a holiday in the school calendar now.} one {These days are a holiday in the school calendar now; # attendance mark on them no longer counts.} other {These days are a holiday in the school calendar now; # attendance marks on them no longer count.}}",
       "calendarAlready": "The school calendar already has an entry on these days.",
       "calendarPartly": "{count, plural, one {This day already had an entry: {dates}. It was left as it is.} other {These days already had an entry: {dates}. They were left as they are.}}",
-      "calendarFailed": "The message is on its way, but the days could not be put in the school calendar. Add them in Settings, School calendar."
+      "calendarFailed": "The message is on its way, but the days could not be put in the school calendar. Add them in School admin > School structure > School calendar."
     },
     "contacts": {
       "open": "Number changes",
@@ -12594,7 +12594,7 @@
       "description": "Parents who asked to use a new WhatsApp number, and numbers where messages keep failing. A number changes only when you approve it.",
       "noAccessTitle": "You cannot see number changes",
       "noAccessBody": "Ask the office or the principal for access.",
-      "off": "Number change requests are off. Turn them on in Settings → WhatsApp.",
+      "off": "Number change requests are off. Turn them on in School admin > WhatsApp.",
       "pendingTitle": "Waiting for a decision",
       "pendingCaption": "Requests to change a WhatsApp number",
       "pendingEmptyTitle": "No requests waiting",
@@ -12982,7 +12982,7 @@
       "upi": {
         "showQr": "Show the school's UPI QR",
         "hideQr": "Hide the QR",
-        "noQr": "The school's UPI QR is not set yet. The accountant adds it in Settings > UPI QR.",
+        "noQr": "The school's UPI QR is not set yet. The accountant adds it in School admin > UPI QR.",
         "inUse": "This UTR is already on receipt",
         "seenInBank": "The bank statement already shows a credit with this UTR."
       },
@@ -13644,7 +13644,7 @@
       },
       "upi_not_set": {
         "title": "UPI not set",
-        "body": "The school's UPI ID is not set yet. The accountant adds it in Settings > UPI QR."
+        "body": "The school's UPI ID is not set yet. The accountant adds it in School admin > UPI QR."
       },
       "above_late_fee": {
         "title": "Waiver above the late fee",
@@ -14480,7 +14480,7 @@
       "notConnectedTitle": "Online payments are not connected",
       "notConnectedBody": "Autopay uses the school's online payment account. Connect it first.",
       "notConnectedLink": "Go to Online payments",
-      "notConnectedOwner": "The owner connects it in Settings > Online payments.",
+      "notConnectedOwner": "The owner connects it in School admin > Online payments.",
       "schoolSwitch": "Offer UPI Autopay to parents",
       "schoolSwitchHint": "The bank tells the parent at least {hours} hours before each debit. SchoolOS asks for the debit {days} days before the due date and tries at most {attempts} times.",
       "plansTitle": "Fee plans with Autopay",
@@ -15233,7 +15233,7 @@
       "cancelBody": "The parent can no longer pay with it. A link the parent has already paid cannot be cancelled.",
       "cancelConsequence": "The link stops working at once. Nothing on the fee account changes.",
       "notConnectedTitle": "Online payments are not connected",
-      "notConnectedBody": "The owner connects the school's Razorpay account in Settings > Online payments.",
+      "notConnectedBody": "The owner connects the school's Razorpay account in School admin > Online payments.",
       "statuses": {
         "created": "Open",
         "paid": "Paid",
@@ -15251,7 +15251,7 @@
         "action": "Action"
       },
       "testModeTitle": "Test mode: payment links do not collect real money",
-      "testModeBody": "Do not send them to parents. The owner connects live Razorpay keys in Settings > Online payments.",
+      "testModeBody": "Do not send them to parents. The owner connects live Razorpay keys in School admin > Online payments.",
       "testBadge": "Test"
     },
     "recon": {
@@ -15337,7 +15337,7 @@
     "errors": {
       "payments_not_connected": {
         "title": "Online payments are not connected",
-        "body": "The owner connects the school's Razorpay account in Settings > Online payments."
+        "body": "The owner connects the school's Razorpay account in School admin > Online payments."
       },
       "payments_already_connected": {
         "title": "Already connected",
@@ -15357,7 +15357,7 @@
       },
       "payments_auth_failed": {
         "title": "Razorpay refused the school's credentials",
-        "body": "Check the connection in Settings > Online payments and connect again."
+        "body": "Check the connection in School admin > Online payments and connect again."
       },
       "payments_provider_error": {
         "title": "Razorpay did not accept the request",

@@ -228,7 +228,7 @@ def _provider_failed(exc: ProviderError, action: str) -> DomainError:
     )
     if exc.code == "auth_failed":
         return ProviderFailed(
-            "Razorpay refused the school's credentials. Check the connection in Settings > "
+            "Razorpay refused the school's credentials. Check the connection in School admin > "
             "Online payments.",
             code="payments_auth_failed",
         )

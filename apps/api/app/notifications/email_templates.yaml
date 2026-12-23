@@ -183,7 +183,7 @@ templates:
 
         Nothing is switched off: Ask keeps answering. Each extra answer is billed on your next invoice at your bundle's price per extra answer.
 
-        To see the count, sign in at {sign_in_url} and open Settings > Plan and billing.
+        To see the count, sign in at {sign_in_url} and open School admin > Plan and billing.
 
         You get this email because you are the school's owner or principal on SchoolOS.
 
@@ -213,7 +213,7 @@ templates:
 
         {metric, select, ai_budget_inr {Apart from Ask, nothing is switched off: until the AI budget renews, Ask shows search results without a written answer, and everything else keeps working.} other {Limits never block work: nothing is switched off and everyone can keep working as usual.}}
 
-        To see your plan, sign in at {sign_in_url} and open Settings > Plan and billing, or ask SchoolOS support about a larger plan.
+        To see your plan, sign in at {sign_in_url} and open School admin > Plan and billing, or ask SchoolOS support about a larger plan.
 
         You get this email because you are the school's owner or principal on SchoolOS.
 

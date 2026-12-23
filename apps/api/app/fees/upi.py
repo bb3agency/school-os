@@ -72,7 +72,7 @@ class UpiNotSet(NotFound):
 
     def __init__(self) -> None:
         super().__init__(
-            "The school's UPI ID is not set yet. The accountant adds it in Settings > UPI."
+            "The school's UPI ID is not set yet. The accountant adds it in School admin > UPI QR."
         )
 
 
