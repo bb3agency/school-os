@@ -54,4 +54,28 @@ describe("QueryProvider while the computer is offline (FR-SHW-065)", () => {
     await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
     expect(run).toHaveBeenCalledTimes(1);
   });
+
+  it("FR-DDA-425: a line that drops and returns does not read the screen again by itself", async () => {
+    // Every read that is not a marked poll keeps the session alive (FR-IAM-003): an unattended
+    // office PC on patchy Wi-Fi must not stay signed in because its connection flaps.
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const load = vi.fn<() => Promise<string>>(() => Promise.resolve("Class 9"));
+      render(
+        <QueryProvider>
+          <Rows load={load} />
+        </QueryProvider>,
+      );
+      expect(await screen.findByText("Class 9")).toBeInTheDocument();
+      // Long past the time the answer counts as fresh.
+      await act(() => vi.advanceTimersByTimeAsync(5 * 60_000));
+      act(() => onlineManager.setOnline(false));
+      act(() => onlineManager.setOnline(true));
+      await act(() => vi.advanceTimersByTimeAsync(100));
+      expect(load).toHaveBeenCalledTimes(1);
+      expect(screen.getByText("Class 9")).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

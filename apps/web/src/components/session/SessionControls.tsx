@@ -253,6 +253,7 @@ export function IdleWarning({
   navigate?: Navigate;
 }) {
   const t = useTranslations("auth.idle");
+  const ta = useTranslations("auth");
   const dialogRef = useRef<HTMLDialogElement>(null);
   const stayRef = useRef<HTMLButtonElement>(null);
   // The session's own idle timeout (the school's setting) arrives with the session info; the
@@ -262,6 +263,8 @@ export function IdleWarning({
   const [deadline, setDeadline] = useState<number | null>(null);
   // The server could not be reached (offline, 5xx) when the timer or "Stay signed in" asked.
   const [unreachable, setUnreachable] = useState(false);
+  // "Sign out now" did not get through: the session is still alive.
+  const [failed, setFailed] = useState(false);
   // "Stay signed in" was pressed while unreachable: the retry slides the session, not just reads.
   const wantsStayRef = useRef(false);
   const titleId = useId();
@@ -306,6 +309,20 @@ export function IdleWarning({
     }
   }, [kind, navigate]);
 
+  /**
+   * "Sign out now" is the person's own request, made while the session still has up to two
+   * minutes to run and can be slid again. When it does not get through, the page must not go to
+   * "You are signed out": it stays and says so, as "Lock now" does (FR-DDA-426).
+   */
+  const signOutNow = useCallback(async () => {
+    setFailed(false);
+    try {
+      await signOut(kind, (target) => navigate(idleTarget(target)));
+    } catch {
+      setFailed(true);
+    }
+  }, [kind, navigate]);
+
   // "Lock now" in one tab, or somebody else signing in, also concerns the tabs that stayed open:
   // their names, marks and slips must not wait on the screen for the idle timeout (FR-ACC-048).
   useEffect(
@@ -330,6 +347,7 @@ export function IdleWarning({
    */
   const stay = useCallback(async () => {
     wantsStayRef.current = true;
+    setFailed(false);
     try {
       const info = await keepAlive(kind);
       if (!info.authenticated) {
@@ -405,7 +423,10 @@ export function IdleWarning({
           if (stale) return;
           if (later === "ended") void expire();
           else if (typeof later === "number") setDeadline(later);
-          else ask(dialog, stayRef.current);
+          else {
+            setFailed(false);
+            ask(dialog, stayRef.current);
+          }
         }),
       Math.max(0, untilWarning),
     );
@@ -451,9 +472,14 @@ export function IdleWarning({
             {t("retrying")}
           </p>
         ) : null}
+        {failed ? (
+          <p role="alert" className="text-sm break-anywhere text-danger">
+            {ta("signOutFailed")}
+          </p>
+        ) : null}
       </div>
       <div className="dialog-footer flex flex-wrap justify-end gap-2 rounded-b-xl border-t border-border bg-surface-muted px-5 py-4">
-        <Button variant="secondary" onClick={() => void expire()}>
+        <Button variant="secondary" onClick={() => void signOutNow()}>
           {t("signOut")}
         </Button>
         <Button ref={stayRef} onClick={() => void stay()}>
