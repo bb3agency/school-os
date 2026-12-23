@@ -20,3 +20,12 @@ describe("instructions name places that exist", () => {
     }
   });
 });
+
+describe("operator lines say who is really told", () => {
+  it("FR-DDA-380: plan limit and answer quota notices reach shared-tier schools only", () => {
+    for (const line of [en.platform.usage.ai.quotaNote, en.platform.usage.limitAlerts.description]) {
+      expect(line).toContain("shared platform");
+      expect(line).toContain("own server");
+    }
+  });
+});

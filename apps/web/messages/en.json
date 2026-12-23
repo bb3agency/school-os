@@ -2182,7 +2182,7 @@
         "trial": "Trial answers are free. Answers count against this bundle from the month after the paid subscription starts.",
         "quotaNear": "80% of this month's included answers used",
         "quotaUsedUp": "All included answers used; extra answers are billed at {amount} each",
-        "quotaNote": "The school's owner and principal are told in the app. Alert only: nothing is switched off."
+        "quotaNote": "On the shared platform the school's owner and principal are told in the app. A school on its own server is not told: tell it yourself. Alert only: nothing is switched off."
       },
       "quota": {
         "title": "AI answer quota alerts this month",
@@ -2194,7 +2194,7 @@
       },
       "limitAlerts": {
         "title": "Plan-limit alerts this billing period",
-        "description": "Each school's crossings of 80% and 100% of its plan limits in its current billing period. The owner and principal are told in the app. Limits never block work. Counts only.",
+        "description": "Each school's crossings of 80% and 100% of its plan limits in its current billing period. On the shared platform the owner and principal are told in the app. A school on its own server is not told: tell it yourself. Limits never block work. Counts only.",
         "none": "No school has reached 80% of a plan limit this billing period.",
         "near": "80% reached",
         "reached": "Limit reached",
