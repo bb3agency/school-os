@@ -104,7 +104,7 @@ class FinancingOff(NotFound):
 
     def __init__(self) -> None:
         super().__init__(
-            "Fee financing is off for this school. Turn it on in Settings > Fees > Fee financing."
+            "Fee financing is off for this school. Turn it on under Financing partners."
         )
 
 
