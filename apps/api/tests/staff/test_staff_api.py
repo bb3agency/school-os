@@ -612,6 +612,39 @@ def test_FR_DDA_253_the_persons_page_agrees_with_the_register_while_a_renewal_is
     assert states == {"clear": "due_soon", "pending": "pending"}, old
 
 
+def test_FR_DDA_541_FR_DDA_167_asking_for_a_new_check_does_not_hide_an_adverse_result(
+    api: Any, school: Any, admin_engine: Engine
+) -> None:
+    """A police check came back adverse and the office asks for another one. Until that result
+    arrives, the adverse one is still what was last found."""
+    person = X.add_person(admin_engine, school)
+    today = service.today_ist()
+    X.add_verification(
+        admin_engine,
+        school,
+        person,
+        kind="police",
+        result="adverse",
+        requested_on=None,
+        received_on=(today - dt.timedelta(days=5)).isoformat(),
+    )
+    X.add_verification(
+        admin_engine,
+        school,
+        person,
+        kind="police",
+        result="pending",
+        requested_on=today.isoformat(),
+        received_on=None,
+        valid_until=None,
+    )
+    res = api.call(school.people["principal"], "GET", "/api/v1/staff-register/safety")
+    assert res.status_code == 200, res.text
+    row = next(i for i in res.json()["items"] if i["staff"]["id"] == str(person))
+    assert row["state"] == "adverse"
+    assert next(c["state"] for c in row["checks"] if c["kind"] == "police") == "adverse"
+
+
 def cfg_required() -> list[str]:
     return list(staff_config.rules().required_kinds())
 

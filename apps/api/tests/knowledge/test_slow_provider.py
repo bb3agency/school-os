@@ -110,3 +110,29 @@ def test_FR_DDA_464_a_document_is_indexed_although_embedding_it_takes_long(
         K.text_document(admin_engine, world.a, "Synthetic timetable of the library. " * 20)
     finally:
         composition.set_runtime(None)
+
+
+def test_FR_DDA_542_FR_DDA_463_a_slow_model_still_saves_a_typed_memory_item(
+    world: Any, api: Any, admin_engine: Engine, request: pytest.FixtureRequest
+) -> None:
+    """Saving and editing a memory item call the model inside the request's transaction too."""
+    K.enable_ai(admin_engine, world.a.tenant_id)
+    K.install_runtime(transport=SlowTransport(record=True))
+    who = world.person("office_staff")
+    request.getfixturevalue("short_idle_limit")
+    try:
+        added = api.call(
+            who, "POST", "/api/v1/knowledge/memories", json={"text": "Keep answers short."}
+        )
+        assert added.status_code == 201, added.text
+        item = added.json()
+        edited = api.call(
+            who,
+            "PATCH",
+            f"/api/v1/knowledge/memories/{item['id']}",
+            json={"text": "Keep answers very short."},
+            headers={"If-Match": f'W/"{item["version"]}"'},
+        )
+        assert edited.status_code == 200, edited.text
+    finally:
+        composition.set_runtime(None)

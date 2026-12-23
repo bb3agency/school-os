@@ -79,8 +79,10 @@ _NUMERIC: Final = re.compile(
 )
 _ISO: Final = re.compile(r"(?<!\d)(?P<year>\d{4})-(?P<month>\d{2})-(?P<day>\d{2})(?!\d)")
 # FR-DDA-327: "15-Oct-2026", "15.Oct.2026", "15/OCT/26": the month named between two strokes.
+# FR-DDA-543: "15th-Oct-2026", and "15-Oct 2026" (four digits after a space, never two).
 _DAY_STROKE_MONTH: Final = re.compile(
-    rf"(?<![\d/.\-])(?P<day>\d{{1,2}})\s?(?P<sep>[./\-])\s?(?P<month>{_EN})\s?(?P=sep)\s?"
+    rf"(?<![\d/.\-])(?P<day>\d{{1,2}}){_ORD}\s?(?P<sep>[./\-])\s?(?P<month>{_EN})"
+    r"(?:\s?(?P=sep)\s?(?=\d)|,?\s+(?=\d{4}))"
     r"(?P<year>\d{4}|\d{2})(?!\d)",
     re.IGNORECASE,
 )

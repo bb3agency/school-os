@@ -132,6 +132,17 @@ def test_FR_DDA_327_a_date_with_a_month_name_between_strokes_is_read(text: str) 
     assert not mentions_date(text, dt.date(2027, 10, 15))
 
 
+@pytest.mark.parametrize(
+    "text",
+    ["on or before 15th-Oct-2026", "by 15th.October.2026", "by 15-Oct 2026", "by 15-Oct, 2026"],
+)
+def test_FR_DDA_543_FR_DDA_327_an_ordinal_or_a_spaced_year_after_the_stroke_is_read(
+    text: str,
+) -> None:
+    assert mentions_date(text, dt.date(2026, 10, 15)), find_dates(text)
+    assert not mentions_date(text, dt.date(2027, 10, 15))
+
+
 def test_FR_CIR_003_mentions_date_needs_the_same_day_month_and_year() -> None:
     assert mentions_date("by 15/10/2026", dt.date(2026, 10, 15))
     assert not mentions_date("by 15/10/2026", dt.date(2026, 10, 16))

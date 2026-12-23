@@ -1096,6 +1096,8 @@ class SchoolKnowledgeService:
         person cannot drain the school's shared rate limit or budget (SEC-020)."""
         self.admit(ctx)
         note = conversations.tidy(nfc(text))
+        # The request's transaction stays open while the model answers (FR-DDA-542).
+        repo.allow_slow_model(session, int(self.runtime.llm_config.budget.reservation.ttl_s))
         verdict = memory.screen(
             self.runtime.gateway, Metering(tenant_id=ctx.tenant_id, feature="ask"), note, set()
         )
