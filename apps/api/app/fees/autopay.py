@@ -120,7 +120,9 @@ class AutopayOff(Conflict):
 
     def __init__(self) -> None:
         super().__init__(
-            "UPI Autopay is off for this school or this fee plan. Turn it on in Fees > UPI Autopay."
+            "UPI Autopay is not available for this account. It needs Autopay on for the school "
+            "and the fee plan (Fees > UPI Autopay), online payments connected, and a student "
+            "still at the school."
         )
 
 
