@@ -433,7 +433,7 @@ def test_SEC_056_signing_keys_first_signs_every_one_verifies() -> None:
     assert jwt.get_unverified_header(token)["kid"] == "old"
     assert after.get("old").key.public_numbers() == before.get("old").key.public_numbers()
     assert jwt.get_unverified_header(after.sign({}))["kid"] == "new"
-    assert "d" not in str(after.get("old"))
+    assert not hasattr(after.get("old").key, "private_numbers")  # the public half only
     for bad in ("{}", "x", '{"keys": []}', json.dumps({"keys": [{**old, "d": None}]})):
         with pytest.raises(ValueError, match="SOS_AUTH_SIGNING_KEYS") as caught:
             auth_keys.parse_signing_keys(bad)

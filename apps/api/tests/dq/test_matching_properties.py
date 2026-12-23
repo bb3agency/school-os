@@ -7,8 +7,9 @@ FR-DQ-003. Strategies build AP-style names from the synthetic word lists in
 from __future__ import annotations
 
 import random
+import re
 
-from hypothesis import HealthCheck, given, settings
+from hypothesis import HealthCheck, assume, example, given, settings
 from hypothesis import strategies as st
 
 from app.core.textnorm import comparison_key
@@ -105,9 +106,12 @@ def test_empty_or_self(text: str) -> None:
 
 @SETTINGS
 @given(st.text(alphabet=st.sampled_from(list("abcdKLMNsri .-_,/\t")), max_size=40))
+@example("KK_dr.")
 def test_latin_tokens_agree_with_textnorm_comparison_key(text: str) -> None:
     """The matcher builds on app.core.textnorm: same letters in the same order; words without a
-    vowel are split into initials (FR-FIT-061), so only the spaces and dots may differ."""
+    vowel are split into initials (FR-FIT-061), so only the spaces and dots may differ. Texts with
+    a dotted title ("Dr.") are left out: it is not part of a name and only the matcher drops it."""
+    assume(not re.search(r"(?i)(?<![a-z])(dr|mr|ms)\.", text))
     assert match_key(text).replace(".", "").replace(" ", "") == comparison_key(text).replace(
         " ", ""
     )

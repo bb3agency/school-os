@@ -29,7 +29,7 @@ def test_FR_CR_004_expiry_task_expires_each_school_separately(
     monkeypatch.setattr(
         tenancy, "list_tenant_ids", lambda session, statuses: [broken, school.tenant_id]
     )
-    later = req.expires_at + dt.timedelta(seconds=1)
+    later = fresh.expires_at + dt.timedelta(seconds=1)  # the younger one: both are due
     real = changes.expire_due
     calls: list[int] = []
 
