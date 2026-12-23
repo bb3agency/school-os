@@ -47,6 +47,7 @@ from app.authz.context import UserContext
 from app.authz.scope import section_visible, visible_sections
 from app.core import purge as purging
 from app.core.errors import Conflict, NotFound, PreconditionFailed, ValidationFailed
+from app.core.filenames import slug
 from app.core.ids import new_id
 from app.core.logging import get_context, get_logger
 from app.core.pdf import PrintDocument
@@ -1000,7 +1001,7 @@ def _pack_document(
     else:
         contents.append("Report cards: not included")
     sheet = page.sheet_page(head, sheet_rows, contents)
-    stem = "".join(c if c.isalnum() else "-" for c in view.label).strip("-").lower()
+    stem = slug(view.label).lower()
     return exports.ModuleDocument(
         document=PrintDocument(html=sheet), parts=tuple(parts), filename=f"ptm-pack-{stem}.pdf"
     )

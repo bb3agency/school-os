@@ -42,6 +42,7 @@ from app.authz.context import UserContext
 from app.certificates import service as certificates
 from app.certificates.schemas import CertificateRequest
 from app.core.errors import DomainError, StepUpRequired, ValidationFailed
+from app.core.filenames import slug
 from app.core.logging import get_context, get_logger
 from app.exports import pack_pages as pages
 from app.exports.config import load_config
@@ -377,7 +378,7 @@ def attendance_xlsx(
         title=f"Attendance list {out.scheme.label} {out.section_label}",
     )
     _audit_list(session, "export.scheme_attendance.downloaded", out, "xlsx")
-    name = f"attendance-{out.section_label}-{out.from_date}-{out.to_date}.xlsx"
+    name = f"attendance-{slug(out.section_label)}-{out.from_date}-{out.to_date}.xlsx"
     return data, name
 
 
