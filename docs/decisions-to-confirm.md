@@ -352,6 +352,11 @@ conservative ones.
 | D117 | A spreadsheet error such as #N/A in an import is a row error, not a blank cell | docs/03 §3.157 FR-DDA-441 |
 | D117 | The morning payment check also looks at unfinished days of the last 31 | docs/03 §3.157 FR-DDA-450 |
 | D117 | Ask's answer may wait longer than 30 seconds for the model (that one database transaction only); search falls back to words without a "search is limited" notice | docs/03 §3.157 FR-DDA-463, 465 |
+| D117 | For a child who has left, a new fee plan that only moves money between terms or heads keeps the same total owed; a concession made in between stops the older reduction (it is refused, not cut down) | docs/03 §3.158 FR-DDA-501, 502 |
+| D117 | Long forms and settings forms ask before what was typed is lost | docs/03 §3.158 FR-DDA-513, 514 |
+| D117 | A new staff police check still waiting does not hide an earlier adverse result | docs/03 §3.158 FR-DDA-541 |
+| D117 | Changing the school's UPI ID or payee name needs a fresh two-step confirmation (so an accountant without two-step sign-in must turn it on first), and the owner and principal are told; so are they when a Razorpay account is connected | docs/03 §3.158 FR-DDA-551, 553, 555 |
+| D117 | "Lock now" and sign out in the school console also end a SchoolOS support session open in that browser | docs/03 §3.158 FR-DDA-556 |
 
 Questions the audit raised and did not answer (nothing built):
 
@@ -369,6 +374,8 @@ Questions the audit raised and did not answer (nothing built):
 | Invoices to schools are not rounded to the rupee and there is no write-off: a school that pays 5,899 for 5,898.82 is refused. Round invoices, accept a small excess, or leave it? (Ask your accountant.) | Refused; a short payment leaves paise open |
 | A financing partner's settlement line whose partner id names one child and admission number another: the partner id wins (FR-FEE-171). Send such lines to review instead? | The partner id wins |
 | A WhatsApp send that times out is sent again, so a parent may get the message twice and the school pays twice. Treat it as "outcome unknown" and do not resend, as e-mail does? | It is sent again |
+| Late fees are still added for a child who has left, also on instalments that fall due after they left. Should they stop? | Late fees are added as before |
+| A hand-recorded loan-company settlement needs one person only (ADR-0063). Should it need a second? | One person |
 
 ## Open product questions (no default built)
 

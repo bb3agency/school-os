@@ -2032,7 +2032,7 @@ def test_FR_DDA_219_no_increase_is_proposed_for_a_child_who_has_left(
         (D("500.00"), D("400.00"), [(1, D("-500.00")), (2, D("400.00"))]),
     ],
 )
-def test_FR_DDA_219_a_rearranged_fee_does_not_write_off_what_a_departed_child_owes(
+def test_FR_DDA_501_FR_DDA_219_a_rearranged_fee_does_not_write_off_what_a_departed_child_owes(
     school: Any,
     admin_engine: Engine,
     first: D,

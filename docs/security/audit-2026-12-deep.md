@@ -377,3 +377,75 @@ Excel, LibreOffice and provider behaviour; back/forward cache after sign-out in 
 Fresh reviewers try to break every fix of waves 1 to 4 without being told why it was made; a
 sample of tests is checked to fail without its fix; one more hunt in the three areas with most
 bugs (fees and money, screens and typed work, records and certificates); then every full suite.
+
+## Wave 5: convergence (7 agents)
+
+Five agents took the product fixes of waves 1 to 4 by area (money; screens; records; access and
+control; learning, AI and schema) from the code alone and tried to break them. Two more took the
+leftovers: money redirection settings and the support session, and the export test failures.
+
+**Review verdicts.** No area was left unreviewed. Money: 36 commits, 33 hold (some only read),
+1 broken for one case, 2 incomplete. Screens: 69 commits, 59 hold, 2 incomplete, 6 test-only,
+2 one-line. Records: 22, 20 hold, 2 incomplete. Access and control: 18, all hold. Learning, AI and
+schema: 28, 25 hold, 3 incomplete. Over 90 fixes were taken out again and their tests seen to fail.
+
+**Fixed:** 23 rows in docs/03 §3.158 (501..503, 511..517, 521..523, 541..543, 551..556, 561), one
+of them (515) browser coverage only. Also outside the rows: the new privacy request form asks
+before it is left (513); public pages no longer load the API client, which FR-DDA-425 had brought
+in (found by the web budgets); three tests that passed or failed by chance were repaired (the
+change-expiry clock, a generated dotted title in the name matcher property, a letter looked for in
+a memory address).
+
+The serious ones: 501 (an earlier fix, FR-DDA-219, let a rearranged fee plan write off what a child
+who had left still owed), 551..553 (the school's UPI ID could be changed with no fresh two-step
+check, no usable record and nobody told), 541 (a new pending police check hid an adverse one), 521
+(consent withdrawal letters printed "[not set]" for what and when).
+
+**The export test failures are explained and closed** (561; this corrects the wave 2 and wave 3
+notes above). The authz matrix made about 500 students in one school, all born on one day, so
+DQ-008 compared every one with every other inside an open transaction. A school with several
+hundred records on one date of birth would have met the same. The checks now keep the transaction
+alive while they compute, and the matrix students have birthdays spread over a year. No timeout,
+assertion or coverage setting changed.
+
+Findings that are not fixed and concern privacy are not written here (the repository is public);
+the owner has them from the lead.
+
+### Seen and not fixed
+
+- Money: late fees are still posted for a child who has left (`fees/late_fees.py`
+  `post_for_school`; owner's choice). An increase proposed before a child left can still be
+  approved after. A recorded loan-company settlement needs one person (ADR-0063).
+- Screens: a support ticket reply typed while the earlier one is being sent is cleared
+  (`features/school/SupportScreens.tsx`).
+- Sessions: a support session in the same browser takes over when the staff session ends without
+  this browser asking (server idle expiry with no tab open; `server/bff/http.ts`
+  `readSchoolSession`).
+- Access: the lock-out notice tells every `user.manage` holder to unlock, though an office admin
+  cannot unlock an accountant (the account screen says so).
+- Records: uploading a file equal to an older version of an evidence document reuses that document,
+  and the request pins its latest version.
+- Learning: report cards of mixed-stream classes XI and XII show an empty line for a subject the
+  child does not take unless it is marked optional; the board attendance list of a finished year
+  is empty after promotion (both read, not tested).
+- Platform: the nightly period roll reports success when one subscription fails (it logs an
+  error); issuing a draft invoice and the roll lock two rows in opposite order (read only).
+
+### Checked and found sound
+
+The security, audit, authz, identity and public test folders (10,963 tests) on the merged code;
+plan changes and concessions on revised amounts; migrations 0159 and down to 0092 with filled
+tables; the eval gates with the in-process adapter; Razorpay connection step-up and history.
+
+### Methods that worked
+
+Reading each fix without its message; taking the fix out and watching the test; asking what a
+second person can do between a proposal and its approval; a real browser for Back and in-page
+links; counting which test helpers made the shared world.
+
+### Where nobody has looked
+
+A child who leaves and comes back after a new plan version; the family counter with an Autopay
+mandate on an earlier year; Tally export after plan changes and sponsor receipts; real Excel,
+LibreOffice, payment and messaging providers; real S3 replication; back/forward cache after
+sign-out in a real browser.
