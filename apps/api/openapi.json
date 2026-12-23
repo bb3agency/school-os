@@ -14176,6 +14176,17 @@
             "title": "Evidence Document Id",
             "type": "string"
           },
+          "evidence_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Version"
+          },
           "expires_at": {
             "format": "date-time",
             "title": "Expires At",

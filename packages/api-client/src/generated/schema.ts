@@ -26166,6 +26166,8 @@ export interface components {
              * Format: uuid
              */
             evidence_document_id: string;
+            /** Evidence Version */
+            evidence_version?: number | null;
             /**
              * Expires At
              * Format: date-time

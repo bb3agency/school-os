@@ -75,7 +75,7 @@ function useStudentLabel(studentId: string | null, enabled: boolean) {
  * (≤ 5 min, `attachment`) is fetched on demand: images are shown on the page (img-src allows
  * the files origin), other files (PDF) are downloaded. The link is never stored.
  */
-function EvidenceViewer({ documentId }: { documentId: string }) {
+function EvidenceViewer({ documentId, version }: { documentId: string; version: number | null }) {
   const t = useTranslations("changeRequests.detail");
   const tc = useTranslations("common");
   const api = useBffClient("staff");
@@ -88,7 +88,11 @@ function EvidenceViewer({ documentId }: { documentId: string }) {
     try {
       const link = await unwrap(
         api.GET("/api/v1/documents/{document_id}/download-url", {
-          params: { path: { document_id: documentId } },
+          params: {
+            path: { document_id: documentId },
+            // The file attached when the request was made, not a newer upload (FR-DDA-414).
+            ...(version !== null ? { query: { version } } : {}),
+          },
         }),
       );
       if (link.mime_type.startsWith("image/")) setImage(checkedFileUrl(link.url));
@@ -422,7 +426,10 @@ export function ChangeRequestDetailScreen({ changeRequestId }: { changeRequestId
         </Card>
 
         <Card title={td("evidence")}>
-          <EvidenceViewer documentId={data.evidence_document_id} />
+          <EvidenceViewer
+            documentId={data.evidence_document_id}
+            version={data.evidence_version ?? null}
+          />
         </Card>
       </div>
 

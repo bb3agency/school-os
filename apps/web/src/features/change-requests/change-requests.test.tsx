@@ -317,6 +317,23 @@ describe("change request detail (US-601 AC1–AC4, FR-CR-002, FR-CR-004)", () =>
     ).not.toBeInTheDocument();
   });
 
+  it("FR-DDA-414: opens the version of the evidence that was attached to the request", async () => {
+    detail([APPROVE], { evidence_version: 1 });
+    const path = "GET /bff/api/v1/documents/0192f3a4-0000-7000-8000-00000000d0c1/download-url";
+    stub.routes[path] = () =>
+      Response.json({
+        url: "https://files.schoolos.example/t/x/evidence.png?sig=synthetic",
+        expires_at: "2026-09-26T05:05:00Z",
+        version_no: 1,
+        mime_type: "image/png",
+        filename: "evidence.png",
+      });
+    renderWithIntl(<ChangeRequestDetailScreen changeRequestId={CR} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Show the evidence" }));
+    await screen.findByRole("img", { name: "Evidence document for this correction" });
+    expect(stub.callsTo(path)[0]?.url.searchParams.get("version")).toBe("1");
+  });
+
   it("shows an image evidence preview from a short-lived link", async () => {
     detail([APPROVE]);
     stub.routes["GET /bff/api/v1/documents/0192f3a4-0000-7000-8000-00000000d0c1/download-url"] =

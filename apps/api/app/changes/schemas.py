@@ -105,6 +105,9 @@ class ChangeRequestOut(_Out):
     masked: bool
     reason: str
     evidence_document_id: uuid.UUID
+    # The version of that document attached when the request was made (the one to open);
+    # null for a request submitted before versions were pinned.
+    evidence_version: int | None = None
     status: Status
     requested_by: uuid.UUID
     requested_at: dt.datetime

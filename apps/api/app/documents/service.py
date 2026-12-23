@@ -1753,6 +1753,12 @@ def evidence_version(session: Session, document_id: uuid.UUID) -> uuid.UUID | No
     return usable.id if usable is not None else None
 
 
+def version_numbers(session: Session, version_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, int]:
+    """``version_id -> version_no`` (ids only, so no visibility filter): a change request names
+    the pinned version of its evidence for the person deciding it (FR-DDA-414)."""
+    return repo.version_numbers(session, version_ids) if version_ids else {}
+
+
 def evidence_state(
     session: Session, ctx: UserContext, document_id: uuid.UUID, version_id: uuid.UUID | None
 ) -> EvidenceState:
@@ -3142,6 +3148,7 @@ __all__ = [
     "tenant_export_download_url",
     "update_document",
     "validate_acl",
+    "version_numbers",
     "visible_document_ids",
 ]
 
