@@ -491,6 +491,11 @@ class MeOut(_Out):
     preferred_language: Language
     roles: list[str]
     permissions: list[str]
+    scoped_permissions: list[str] = Field(
+        default_factory=list,
+        description="The permissions among `permissions` held only for the classes and "
+        "sections in `scopes`; screens offer only those there (FR-IAM-040).",
+    )
     scopes: list[ScopeOut]
     mfa: bool
     tenant_ids: list[uuid.UUID] = Field(

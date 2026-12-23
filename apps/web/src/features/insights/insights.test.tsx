@@ -579,6 +579,29 @@ describe("one reachable section is chosen by itself (FR-UX-SEL-001, T2-1)", () =
     expect(await screen.findByText(en.attendance.notMarkedYet)).toBeVisible();
   });
 
+  it("FR-DDA-366: offers only the classes a permission is held for (two roles)", async () => {
+    // Exam coordinator and class teacher: every section is listed for them (student list),
+    // attendance is their own section only (GET /me `scoped_permissions`, FR-IAM-040).
+    stub.routes["GET /bff/api/v1/me"] = () =>
+      Response.json(
+        me(["attendance.read", "attendance.record"], {
+          roles: ["class_teacher", "exam_coordinator"],
+          scoped_permissions: ["attendance.read", "attendance.record"],
+          scopes: [{ type: "section", ref: SECTION }],
+        }),
+      );
+    twoSections();
+    stub.routes[`GET /bff/api/v1/sections/${SECTION}/attendance`] = () => Response.json(day());
+    renderWithIntl(<AttendanceScreen />);
+    expect(await screen.findByText(en.attendance.notMarkedYet)).toBeVisible();
+    const picker = screen.getByLabelText(en.attendance.section);
+    const offered = within(picker)
+      .getAllByRole("option")
+      .map((option) => option.getAttribute("value"))
+      .filter(Boolean);
+    expect(offered).toEqual([SECTION]);
+  });
+
   it("attendance: with two sections nothing is chosen", async () => {
     signedIn(["attendance.read", "attendance.record"]);
     twoSections();

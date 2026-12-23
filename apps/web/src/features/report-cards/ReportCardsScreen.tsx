@@ -115,6 +115,7 @@ export function ReportCardsScreen() {
             />
             <SectionPicker
               yearId={year}
+              permission="report_card.read"
               value={section}
               onChange={(id) =>
                 leave(() => {
