@@ -226,12 +226,15 @@ export function StudentCombobox({
         const page = await unwrap(
           api.POST("/api/v1/students/search", { body: { query, limit: 8 } }),
         );
-        return page.data.map((row) => ({
-          value: row.id,
-          label: [row.display_name ?? t("noName"), row.admission_no, row.class_section]
-            .filter(Boolean)
-            .join(" · "),
-        }));
+        return {
+          rows: page.data.map((row) => ({
+            value: row.id,
+            label: [row.display_name ?? t("noName"), row.admission_no, row.class_section]
+              .filter(Boolean)
+              .join(" · "),
+          })),
+          more: Boolean(page.next_cursor),
+        };
       }}
       onPick={(option) => onPick({ id: option.value, label: option.label })}
       renderError={(failure) => <ApiErrorAlert error={failure} />}

@@ -145,6 +145,8 @@ function LinkPanel({ partyId, onClose }: { partyId: string; onClose: () => void 
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [query, setQuery] = useState("");
   const [found, setFound] = useState<StudentSummary[] | null>(null);
+  const [more, setMore] = useState(false);
+  const tchoose = useTranslations("formKit.choose");
   const [searchError, setSearchError] = useState<unknown>(undefined);
   const [linked, setLinked] = useState<string | null>(null);
 
@@ -162,6 +164,7 @@ function LinkPanel({ partyId, onClose }: { partyId: string; onClose: () => void 
         api.POST("/api/v1/students/search", { body: { query: query.trim(), limit: 10 } }),
       );
       setFound(page.data);
+      setMore(Boolean(page.next_cursor));
     } catch (failure) {
       setSearchError(failure);
     }
@@ -256,6 +259,9 @@ function LinkPanel({ partyId, onClose }: { partyId: string; onClose: () => void 
                   ))}
                 </ul>
               )
+            ) : null}
+            {more && found && found.length > 0 ? (
+              <p className="text-sm text-ink-muted">{tchoose("cut", { shown: found.length })}</p>
             ) : null}
           </div>
         )}

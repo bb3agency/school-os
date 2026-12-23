@@ -395,7 +395,10 @@ export function NewChangeRequestScreen({ params }: { params: NewRequestParams })
                 const page = await unwrap(
                   api.POST("/api/v1/students/search", { body: { query, limit: 20 } }),
                 );
-                return page.data.map((item) => ({ value: item.id, label: studentLine(item) }));
+                return {
+                  rows: page.data.map((item) => ({ value: item.id, label: studentLine(item) })),
+                  more: Boolean(page.next_cursor),
+                };
               }}
               onPick={(option) => setStudentId(option.value)}
               renderError={(failure) => (

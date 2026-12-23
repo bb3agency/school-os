@@ -27,6 +27,12 @@ import { panelClasses, usePanelPlacement } from "./panel";
 
 const SEARCH_PAUSE_MS = 200;
 
+/** A server search that returns only its first matches says whether there are more. */
+export interface SearchAnswer<T> {
+  rows: readonly T[];
+  more: boolean;
+}
+
 interface CommonProps<T extends ChoiceOption> {
   label: string;
   hint?: ReactNode;
@@ -52,7 +58,7 @@ interface CommonProps<T extends ChoiceOption> {
    * with at least `minChars` letters; a late answer to older text is dropped. Put the text in a
    * POST body, never in a URL (SEC-008).
    */
-  search?: (query: string) => Promise<readonly T[]>;
+  search?: (query: string) => Promise<readonly T[] | SearchAnswer<T>>;
   minChars?: number;
 }
 
@@ -140,7 +146,7 @@ export function Combobox<T extends ChoiceOption>({
   const [typed, setTyped] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
-  const [found, setFound] = useState<{ query: string; rows: readonly T[] } | null>(null);
+  const [found, setFound] = useState<(SearchAnswer<T> & { query: string }) | null>(null);
   const [failure, setFailure] = useState<{ query: string; error: unknown } | null>(null);
 
   const chosen =
@@ -165,9 +171,9 @@ export function Combobox<T extends ChoiceOption>({
     const timer = window.setTimeout(() => {
       searchRef
         .current?.(query)
-        .then((rows) => {
+        .then((answer) => {
           if (stale) return;
-          setFound({ query, rows });
+          setFound({ query, ...("rows" in answer ? answer : { rows: answer, more: false }) });
           setFailure(null);
           setActive(0);
         })
@@ -188,6 +194,8 @@ export function Combobox<T extends ChoiceOption>({
   const rows: readonly T[] = search ? (answered ?? []) : matches;
   const shown = rows.slice(0, MAX_SHOWN);
   const hidden = rows.length - shown.length;
+  // FR-DDA-352: the server held some back; the person must not take these for all there are.
+  const cut = answered !== null && found !== null && found.more;
   const listOpen = open && shown.length > 0;
   const nothing = open && shown.length === 0 && (search ? answered !== null : true);
   const waiting = open && searching;
@@ -438,6 +446,10 @@ export function Combobox<T extends ChoiceOption>({
               {listOpen && hidden > 0 ? (
                 <p className="num border-t border-border px-3 pt-2 pb-1 text-xs text-ink-muted">
                   {t("more", { shown: shown.length, total: rows.length })}
+                </p>
+              ) : listOpen && cut ? (
+                <p className="num border-t border-border px-3 pt-2 pb-1 text-xs text-ink-muted">
+                  {t("cut", { shown: shown.length })}
                 </p>
               ) : null}
               {waiting ? (

@@ -571,6 +571,7 @@ function HeldBackPicker({
   onToggle: (id: string, label: string | null) => void;
 }) {
   const t = useTranslations("academicStructure.promotions");
+  const tchoose = useTranslations("formKit.choose");
   const tc = useTranslations("common");
   const api = useBffClient("staff");
   const searchId = useId();
@@ -578,7 +579,7 @@ function HeldBackPicker({
   const [query, setQuery] = useState("");
   const search = useApiMutation((text: string) => searchStudents(api, text, from.id));
   const inYear = new Set(sections.status === "ready" ? sections.data.map((row) => row.id) : []);
-  const results = (search.data ?? []).filter(
+  const results = (search.data?.rows ?? []).filter(
     (row) => row.section_id !== null && inYear.has(row.section_id),
   );
   const held = new Set(heldBack.map((row) => row.id));
@@ -626,6 +627,9 @@ function HeldBackPicker({
           <div role="status" aria-live="polite" className="text-sm">
             {search.isSuccess ? t("searchResults", { count: results.length }) : null}
           </div>
+          {search.data?.more && results.length > 0 ? (
+            <p className="text-sm text-ink-muted">{tchoose("cut", { shown: results.length })}</p>
+          ) : null}
           {results.length > 0 ? (
             <ul className="divide-y divide-border rounded-md border border-border">
               {results.map((student) => (

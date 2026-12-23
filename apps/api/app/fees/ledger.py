@@ -521,10 +521,14 @@ def search_accounts(
     rank = {sid: i for i, sid in enumerate(found)}
     named = parents.names_of(session, {a.student_id for a in accounts}) if data.query else {}
     out: list[AccountSummary] = []
+    more = page.next_cursor is not None
     for account in sorted(accounts, key=lambda a: rank.get(a.student_id, 0)):
         d = dues[account.id]
         if data.has_dues is not None and (d.balance > 0) != data.has_dues:
             continue
+        if len(out) >= limit:
+            more = True
+            break
         s = found[account.student_id]
         out.append(
             AccountSummary(
@@ -543,8 +547,9 @@ def search_accounts(
                 academic_year_label=labels.get(account.id),
             )
         )
-        if len(out) >= limit:
-            break
+    # FR-DDA-352: a short list with no word of it reads as "these are all the Sai Kumars".
+    if more:
+        out = [row.model_copy(update={"more_matches": True}) for row in out]
     return out
 
 
