@@ -83,6 +83,8 @@ beforeEach(() => {
         return info();
       }
       if (path === "/bff/auth/logout") {
+        if (network === "offline") throw new TypeError("Failed to fetch");
+        if (network === "5xx") return new Response(null, { status: 503 });
         serverState().ended = true;
         return Response.json({ redirect_to: logoutRedirect });
       }
@@ -439,6 +441,41 @@ describe("SessionControls (docs/07 §5.2 shared-PC mode)", () => {
     });
     expect(navigate).toHaveBeenCalledWith("/signed-out?reason=idle");
   });
+
+  it.each(["offline", "5xx"] as const)(
+    "FR-DDA-426: 'Sign out now' that did not reach the server (%s) does not say 'You are signed out'",
+    async (down) => {
+      vi.useFakeTimers({
+        toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"],
+      });
+      expiresInMs = 2 * MINUTE;
+      const navigate = vi.fn();
+      renderWithIntl(<SessionControls kind="staff" navigate={navigate} />);
+      await flush();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1_000);
+      });
+      const dialog = screen.getByRole("dialog");
+      const out = () => screen.getByRole("button", { name: messages.en.auth.idle.signOut });
+      network = down;
+      await act(async () => {
+        fireEvent.click(out());
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      // The session is still alive: the next person at this PC would have it.
+      expect(serverState().ended).toBe(false);
+      expect(navigate).not.toHaveBeenCalled();
+      expect(dialog).toHaveAttribute("open");
+      expect(screen.getByRole("alert")).toHaveTextContent(messages.en.auth.signOutFailed);
+      // Back on the line, the same button signs out.
+      network = "ok";
+      await act(async () => {
+        fireEvent.click(out());
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith("/signed-out?reason=idle"));
+    },
+  );
 
   describe("FR-UX-NAV-005: offline or a server error never signs out; only an ended session does", () => {
     const timers = {
