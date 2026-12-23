@@ -105,6 +105,26 @@ def test_broken_docx_fails_with_a_code(data: bytes, code: str) -> None:
     assert err.value.code == code
 
 
+@pytest.mark.parametrize("flags", ["encrypted", "unknown_compression"])
+def test_FR_DDA_440_a_docx_whose_part_cannot_be_opened_fails_with_a_code(flags: str) -> None:
+    import io
+    import zipfile
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr("word/document.xml", "<x/>")
+    data = bytearray(buf.getvalue())
+    local, central = data.find(b"PK\x03\x04"), data.find(b"PK\x01\x02")
+    if flags == "encrypted":
+        data[local + 6] |= 1
+        data[central + 8] |= 1
+    else:
+        data[local + 8] = data[central + 10] = 99
+    with pytest.raises(ExtractionFailed) as err:
+        extract_pages(bytes(data), DOCX_MIME, LIMITS)
+    assert err.value.code == "corrupt"
+
+
 def test_SEC_docx_without_document_part_is_refused() -> None:
     import io
     import zipfile

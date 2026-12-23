@@ -194,7 +194,13 @@ def _docx(data: bytes, limits: ExtractionConfig) -> list[ExtractedPage]:
         try:
             document = _read_part(archive, "word/document.xml", limits.max_xml_bytes)
             styles = _read_part(archive, "word/styles.xml", limits.max_xml_bytes)
-        except (zipfile.BadZipFile, zipfile.LargeZipFile, OSError, ValueError) as exc:
+        except (
+            zipfile.BadZipFile,
+            zipfile.LargeZipFile,
+            OSError,
+            ValueError,
+            RuntimeError,  # an encrypted member; NotImplementedError: unknown compression
+        ) as exc:
             raise ExtractionFailed("corrupt") from exc
     if document is None:
         raise ExtractionFailed("corrupt")
