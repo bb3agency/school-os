@@ -422,3 +422,15 @@ describe("delivery report (FR-MSG-017)", () => {
     expect(screen.getByText(en.broadcasts.finished)).toBeInTheDocument();
   });
 });
+
+describe("a class teacher's delivery report (FR-DDA-401)", () => {
+  it("FR-DDA-401: shows no cost when the API gives none (the cost is of the whole send)", async () => {
+    signedIn([READ]);
+    stub.routes[`GET /bff/api/v1/messaging/broadcasts/${BROADCAST}`] = () =>
+      Response.json(report({ broadcast: broadcast({ status: "done", estimated_cost_inr: null }) }));
+    renderWithIntl(<BroadcastReportScreen broadcastId={BROADCAST} />);
+    expect(await screen.findByRole("heading", { name: "Sports day", level: 1 })).toBeVisible();
+    expect(screen.getByText(/^Sent .*\.$/)).toBeInTheDocument();
+    expect(screen.queryByText(/Meta cost/)).not.toBeInTheDocument();
+  });
+});

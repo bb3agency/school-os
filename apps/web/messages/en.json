@@ -12296,6 +12296,7 @@
       "report": "Delivery report",
       "reportDescription": "How many parents got this notice, by class and section. Updates while sending.",
       "reportMeta": "Sent {when}. Estimated Meta cost {cost} incl. GST.",
+      "reportMetaSent": "Sent {when}.",
       "openNotice": "Open the notice",
       "bySection": "By class and section",
       "noSection": "Not in a section now",

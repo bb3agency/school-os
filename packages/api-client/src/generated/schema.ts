@@ -24625,16 +24625,25 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
-            /** Estimated Cost Inr */
-            estimated_cost_inr: string;
+            /**
+             * Estimated Cost Inr
+             * @description The whole send's estimate; null without school-wide message.read.
+             */
+            estimated_cost_inr: string | null;
             /**
              * Id
              * Format: uuid
              */
             id: string;
-            /** Language Fallbacks */
+            /**
+             * Language Fallbacks
+             * @description Zero without school-wide message.read.
+             */
             language_fallbacks: number;
-            /** Languages */
+            /**
+             * Languages
+             * @description Empty without school-wide message.read.
+             */
             languages: {
                 [key: string]: number;
             };
@@ -24645,9 +24654,15 @@ export interface components {
             notice_id: string;
             /** Notice Title */
             notice_title: string | null;
-            /** Queued */
+            /**
+             * Queued
+             * @description For a reader without school-wide message.read: messages to their students.
+             */
             queued: number;
-            /** Recipients */
+            /**
+             * Recipients
+             * @description For a reader without school-wide message.read: messages to their students.
+             */
             recipients: number;
             /**
              * Requested By
@@ -24658,7 +24673,10 @@ export interface components {
             resend: boolean;
             /** Section Ids */
             section_ids: string[];
-            /** Skipped */
+            /**
+             * Skipped
+             * @description Empty without school-wide message.read.
+             */
             skipped: {
                 [key: string]: number;
             };

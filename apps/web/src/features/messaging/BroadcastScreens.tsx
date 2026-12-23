@@ -292,6 +292,12 @@ export function BroadcastReportScreen({ broadcastId }: { broadcastId: string }) 
   );
   const sections: Loadable<readonly SectionRow[]> =
     report.status === "ready" ? { status: "ready", data: report.data.sections } : report;
+  // The cost is of the whole send, so a class teacher is not given it (FR-MSG-017).
+  const reportMeta = (broadcast: Broadcast): string => {
+    const when = formatDateTime(broadcast.confirmed_at ?? broadcast.created_at) ?? "";
+    const cost = formatInr(broadcast.estimated_cost_inr, locale);
+    return cost === null ? t("reportMetaSent", { when }) : t("reportMeta", { when, cost });
+  };
   const columns: ColumnV2<SectionRow>[] = [
     {
       key: "section",
@@ -336,14 +342,7 @@ export function BroadcastReportScreen({ broadcastId }: { broadcastId: string }) 
               <div>
                 <div className="space-y-3">
                   <DeliveryFigures broadcast={data.broadcast} />
-                  <p className="text-sm text-ink-muted">
-                    {t("reportMeta", {
-                      when:
-                        formatDateTime(data.broadcast.confirmed_at ?? data.broadcast.created_at) ??
-                        "",
-                      cost: formatInr(data.broadcast.estimated_cost_inr, locale) ?? "",
-                    })}
-                  </p>
+                  <p className="text-sm text-ink-muted">{reportMeta(data.broadcast)}</p>
                   <Link
                     href={`/notices/${data.broadcast.notice_id}`}
                     className="text-sm text-primary underline underline-offset-4"
