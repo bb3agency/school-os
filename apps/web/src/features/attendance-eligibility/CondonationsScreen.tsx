@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { DateField } from "@/components/form/DateField";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
@@ -14,10 +14,9 @@ import { TextField } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
 import { Value } from "@/components/ui/Value";
-import type { Locale } from "@/i18n/routing";
 import { useBffClient } from "@/lib/bff/query";
 import { useStaffCan } from "@/lib/bff/staff-me";
-import { formatCount, formatDate } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 import {
   ELIGIBILITY_KEYS,
   ELIGIBILITY_MANAGE,
@@ -137,7 +136,6 @@ function StatusDialog({ item, onClose }: { item: Condonation; onClose: () => voi
 export function CondonationsScreen() {
   const t = useTranslations("attendanceEligibility");
   const tc = useTranslations("common");
-  const locale = useLocale() as Locale;
   const api = useBffClient("staff");
   const can = useStaffCan();
   const manage = can(ELIGIBILITY_MANAGE);
@@ -284,7 +282,7 @@ export function CondonationsScreen() {
         <>
           {data ? (
             <p className="text-sm text-ink-muted">
-              {t("registerCount", { count: formatCount(data.total, locale) ?? "0" })}
+              {t("registerCount", { count: data.total })}
               {data.truncated ? ` ${t("registerTruncated")}` : null}
             </p>
           ) : null}

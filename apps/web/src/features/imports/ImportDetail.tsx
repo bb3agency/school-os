@@ -729,7 +729,7 @@ function CommitDialog({ batch }: { batch: ImportBatch }) {
             <p className="text-sm">
               {t("parents", {
                 parents: count(batch.stats.parents_new),
-                numbers: count(batch.stats.parent_numbers),
+                numbers: batch.stats.parent_numbers ?? 0,
               })}
             </p>
           ) : null}

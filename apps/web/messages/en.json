@@ -5267,7 +5267,7 @@
       "sourceLabel": "Source:",
       "skipErrors": "{errors, plural, one {Add only the valid rows and skip the # row with errors} other {Add only the valid rows and skip the # rows with errors}}",
       "undoNote": "You can undo this import within 24 hours if nothing was changed since.",
-      "parents": "Parents: {parents} added, {numbers} mobile numbers added. This signs nobody up for WhatsApp."
+      "parents": "Parents: {parents} added, {numbers, plural, one {# mobile number} other {# mobile numbers}} added. This signs nobody up for WhatsApp."
     },
     "revert": {
       "open": "Undo this import",
@@ -12539,7 +12539,7 @@
       },
       "check": "Check the message",
       "messageLabel": "Parents will get this message:",
-      "recipients": "{recipients} messages to {guardians} guardians.",
+      "recipients": "{recipients, plural, one {# message} other {# messages}} to {guardians, plural, one {# guardian} other {# guardians}}.",
       "sendsNow": "It goes out now.",
       "sendsAt": "It goes out at {when}.",
       "window": "Closure messages go out between {start} and {end}, also during quiet hours, never later.",
@@ -12752,8 +12752,8 @@
       "result": {
         "checked": "Checked, nothing saved yet",
         "done": "Saved",
-        "assigned": "{assigned} students put on, {charges} charges, {skipped} skipped, {credits} credits waiting for approval.",
-        "unassigned": "{ended} students taken off, {notAssigned} were not on it, {credits} credits waiting for approval:"
+        "assigned": "{assigned, plural, one {# student} other {# students}} put on, {charges, plural, one {# charge} other {# charges}}, {skipped} skipped, {credits, plural, one {# credit} other {# credits}} waiting for approval.",
+        "unassigned": "{ended, plural, one {# student} other {# students}} taken off, {notAssigned, plural, one {# was} other {# were}} not on it, {credits, plural, one {# credit} other {# credits}} waiting for approval:"
       },
       "picker": {
         "search": "Find a student",
@@ -15732,7 +15732,7 @@
       "containment": "What was done to stop it",
       "containmentNone": "Nothing recorded yet",
       "affected": "People listed for individual notices",
-      "affectedCounts": "{students} students, {guardians} guardians, {staff} staff",
+      "affectedCounts": "{students, plural, one {# student} other {# students}}, {guardians, plural, one {# guardian} other {# guardians}}, {staff} staff",
       "recorded": "Recorded",
       "factsTitle": "Facts",
       "factsDescription": "Shown only here; never in a log or a notification.",
@@ -15837,7 +15837,7 @@
       "countHint": "Count again after you change what is picked.",
       "count": "Count",
       "countAgain": "The picks changed. Count again to see the numbers.",
-      "result": "{students} children, {guardians} parents and guardians, {staff} staff",
+      "result": "{students, plural, one {# child} other {# children}}, {guardians, plural, one {# parent or guardian} other {# parents and guardians}}, {staff} staff",
       "use": "Use these counts"
     }
   },
@@ -16354,7 +16354,7 @@
     "slips": {
       "trigger": "Mark slips given",
       "title": "Mark slips given",
-      "description": "Records that today the verification slip was given to the parents of {count} students who must update Aadhaar.",
+      "description": "Records that today the verification slip was given to the parents of {count, plural, one {# student} other {# students}} who must update Aadhaar.",
       "confirm": "Mark slips given"
     },
     "errors": {
@@ -19057,7 +19057,7 @@
       "sentCounts": "{total} sent · {delivered} delivered or read · {failed} not delivered",
       "title": "Invite families on WhatsApp",
       "counting": "Counting who gets the invitation…",
-      "summary": "{recipients} messages to {guardians} parents about {students} students.",
+      "summary": "{recipients, plural, one {# message} other {# messages}} to {guardians, plural, one {# parent} other {# parents}} about {students, plural, one {# student} other {# students}}.",
       "leftOut": "Left out",
       "reasons": {
         "no_slot": "{count, plural, one {# student has no slot yet: make slots first} other {# students have no slot yet: make slots first}}",
@@ -19217,7 +19217,7 @@
       "open": "Tell invited families",
       "title": "Tell invited families the meeting is cancelled",
       "counting": "Counting the families who were invited…",
-      "summary": "{recipients} messages to the {invited} families who were invited.",
+      "summary": "{recipients, plural, one {# message} other {# messages}} to the {invited, plural, one {# family that was invited} other {# families who were invited}}.",
       "leftOut": "Left out",
       "reasons": {
         "left_section": "{count, plural, one {# parent whose child left the section} other {# parents whose child left the section}}",
@@ -20799,7 +20799,7 @@
     "printRegister": "Print the register",
     "registerInfoTitle": "Kept by the school",
     "registerInfoBody": "SchoolOS sends nothing to the board. Staff record when a request was sent and what the board decided.",
-    "registerCount": "{count} requests this year.",
+    "registerCount": "{count, plural, one {# request} other {# requests}} this year.",
     "registerTruncated": "Only the newest are shown.",
     "registerEmpty": "No condonation request is recorded this year.",
     "colReason": "Reason",

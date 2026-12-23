@@ -5267,7 +5267,7 @@
       "sourceLabel": "మూలం:",
       "skipErrors": "{errors, plural, one {సరైన వరుసలను మాత్రమే చేర్చి, తప్పులున్న # వరుసలను వదిలేయండి} other {సరైన వరుసలను మాత్రమే చేర్చి, తప్పులున్న # వరుసలను వదిలేయండి}}",
       "undoNote": "ఈలోగా ఏదీ మారకపోతే, ఈ దిగుమతిని 24 గంటల్లో రద్దు చేయవచ్చు.",
-      "parents": "తల్లిదండ్రులు: {parents} మంది, మొబైల్ నంబర్లు: {numbers} చేర్చబడతాయి. దీనితో ఎవరూ WhatsApp‌లో చేరరు."
+      "parents": "తల్లిదండ్రులు: {parents} మంది, మొబైల్ నంబర్లు: {numbers, plural, one {#} other {#}} చేర్చబడతాయి. దీనితో ఎవరూ WhatsApp‌లో చేరరు."
     },
     "revert": {
       "open": "ఈ దిగుమతిని రద్దు చేయండి",
@@ -12539,7 +12539,7 @@
       },
       "check": "సందేశం చూడండి",
       "messageLabel": "తల్లిదండ్రులకు ఈ సందేశం వస్తుంది:",
-      "recipients": "{guardians} సంరక్షకులకు {recipients} సందేశాలు.",
+      "recipients": "{guardians, plural, one {#} other {#}} సంరక్షకులకు {recipients, plural, one {#} other {#}} సందేశాలు.",
       "sendsNow": "ఇప్పుడే వెళ్తుంది.",
       "sendsAt": "{when} కి వెళ్తుంది.",
       "window": "సెలవు సందేశాలు {start} నుండి {end} మధ్య, నిశ్శబ్ద సమయంలో కూడా వెళ్తాయి, ఆ తర్వాత ఎప్పుడూ కాదు.",
@@ -12752,8 +12752,8 @@
       "result": {
         "checked": "తనిఖీ అయింది, ఇంకా ఏదీ సేవ్ కాలేదు",
         "done": "సేవ్ అయింది",
-        "assigned": "{assigned} విద్యార్థులు చేరారు, {charges} వసూళ్లు, {skipped} వదిలివేయబడ్డారు, {credits} జమలు ఆమోదం కోసం వేచి ఉన్నాయి.",
-        "unassigned": "{ended} విద్యార్థులు తీసివేయబడ్డారు, {notAssigned} మంది ఇందులో లేరు, {credits} జమలు ఆమోదం కోసం వేచి ఉన్నాయి:"
+        "assigned": "{assigned, plural, one {#} other {#}} విద్యార్థులు చేరారు, {charges, plural, one {#} other {#}} వసూళ్లు, {skipped} వదిలివేయబడ్డారు, {credits, plural, one {#} other {#}} జమలు ఆమోదం కోసం వేచి ఉన్నాయి.",
+        "unassigned": "{ended, plural, one {#} other {#}} విద్యార్థులు తీసివేయబడ్డారు, {notAssigned, plural, one {#} other {#}} మంది ఇందులో లేరు, {credits, plural, one {#} other {#}} జమలు ఆమోదం కోసం వేచి ఉన్నాయి:"
       },
       "picker": {
         "search": "విద్యార్థిని వెతకండి",
@@ -15732,7 +15732,7 @@
       "containment": "ఆపడానికి ఏమి చేశారు",
       "containmentNone": "ఇంకా ఏమీ నమోదు కాలేదు",
       "affected": "వ్యక్తిగత నోటీసుల కోసం జాబితాలో ఉన్నవారు",
-      "affectedCounts": "{students} విద్యార్థులు, {guardians} సంరక్షకులు, {staff} సిబ్బంది",
+      "affectedCounts": "{students, plural, one {#} other {#}} విద్యార్థులు, {guardians, plural, one {#} other {#}} సంరక్షకులు, {staff} సిబ్బంది",
       "recorded": "నమోదు చేశారు",
       "factsTitle": "వాస్తవాలు",
       "factsDescription": "ఇక్కడ మాత్రమే చూపబడతాయి; ఏ లాగ్ లేదా నోటిఫికేషన్‌లోనూ కాదు.",
@@ -15837,7 +15837,7 @@
       "countHint": "Count again after you change what is picked.",
       "count": "Count",
       "countAgain": "The picks changed. Count again to see the numbers.",
-      "result": "{students} children, {guardians} parents and guardians, {staff} staff",
+      "result": "{students, plural, one {#} other {#}} children, {guardians, plural, one {#} other {#}} parents and guardians, {staff} staff",
       "use": "Use these counts"
     }
   },
@@ -16354,7 +16354,7 @@
     "slips": {
       "trigger": "స్లిప్‌లు ఇచ్చినట్లు గుర్తించండి",
       "title": "స్లిప్‌లు ఇచ్చినట్లు గుర్తించండి",
-      "description": "ఆధార్ నవీకరించాల్సిన {count} మంది విద్యార్థుల తల్లిదండ్రులకు ఈరోజు ధృవీకరణ స్లిప్ ఇచ్చినట్లు నమోదు చేస్తుంది.",
+      "description": "ఆధార్ నవీకరించాల్సిన {count, plural, one {#} other {#}} మంది విద్యార్థుల తల్లిదండ్రులకు ఈరోజు ధృవీకరణ స్లిప్ ఇచ్చినట్లు నమోదు చేస్తుంది.",
       "confirm": "స్లిప్‌లు ఇచ్చినట్లు గుర్తించండి"
     },
     "errors": {
@@ -19057,7 +19057,7 @@
       "sentCounts": "{total} పంపబడ్డాయి · {delivered} చేరాయి లేదా చదివారు · {failed} చేరలేదు",
       "title": "వాట్సాప్‌లో కుటుంబాలను ఆహ్వానించండి",
       "counting": "ఆహ్వానం ఎవరికి వెళ్తుందో లెక్కిస్తోంది…",
-      "summary": "{students} విద్యార్థుల గురించి {guardians} తల్లిదండ్రులకు {recipients} సందేశాలు.",
+      "summary": "{students, plural, one {#} other {#}} విద్యార్థుల గురించి {guardians, plural, one {#} other {#}} తల్లిదండ్రులకు {recipients, plural, one {#} other {#}} సందేశాలు.",
       "leftOut": "వదిలివేయబడినవారు",
       "reasons": {
         "no_slot": "{count, plural, one {# విద్యార్థులకు ఇంకా సమయం లేదు: ముందు సమయాలు చేయండి} other {# విద్యార్థులకు ఇంకా సమయం లేదు: ముందు సమయాలు చేయండి}}",
@@ -19217,7 +19217,7 @@
       "open": "ఆహ్వానించిన కుటుంబాలకు తెలియజేయండి",
       "title": "సమావేశం రద్దయిందని ఆహ్వానించిన కుటుంబాలకు తెలియజేయండి",
       "counting": "ఆహ్వానించిన కుటుంబాలను లెక్కిస్తున్నాం…",
-      "summary": "ఆహ్వానించిన {invited} కుటుంబాలకు {recipients} సందేశాలు.",
+      "summary": "ఆహ్వానించిన {invited, plural, one {#} other {#}} కుటుంబాలకు {recipients, plural, one {#} other {#}} సందేశాలు.",
       "leftOut": "వదిలివేసినవి",
       "reasons": {
         "left_section": "{count, plural, one {# తల్లిదండ్రుల పిల్లలు సెక్షన్ వదిలి వెళ్లారు} other {# తల్లిదండ్రుల పిల్లలు సెక్షన్ వదిలి వెళ్లారు}}",
@@ -20799,7 +20799,7 @@
     "printRegister": "రిజిస్టర్ ముద్రించండి",
     "registerInfoTitle": "పాఠశాల ఉంచుతుంది",
     "registerInfoBody": "SchoolOS బోర్డుకు ఏదీ పంపదు. అభ్యర్థన ఎప్పుడు పంపారో, బోర్డు ఏమి నిర్ణయించిందో సిబ్బంది నమోదు చేస్తారు.",
-    "registerCount": "ఈ సంవత్సరం {count} అభ్యర్థనలు.",
+    "registerCount": "ఈ సంవత్సరం {count, plural, one {#} other {#}} అభ్యర్థనలు.",
     "registerTruncated": "కొత్తవి మాత్రమే చూపబడ్డాయి.",
     "registerEmpty": "ఈ సంవత్సరం మినహాయింపు అభ్యర్థన నమోదు కాలేదు.",
     "colReason": "కారణం",

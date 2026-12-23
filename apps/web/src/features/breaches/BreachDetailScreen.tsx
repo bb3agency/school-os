@@ -222,8 +222,8 @@ function Facts({ breach }: { breach: BreachDetail }) {
       value: (
         <span className="num">
           {t("affectedCounts", {
-            students: formatCount(breach.affected.students, locale) ?? "0",
-            guardians: formatCount(breach.affected.guardians, locale) ?? "0",
+            students: breach.affected.students ?? 0,
+            guardians: breach.affected.guardians ?? 0,
             staff: formatCount(breach.affected.staff, locale) ?? "0",
           })}
         </span>

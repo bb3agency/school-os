@@ -412,8 +412,8 @@ export function AffectedPicker({
               ) : counts ? (
                 <p className="text-sm font-semibold">
                   {t("result", {
-                    students: fmt(counts.students),
-                    guardians: fmt(counts.guardians),
+                    students: counts.students,
+                    guardians: counts.guardians,
                     staff: fmt(counts.staff),
                   })}
                 </p>
