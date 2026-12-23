@@ -98,7 +98,12 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-type ShellProps = { permissions: readonly string[] | null; canSwitchSchool: boolean };
+type ShellProps = {
+  permissions: readonly string[] | null;
+  canSwitchSchool: boolean;
+  paused?: boolean;
+  topbarActions?: ReactNode;
+};
 
 /** WP-04: the area layouts wrap their shell in `<ClientMessages scope=…>`; the shell is inside. */
 function shellOf(element: unknown): ReactElement {
@@ -132,6 +137,29 @@ describe("school layout reads /me from the server (FR-IAM-013)", () => {
     expect(call?.headers.get("x-service-token")).toMatch(/^ey/);
     expect(JSON.stringify(element.props)).not.toContain("access-token-synthetic");
   });
+
+  it.each(["suspended", "offboarding"])(
+    "FR-DDA-361: tells the shell a %s school is paused, with no bell and no other questions",
+    async (status) => {
+      await signInDirect("staff", HARNESS_TENANT);
+      // /me answers the owner of a paused school with all their permissions.
+      h.setApi((request) =>
+        new URL(request.url).pathname === "/api/v1/me"
+          ? json({
+              ...HARNESS_ME,
+              roles: ["owner"],
+              permissions: ["tenant.billing.read", "tenant.export_all", "finance.read"],
+              tenant_status: status,
+            })
+          : defaultApi(request),
+      );
+      const element = shellOf(await SchoolLayout({ children: "x" })) as ReactElement<ShellProps>;
+      expect(element.props.paused).toBe(true);
+      expect(element.props.topbarActions).toBeNull();
+      const paths = h.apiCalls.map((r) => new URL(r.url).pathname);
+      expect(paths.filter((p) => p.includes("/fees/"))).toEqual([]);
+    },
+  );
 
   it("names the active school in the sidebar and passes who is signed in (docs/17 §5.2)", async () => {
     await signInDirect("staff", HARNESS_TENANT);

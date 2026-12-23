@@ -876,6 +876,7 @@ def me(session: Session, ctx: UserContext, *, tenant_ids: Sequence[uuid.UUID]) -
         preferred_language=output_language(user.preferred_language),  # ADR-0036
         roles=sorted(ctx.roles),
         permissions=sorted(ctx.permissions),
+        scoped_permissions=[] if ctx.scopes.school else sorted(ctx.scoped_permissions),
         scopes=scopes,
         mfa=ctx.mfa,
         tenant_ids=sorted(set(tenant_ids), key=str),

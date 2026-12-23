@@ -22151,6 +22151,11 @@ export interface components {
             preferred_language: "en" | "te";
             /** Roles */
             roles: string[];
+            /**
+             * Scoped Permissions
+             * @description The permissions among `permissions` held only for the classes and sections in `scopes`; screens offer only those there (FR-IAM-040).
+             */
+            scoped_permissions?: string[];
             /** Scopes */
             scopes: components["schemas"]["ScopeOut"][];
             settings: components["schemas"]["SessionSettingsOut"];

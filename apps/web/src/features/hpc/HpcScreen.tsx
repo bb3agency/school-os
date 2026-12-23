@@ -103,6 +103,7 @@ export function HpcScreen() {
                     />
                     <SectionPicker
                       yearId={year}
+                      permission="hpc.read"
                       value={section}
                       onChange={(id) => leave(() => setSection(id))}
                       label={t("section")}

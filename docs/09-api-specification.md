@@ -170,7 +170,7 @@ The `/me/*` writes except the last answer `428 step_up_required` when the person
 ### Identity & session
 | Method | Path | Permission | Notes |
 |---|---|---|---|
-| GET | `/me` | any active member (`session.authenticated`) | User in the active school: roles, effective permissions, scopes, language, the schools they can switch to and `settings` the web applies to the session: `idle_timeout_minutes` (5–30), `date_format`, `languages` (FR-TEN-012, FR-IAM-003; also on `POST /me/active-tenant`) |
+| GET | `/me` | any active member (`session.authenticated`) | User in the active school: roles, effective permissions, `scoped_permissions` (those held only for the classes in `scopes`, FR-IAM-040), scopes, language, the schools they can switch to and `settings` the web applies to the session: `idle_timeout_minutes` (5–30), `date_format`, `languages` (FR-TEN-012, FR-IAM-003; also on `POST /me/active-tenant`) |
 | GET | `/me/schools` | authenticated, no active school needed | Schools the user can work in, for the school picker (FR-IAM-013) |
 | POST | `/me/accept-invitations` | authenticated, no active school needed | Activates a brand-new account's only invitation (ADR-0019; DL-09); the BFF calls it after sign-in, before `/me/login-event` |
 | GET | `/me/invitations` · POST `/me/invitations/{membership_id}/accept` · POST `/me/invitations/{membership_id}/decline` | authenticated (staff), no active school needed | The caller's own open invitations; an invitation to an existing account is answered only here (`404 invitation_not_found` otherwise, also when it was withdrawn because another school or SchoolOS gave the account a new password or took its authenticator off after it was sent: FR-ACC-074, FR-ACC-075; ADR-0023 amendment, DL-09) (**built**) |

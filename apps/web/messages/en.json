@@ -14468,6 +14468,7 @@
       "notConnectedTitle": "Online payments are not connected",
       "notConnectedBody": "Autopay uses the school's online payment account. Connect it first.",
       "notConnectedLink": "Go to Online payments",
+      "notConnectedOwner": "The owner connects it in Settings > Online payments.",
       "schoolSwitch": "Offer UPI Autopay to parents",
       "schoolSwitchHint": "The bank tells the parent at least {hours} hours before each debit. SchoolOS asks for the debit {days} days before the due date and tries at most {attempts} times.",
       "plansTitle": "Fee plans with Autopay",

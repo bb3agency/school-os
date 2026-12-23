@@ -141,18 +141,22 @@ export function YearPicker({
 
 /**
  * Sections of the current year (or `yearId`) the user can see (class teachers: their own). One
- * section is chosen by itself once loaded; several are left to pick (FR-UX-SEL-001).
+ * section is chosen by itself once loaded; several are left to pick (FR-UX-SEL-001). With
+ * `permission`, a person whose other role lists every section is offered only those the screen's
+ * permission reaches (GET /me `scoped_permissions`, FR-IAM-040).
  */
 export function SectionPicker({
   value,
   onChange,
   label,
   yearId = "",
+  permission,
 }: {
   value: string;
   onChange: (id: string) => void;
   label: string;
   yearId?: string;
+  permission?: string;
 }) {
   const t = useTranslations("insights");
   const { sections, loading, failed } = useSectionOptions(yearId);
@@ -160,8 +164,13 @@ export function SectionPicker({
   // (marks: a subject teacher's allocated sections), and nothing is chosen before that.
   const me = useStaffMeQuery();
   const meLoaded = me.data !== undefined;
+  const scopes =
+    permission && me.data?.scoped_permissions?.includes(permission) ? me.data.scopes : null;
+  const offered = scopes
+    ? sections.filter((s) => scopes.some((scope) => scope.ref === s.id || scope.ref === s.classId))
+    : sections;
   useSoleOption(
-    sections.map((s) => s.id),
+    offered.map((s) => s.id),
     // A list that did not arrive is no list: after "Try again" the one section is chosen (FR-SHW-065).
     !loading && !failed && meLoaded,
     value,
@@ -176,7 +185,7 @@ export function SectionPicker({
       disabled={loading}
       placeholder={t("chooseSection")}
       onChange={(event) => onChange(event.target.value)}
-      options={sections.map((s) => ({ value: s.id, label: s.label }))}
+      options={offered.map((s) => ({ value: s.id, label: s.label }))}
     />
   );
 }

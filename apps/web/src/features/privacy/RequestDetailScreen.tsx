@@ -423,6 +423,8 @@ function CorrectionPanel({ request }: { request: PrivacyRequest }) {
   const can = useStaffCan();
   const open = isOpen(request.status);
   const manage = can(PRIVACY_MANAGE) && open;
+  // An auditor reads privacy requests but not correction requests (GET /change-requests/{id}).
+  const mayOpen = can(["student.identity_change.request", "student.identity_change.approve"]);
   return (
     <Card title={t("title")} description={t("description")}>
       <div className="space-y-3">
@@ -432,12 +434,16 @@ function CorrectionPanel({ request }: { request: PrivacyRequest }) {
           <ul className="space-y-2">
             {request.links.map((link) => (
               <li key={link.target_id} className="flex flex-wrap items-center gap-2">
-                <Link
-                  href={`/change-requests/${link.target_id}`}
-                  className="font-semibold text-primary underline-offset-4 hover:underline"
-                >
-                  {t("changeRequest")}
-                </Link>
+                {mayOpen ? (
+                  <Link
+                    href={`/change-requests/${link.target_id}`}
+                    className="font-semibold text-primary underline-offset-4 hover:underline"
+                  >
+                    {t("changeRequest")}
+                  </Link>
+                ) : (
+                  <span className="font-semibold text-ink">{t("changeRequest")}</span>
+                )}
                 <span className="num text-sm text-ink-muted">{formatDate(link.created_at)}</span>
                 {link.status ? (
                   <Pill variant={link.status === "pending" ? "progress" : "tag"} size="sm">

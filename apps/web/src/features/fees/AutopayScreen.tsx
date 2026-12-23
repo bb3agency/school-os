@@ -46,6 +46,8 @@ function SwitchesCard({ settings }: { settings: AutopaySettings }) {
   const can = useStaffCan();
   const api = useBffClient("staff");
   const manage = can(MANAGE);
+  // Settings > Online payments opens for these; the counter reads autopay but not that page.
+  const canPayments = can(["payments.configure", "finance.read"]);
   const school = useApiMutation(
     (enabled: boolean) =>
       unwrap(
@@ -73,9 +75,16 @@ function SwitchesCard({ settings }: { settings: AutopaySettings }) {
         {!settings.payments_connected ? (
           <Alert tone="warning" title={t("notConnectedTitle")}>
             {t("notConnectedBody")}{" "}
-            <Link href="/settings/payments" className="font-semibold underline underline-offset-4">
-              {t("notConnectedLink")}
-            </Link>
+            {canPayments ? (
+              <Link
+                href="/settings/payments"
+                className="font-semibold underline underline-offset-4"
+              >
+                {t("notConnectedLink")}
+              </Link>
+            ) : (
+              t("notConnectedOwner")
+            )}
           </Alert>
         ) : null}
         <Toggle

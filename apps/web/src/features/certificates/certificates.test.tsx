@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { notificationHref } from "@/features/notifications/data";
 import { installBffStub, page, problem, uninstallBffStub, type BffStub } from "@/test/bff-stub";
 import { expectPollStops, expectPollsThroughTransient, failSecondRead } from "@/test/poll";
-import { intlErrors, renderWithIntl } from "@/test/render";
+import { intlErrors, messages, renderWithIntl } from "@/test/render";
 import { me, ME_MEMBERSHIP, OTHER_MEMBERSHIP, STUDENT } from "@/test/school-fixtures";
 import {
   CertificateDetailScreen,
@@ -644,6 +644,14 @@ describe("certificate detail (US-1102..US-1107)", () => {
     detail([READ, ISSUE], issued({ status: "cancelled", pdf_status: "failed" }));
     renderWithIntl(<CertificateDetailScreen certificateId={CERT} />);
     expect((await screen.findAllByText("Cancelled")).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: "Make the PDF again" })).toBeNull();
+  });
+
+  it("FR-DDA-364: who cannot issue is not offered to make a failed PDF again", async () => {
+    // The owner and the auditor read certificates; POST .../render needs certificate.issue.
+    detail([READ, APPROVE], issued({ pdf_status: "failed" }));
+    renderWithIntl(<CertificateDetailScreen certificateId={CERT} />);
+    expect(await screen.findByText(messages.en.certificates.detail.printBody)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Make the PDF again" })).toBeNull();
   });
 

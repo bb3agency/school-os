@@ -974,6 +974,7 @@ export function MarksScreen() {
                   />
                   <SectionPicker
                     yearId={year}
+                    permission="marks.read"
                     label={t("section")}
                     value={section}
                     onChange={setSection}

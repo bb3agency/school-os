@@ -13,7 +13,7 @@ import { messages, renderWithIntl } from "@/test/render";
 import { NewRequestScreen, buildRequestSchema, toCreateBody } from "./NewRequestScreen";
 import { NoticesScreen, buildNoticeSchema, recordNotice } from "./NoticesScreen";
 import { PrivacyContactFooter } from "./PrivacyContactFooter";
-import { privacyContactSchema } from "./PrivacySettingsScreen";
+import { PrivacySettingsScreen, privacyContactSchema } from "./PrivacySettingsScreen";
 import { RequestDetailScreen, canWithdraw, workPatch } from "./RequestDetailScreen";
 import { RequestsScreen } from "./RequestsScreen";
 import {
@@ -477,6 +477,48 @@ describe("US-2606 erasure plan", () => {
     expect(
       within(dialog).getByText(/12 records in 1 kind of record will be erased for good/),
     ).toBeInTheDocument();
+  });
+});
+
+describe("links a privacy reader is not offered (they would refuse)", () => {
+  const AUDITOR = ["privacy.read"];
+
+  it("FR-DDA-362: record classes link to the retention settings only for who may open them", async () => {
+    stub.routes["GET /bff/api/v1/privacy/record-classes"] = () => Response.json({ data: [] });
+    const retention = messages.en.privacy.recordClasses.retentionLink;
+    staff(AUDITOR);
+    const first = renderWithIntl(<PrivacySettingsScreen />);
+    await screen.findByRole("heading", { name: messages.en.privacy.recordClasses.title });
+    expect(screen.queryByRole("link", { name: retention })).toBeNull();
+    first.unmount();
+
+    staff([...AUDITOR, "tenant.settings.manage"]);
+    renderWithIntl(<PrivacySettingsScreen />);
+    expect(await screen.findByRole("link", { name: retention })).toHaveAttribute(
+      "href",
+      "/settings/retention",
+    );
+  });
+
+  it("FR-DDA-363: a linked correction request opens only for who may read it", async () => {
+    const links: PrivacyRequest["links"] = [
+      { link_kind: "change_request", target_id: ID.doc, created_at: NOW, status: "pending" },
+    ];
+    stub.routes[`GET /bff/api/v1/privacy/requests/${REQUEST}`] = () =>
+      Response.json(detail({ kind: "correction", report: null, links }));
+    const name = messages.en.privacy.correction.changeRequest;
+    staff(AUDITOR);
+    const first = renderWithIntl(<RequestDetailScreen requestId={REQUEST} />);
+    expect(await screen.findByText(name)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name })).toBeNull();
+    first.unmount();
+
+    staff([...AUDITOR, "student.identity_change.request"]);
+    renderWithIntl(<RequestDetailScreen requestId={REQUEST} />);
+    expect(await screen.findByRole("link", { name })).toHaveAttribute(
+      "href",
+      `/change-requests/${ID.doc}`,
+    );
   });
 });
 

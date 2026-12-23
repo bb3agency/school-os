@@ -91418,6 +91418,14 @@
             "title": "Roles",
             "type": "array"
           },
+          "scoped_permissions": {
+            "description": "The permissions among `permissions` held only for the classes and sections in `scopes`; screens offer only those there (FR-IAM-040).",
+            "items": {
+              "type": "string"
+            },
+            "title": "Scoped Permissions",
+            "type": "array"
+          },
           "scopes": {
             "items": {
               "$ref": "#/components/schemas/ScopeOut"

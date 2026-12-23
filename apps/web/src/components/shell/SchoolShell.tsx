@@ -902,6 +902,18 @@ function allowedFor(
 }
 
 /**
+ * What still opens while the school is paused (suspended or offboarding; BR-08, docs/16 §5.5):
+ * home, which then asks nothing, the two pages whose calls stay allowed, and the person's own
+ * account. Every other school route answers 403 tenant_suspended, so nothing else is offered.
+ */
+const PAUSED_PAGES: ReadonlySet<string> = new Set([
+  "/",
+  "/settings/billing",
+  "/settings/data-export",
+  "/account",
+]);
+
+/**
  * School office console chrome (AppShell, docs/17 §5.2): one sidebar with the school, the
  * grouped menu and the signed-in account; a top bar with the bell and the language switch.
  * `permissions` (from GET /me) hides menu items the user cannot use; null shows all.
@@ -916,6 +928,7 @@ export function SchoolShell({
   canSwitchSchool = false,
   languages = null,
   features = {},
+  paused = false,
   banner,
 }: {
   children: ReactNode;
@@ -931,14 +944,19 @@ export function SchoolShell({
   languages?: readonly string[] | null;
   /** Features switched on for this school; items of a feature that is off are hidden. */
   features?: SchoolFeatures;
+  /** The school is suspended or offboarding (GET /me `tenant_status`): only PAUSED_PAGES. */
+  paused?: boolean;
   /** Platform announcements (FR-PLT-026), shown above the page. */
   banner?: ReactNode;
 }) {
   const t = useTranslations();
   const tr = useTranslations("school.users.roles");
-  const allowed = (item: Pick<SchoolNavItem, "permission" | "feature">) =>
-    allowedFor(item, permissions, features);
-  const visible = visibleSchoolNav(schoolNavGroups(t), permissions, features);
+  const open = (item: { href: string }) => !paused || PAUSED_PAGES.has(item.href);
+  const allowed = (item: Pick<SchoolNavItem, "href" | "permission" | "feature">) =>
+    open(item) && allowedFor(item, permissions, features);
+  const visible = visibleSchoolNav(schoolNavGroups(t), permissions, features)
+    .map((group) => ({ ...group, items: group.items.filter(open) }))
+    .filter((group) => group.items.length > 0);
   const sections: NavSection[] = visible.map((group) => ({
     id: group.id,
     label: t(`school.nav.sections.${group.id}` as "school.nav.sections.overview"),
@@ -971,7 +989,8 @@ export function SchoolShell({
     icon: page.icon,
     words: page.words,
   }));
-  const held = (permission: string) => permissions?.includes(permission) === true;
+  // A paused school has no records to look up.
+  const held = (permission: string) => !paused && permissions?.includes(permission) === true;
   const bottomBar = bottomBarFor(account?.roles, sections);
   // System roles by name ("Principal, Class teacher"); custom roles have no fixed label here.
   const role =
@@ -1042,7 +1061,8 @@ export function SchoolShell({
         </>
       }
       banner={banner}
-      closed={closedPages(permissions)}
+      // A paused school closes nothing: its banner says why, not "your role".
+      closed={paused ? [] : closedPages(permissions)}
     >
       {children}
     </AppShell>

@@ -827,6 +827,7 @@ export function AttendanceScreen() {
                   <SectionPicker
                     key={past ? year : "current"}
                     label={t("section")}
+                    permission="attendance.read"
                     value={shown}
                     yearId={past ? year : ""}
                     onChange={(id) => (past ? setPastSection(id) : guard(() => setSection(id)))}
