@@ -44,7 +44,7 @@ def test_FR_DDA_474_downgrade_with_closure_messages(
 
     with admin.connect() as c:
         assert c.execute(text("SELECT count(*) FROM msg.messages")).scalar_one() == 0
-        forced = c.execute(
+        forced: bool = c.execute(
             text("SELECT relforcerowsecurity FROM pg_class WHERE oid = 'msg.messages'::regclass")
         ).scalar_one()
     admin.dispose()

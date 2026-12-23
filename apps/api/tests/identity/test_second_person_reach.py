@@ -41,11 +41,11 @@ def test_FR_DDA_413_an_office_admin_cannot_make_up_an_accountant(
     assert batch.json()["results"][0]["code"] == "role_not_grantable", batch.text
     assert batch.json()["results"][0]["credential"] is None
     assert len(W.audit_events(admin_engine, office.tenant_id)) == before
-    roles = {r["key"]: r for r in office.call("GET", "/api/v1/roles?limit=200").json()["data"]}
-    assert roles["accountant"]["grantable"] is False
-    assert roles["auditor_readonly"]["grantable"] is False
+    listed = {r["key"]: r for r in office.call("GET", "/api/v1/roles?limit=200").json()["data"]}
+    assert listed["accountant"]["grantable"] is False
+    assert listed["auditor_readonly"]["grantable"] is False
     for key in ("office_staff", "exam_coordinator", "class_teacher", "teacher"):
-        assert roles[key]["grantable"] is True, key
+        assert listed[key]["grantable"] is True, key
 
 
 def test_FR_DDA_413_an_office_admin_cannot_take_over_an_accountants_sign_in(

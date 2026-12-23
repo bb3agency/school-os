@@ -11,8 +11,9 @@ import pytest
 from sqlalchemy import Engine, text
 
 from app.core.db import tenant_session
-from app.dq import checks, engine
+from app.dq import matching
 from app.dq import service as dq
+from app.dq.profiles import load_engine_config
 from app.students import service as students
 from app.students.schemas import StudentCreate
 
@@ -48,15 +49,15 @@ def test_FR_DDA_561_a_long_duplicate_comparison_still_finishes_the_check(
     long time with no database traffic. The run must finish, not lose its connection to
     ``idle_in_transaction_session_timeout`` (30 s for sos_app; 1 s here)."""
     ids = [_same_birthday(world.a, "Pothineni Sravani Devi") for _ in range(4)]
-    real = checks.classify
+    real = matching.classify
 
     def slow(*args: Any, **kwargs: Any) -> Any:
         time.sleep(CLASSIFY_SECONDS)  # stands for the thousands of pairs of a large school
         return real(*args, **kwargs)
 
-    config = engine.load_engine_config().model_copy(update={"keepalive_seconds": 0.1})
-    monkeypatch.setattr(engine, "load_engine_config", lambda: config)
-    monkeypatch.setattr(checks, "classify", slow)
+    config = load_engine_config().model_copy(update={"keepalive_seconds": 0.1})
+    monkeypatch.setattr("app.dq.engine.load_engine_config", lambda: config)
+    monkeypatch.setattr("app.dq.checks.classify", slow)
 
     ctx = DS.ctx(world.a)
     with tenant_session(world.a.tenant_id, ctx.user_id) as db:

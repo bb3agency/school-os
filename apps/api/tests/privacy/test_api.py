@@ -599,7 +599,7 @@ def test_FR_DDA_325_a_request_due_today_is_not_called_due_tomorrow(school: Any, 
         )
         assert service.notify_due(db) >= 1
     with tenant_session(school.tenant_id) as db:
-        params = db.execute(
+        params: Any = db.execute(
             text(
                 "SELECT params FROM ops.notifications "
                 "WHERE template_key = 'privacy.requests_due' LIMIT 1"

@@ -42,13 +42,17 @@ def test_FR_DDA_326_the_access_report_shows_the_day_in_india(
         subject_id=uuid.uuid4(),
     )
     batch = SimpleNamespace(period="annual", generated_at=JUNE, status="approved")
-    monkeypatch.setattr(subjects.yrepo, "results_of_student", lambda *a, **k: [row])
-    monkeypatch.setattr(subjects.erepo, "condonations_of_student", lambda *a, **k: [row])
-    monkeypatch.setattr(subjects.lrepo, "letters_of_student", lambda *a, **k: [row])
-    monkeypatch.setattr(subjects.rrepo, "results_of_student", lambda *a, **k: [])
-    monkeypatch.setattr(subjects.srepo, "subjects_by_id", lambda *a, **k: {})
-    monkeypatch.setattr(subjects.rrepo, "remarks_of_student", lambda *a, **k: [row])
-    monkeypatch.setattr(subjects.rrepo, "cards_with_batches_of_student", lambda *a: [(row, batch)])
+    monkeypatch.setattr("app.academics.subjects.yrepo.results_of_student", lambda *a, **k: [row])
+    monkeypatch.setattr(
+        "app.academics.subjects.erepo.condonations_of_student", lambda *a, **k: [row]
+    )
+    monkeypatch.setattr("app.academics.subjects.lrepo.letters_of_student", lambda *a, **k: [row])
+    monkeypatch.setattr("app.academics.subjects.rrepo.results_of_student", lambda *a, **k: [])
+    monkeypatch.setattr("app.academics.subjects.srepo.subjects_by_id", lambda *a, **k: {})
+    monkeypatch.setattr("app.academics.subjects.rrepo.remarks_of_student", lambda *a, **k: [row])
+    monkeypatch.setattr(
+        "app.academics.subjects.rrepo.cards_with_batches_of_student", lambda *a: [(row, batch)]
+    )
     session: Any = None
     subject = Subject("student", uuid.uuid4())
 

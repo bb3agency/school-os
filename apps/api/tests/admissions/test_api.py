@@ -1171,7 +1171,7 @@ def test_FR_DDA_161_follow_up_reminder_counts_every_follow_up_the_person_has_due
         )
     assert service.send_reminders(school.tenant_id) == 1
     with admin_engine.connect() as c:
-        params = c.execute(
+        params: Any = c.execute(
             text(
                 "SELECT params FROM ops.notifications WHERE tenant_id = :t "
                 "AND template_key = 'admissions.follow_up.due' AND recipient_membership_id = :m"
