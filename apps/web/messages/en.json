@@ -5268,7 +5268,7 @@
       "sourceLabel": "Source:",
       "skipErrors": "{errors, plural, one {Add only the valid rows and skip the # row with errors} other {Add only the valid rows and skip the # rows with errors}}",
       "undoNote": "You can undo this import within 24 hours if nothing was changed since.",
-      "parents": "Parents: {parents} added, {numbers} mobile numbers added. This signs nobody up for WhatsApp."
+      "parents": "Parents: {parents} added, {numbers, plural, one {# mobile number} other {# mobile numbers}} added. This signs nobody up for WhatsApp."
     },
     "revert": {
       "open": "Undo this import",
@@ -9505,7 +9505,7 @@
       },
       "no_current_academic_year": {
         "title": "Set the current academic year first",
-        "body": "Serial numbers run per academic year. Mark one year as current in Settings, School structure."
+        "body": "Serial numbers run per academic year. Mark one year as current in School admin > School structure."
       },
       "pdf_not_ready": {
         "title": "The PDF is still being made",
@@ -11148,7 +11148,7 @@
       },
       "no_current_year": {
         "title": "No current academic year",
-        "body": "Ask the office admin to set the current academic year in Settings, then try again."
+        "body": "Ask the office admin to set the current academic year in School admin > School structure, then try again."
       },
       "review_not_after_today": "Choose a review date after today.",
       "review_too_far": "Choose a review date within the next 60 days."
@@ -12541,7 +12541,7 @@
       },
       "check": "Check the message",
       "messageLabel": "Parents will get this message:",
-      "recipients": "{recipients} messages to {guardians} guardians.",
+      "recipients": "{recipients, plural, one {# message} other {# messages}} to {guardians, plural, one {# guardian} other {# guardians}}.",
       "sendsNow": "It goes out now.",
       "sendsAt": "It goes out at {when}.",
       "window": "Closure messages go out between {start} and {end}, also during quiet hours, never later.",
@@ -12588,7 +12588,7 @@
       "calendarAdded": "{marks, plural, =0 {These days are a holiday in the school calendar now.} one {These days are a holiday in the school calendar now; # attendance mark on them no longer counts.} other {These days are a holiday in the school calendar now; # attendance marks on them no longer count.}}",
       "calendarAlready": "The school calendar already has an entry on these days.",
       "calendarPartly": "{count, plural, one {This day already had an entry: {dates}. It was left as it is.} other {These days already had an entry: {dates}. They were left as they are.}}",
-      "calendarFailed": "The message is on its way, but the days could not be put in the school calendar. Add them in Settings, School calendar."
+      "calendarFailed": "The message is on its way, but the days could not be put in the school calendar. Add them in School admin > School structure > School calendar."
     },
     "contacts": {
       "open": "Number changes",
@@ -12596,7 +12596,7 @@
       "description": "Parents who asked to use a new WhatsApp number, and numbers where messages keep failing. A number changes only when you approve it.",
       "noAccessTitle": "You cannot see number changes",
       "noAccessBody": "Ask the office or the principal for access.",
-      "off": "Number change requests are off. Turn them on in Settings → WhatsApp.",
+      "off": "Number change requests are off. Turn them on in School admin > WhatsApp.",
       "pendingTitle": "Waiting for a decision",
       "pendingCaption": "Requests to change a WhatsApp number",
       "pendingEmptyTitle": "No requests waiting",
@@ -12754,8 +12754,8 @@
       "result": {
         "checked": "Checked, nothing saved yet",
         "done": "Saved",
-        "assigned": "{assigned} students put on, {charges} charges, {skipped} skipped, {credits} credits waiting for approval.",
-        "unassigned": "{ended} students taken off, {notAssigned} were not on it, {credits} credits waiting for approval:"
+        "assigned": "{assigned, plural, one {# student} other {# students}} put on, {charges, plural, one {# charge} other {# charges}}, {skipped} skipped, {credits, plural, one {# credit} other {# credits}} waiting for approval.",
+        "unassigned": "{ended, plural, one {# student} other {# students}} taken off, {notAssigned, plural, one {# was} other {# were}} not on it, {credits, plural, one {# credit} other {# credits}} waiting for approval:"
       },
       "picker": {
         "search": "Find a student",
@@ -12984,7 +12984,7 @@
       "upi": {
         "showQr": "Show the school's UPI QR",
         "hideQr": "Hide the QR",
-        "noQr": "The school's UPI QR is not set yet. The accountant adds it in Settings > UPI QR.",
+        "noQr": "The school's UPI QR is not set yet. The accountant adds it in School admin > UPI QR.",
         "inUse": "This UTR is already on receipt",
         "seenInBank": "The bank statement already shows a credit with this UTR."
       },
@@ -13646,7 +13646,7 @@
       },
       "upi_not_set": {
         "title": "UPI not set",
-        "body": "The school's UPI ID is not set yet. The accountant adds it in Settings > UPI QR."
+        "body": "The school's UPI ID is not set yet. The accountant adds it in School admin > UPI QR."
       },
       "above_late_fee": {
         "title": "Waiver above the late fee",
@@ -14482,7 +14482,7 @@
       "notConnectedTitle": "Online payments are not connected",
       "notConnectedBody": "Autopay uses the school's online payment account. Connect it first.",
       "notConnectedLink": "Go to Online payments",
-      "notConnectedOwner": "The owner connects it in Settings > Online payments.",
+      "notConnectedOwner": "The owner connects it in School admin > Online payments.",
       "schoolSwitch": "Offer UPI Autopay to parents",
       "schoolSwitchHint": "The bank tells the parent at least {hours} hours before each debit. SchoolOS asks for the debit {days} days before the due date and tries at most {attempts} times.",
       "plansTitle": "Fee plans with Autopay",
@@ -15235,7 +15235,7 @@
       "cancelBody": "The parent can no longer pay with it. A link the parent has already paid cannot be cancelled.",
       "cancelConsequence": "The link stops working at once. Nothing on the fee account changes.",
       "notConnectedTitle": "Online payments are not connected",
-      "notConnectedBody": "The owner connects the school's Razorpay account in Settings > Online payments.",
+      "notConnectedBody": "The owner connects the school's Razorpay account in School admin > Online payments.",
       "statuses": {
         "created": "Open",
         "paid": "Paid",
@@ -15253,7 +15253,7 @@
         "action": "Action"
       },
       "testModeTitle": "Test mode: payment links do not collect real money",
-      "testModeBody": "Do not send them to parents. The owner connects live Razorpay keys in Settings > Online payments.",
+      "testModeBody": "Do not send them to parents. The owner connects live Razorpay keys in School admin > Online payments.",
       "testBadge": "Test"
     },
     "recon": {
@@ -15339,7 +15339,7 @@
     "errors": {
       "payments_not_connected": {
         "title": "Online payments are not connected",
-        "body": "The owner connects the school's Razorpay account in Settings > Online payments."
+        "body": "The owner connects the school's Razorpay account in School admin > Online payments."
       },
       "payments_already_connected": {
         "title": "Already connected",
@@ -15359,7 +15359,7 @@
       },
       "payments_auth_failed": {
         "title": "Razorpay refused the school's credentials",
-        "body": "Check the connection in Settings > Online payments and connect again."
+        "body": "Check the connection in School admin > Online payments and connect again."
       },
       "payments_provider_error": {
         "title": "Razorpay did not accept the request",
@@ -15734,7 +15734,7 @@
       "containment": "What was done to stop it",
       "containmentNone": "Nothing recorded yet",
       "affected": "People listed for individual notices",
-      "affectedCounts": "{students} students, {guardians} guardians, {staff} staff",
+      "affectedCounts": "{students, plural, one {# student} other {# students}}, {guardians, plural, one {# guardian} other {# guardians}}, {staff} staff",
       "recorded": "Recorded",
       "factsTitle": "Facts",
       "factsDescription": "Shown only here; never in a log or a notification.",
@@ -15839,7 +15839,7 @@
       "countHint": "Count again after you change what is picked.",
       "count": "Count",
       "countAgain": "The picks changed. Count again to see the numbers.",
-      "result": "{students} children, {guardians} parents and guardians, {staff} staff",
+      "result": "{students, plural, one {# child} other {# children}}, {guardians, plural, one {# parent or guardian} other {# parents and guardians}}, {staff} staff",
       "use": "Use these counts"
     }
   },
@@ -16356,7 +16356,7 @@
     "slips": {
       "trigger": "Mark slips given",
       "title": "Mark slips given",
-      "description": "Records that today the verification slip was given to the parents of {count} students who must update Aadhaar.",
+      "description": "Records that today the verification slip was given to the parents of {count, plural, one {# student} other {# students}} who must update Aadhaar.",
       "confirm": "Mark slips given"
     },
     "errors": {
@@ -19059,7 +19059,7 @@
       "sentCounts": "{total} sent · {delivered} delivered or read · {failed} not delivered",
       "title": "Invite families on WhatsApp",
       "counting": "Counting who gets the invitation…",
-      "summary": "{recipients} messages to {guardians} parents about {students} students.",
+      "summary": "{recipients, plural, one {# message} other {# messages}} to {guardians, plural, one {# parent} other {# parents}} about {students, plural, one {# student} other {# students}}.",
       "leftOut": "Left out",
       "reasons": {
         "no_slot": "{count, plural, one {# student has no slot yet: make slots first} other {# students have no slot yet: make slots first}}",
@@ -19219,7 +19219,7 @@
       "open": "Tell invited families",
       "title": "Tell invited families the meeting is cancelled",
       "counting": "Counting the families who were invited…",
-      "summary": "{recipients} messages to the {invited} families who were invited.",
+      "summary": "{recipients, plural, one {# message} other {# messages}} to the {invited, plural, one {# family that was invited} other {# families who were invited}}.",
       "leftOut": "Left out",
       "reasons": {
         "left_section": "{count, plural, one {# parent whose child left the section} other {# parents whose child left the section}}",
@@ -20801,7 +20801,7 @@
     "printRegister": "Print the register",
     "registerInfoTitle": "Kept by the school",
     "registerInfoBody": "SchoolOS sends nothing to the board. Staff record when a request was sent and what the board decided.",
-    "registerCount": "{count} requests this year.",
+    "registerCount": "{count, plural, one {# request} other {# requests}} this year.",
     "registerTruncated": "Only the newest are shown.",
     "registerEmpty": "No condonation request is recorded this year.",
     "colReason": "Reason",

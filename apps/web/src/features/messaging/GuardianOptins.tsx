@@ -87,7 +87,7 @@ function RecordDialog({ guardianId, data }: { guardianId: string; data: Guardian
   // A class teacher's uploads must be shared with a section (the API's rule), which a signed
   // paper about one family is not: the office, which keeps such scans, records it.
   const me = useStaffMe();
-  const sectionsOnly = me !== undefined && reachesSectionsOnly(me.roles);
+  const sectionsOnly = me !== undefined && reachesSectionsOnly(me, RECORD);
   return (
     <ActionDialog
       triggerLabel={t("record")}

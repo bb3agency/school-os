@@ -490,7 +490,7 @@ templates:
     resource_type: payment_connection
     en:
       title: Online fee payments have stopped
-      body: "Razorpay no longer accepts SchoolOS's access to the school's account, so no new payment links can be made. Open Settings > Online payments and connect the account again."
+      body: "Razorpay no longer accepts SchoolOS's access to the school's account, so no new payment links can be made. Open School admin > Online payments and connect the account again."
     te:
       title: ఆన్‌లైన్ ఫీజు చెల్లింపులు ఆగిపోయాయి
       body: "పాఠశాల ఖాతాకు SchoolOS యాక్సెస్‌ను Razorpay ఇక అంగీకరించడం లేదు, కాబట్టి కొత్త చెల్లింపు లింకులు చేయలేము. సెట్టింగులు > ఆన్‌లైన్ చెల్లింపులు తెరిచి ఖాతాను మళ్ళీ కనెక్ట్ చేయండి."
@@ -499,7 +499,7 @@ templates:
     resource_type: payment_connection
     en:
       title: Reconnect Razorpay soon
-      body: "SchoolOS's access to the school's Razorpay account ends in {days, plural, =0 {less than a day} one {# day} other {# days}}. Open Settings > Online payments and connect the account again so payment links keep working."
+      body: "SchoolOS's access to the school's Razorpay account ends in {days, plural, =0 {less than a day} one {# day} other {# days}}. Open School admin > Online payments and connect the account again so payment links keep working."
     te:
       title: త్వరలో Razorpayని మళ్ళీ కనెక్ట్ చేయండి
       body: "పాఠశాల Razorpay ఖాతాకు SchoolOS యాక్సెస్ {days, plural, =0 {ఒక రోజు లోపు} one {# రోజులో} other {# రోజుల్లో}} ముగుస్తుంది. చెల్లింపు లింకులు పనిచేస్తూ ఉండటానికి సెట్టింగులు > ఆన్‌లైన్ చెల్లింపులు తెరిచి ఖాతాను మళ్ళీ కనెక్ట్ చేయండి."
@@ -704,11 +704,11 @@ templates:
   # invoice.
   billing.ai_answers_quota:
     params: [level, included]
-    # Q3: a list notice (resource id = the school), opening Settings > Plan and billing.
+    # Q3: a list notice (resource id = the school), opening School admin > Plan and billing.
     resource_type: plan_billing
     en:
       title: "{level, select, used_up {All of this month's AI answers are used} used_up_last_month {All of last month's AI answers were used} near_last_month {80% of last month's AI answers were used} other {80% of this month's AI answers are used}}"
-      body: "{level, select, used_up {Your school has used all {included} answers included in its AI answer bundle this month. Ask keeps answering; each extra answer is billed on your next invoice at your bundle's price per extra answer. Open Settings > Plan and billing to see the count.} used_up_last_month {Your school used all {included} answers included in its AI answer bundle last month. Ask kept answering; each extra answer is billed on your next invoice at your bundle's price per extra answer. Open Settings > Plan and billing to see the count.} near_last_month {Your school used 80% of the {included} answers included in its AI answer bundle last month. Extra answers are billed on your next invoice. Open Settings > Plan and billing to see the count.} other {Your school has used 80% of the {included} answers included in its AI answer bundle this month. Extra answers are billed on your next invoice. Open Settings > Plan and billing to see the count.}}"
+      body: "{level, select, used_up {Your school has used all {included} answers included in its AI answer bundle this month. Ask keeps answering; each extra answer is billed on your next invoice at your bundle's price per extra answer. Open School admin > Plan and billing to see the count.} used_up_last_month {Your school used all {included} answers included in its AI answer bundle last month. Ask kept answering; each extra answer is billed on your next invoice at your bundle's price per extra answer. Open School admin > Plan and billing to see the count.} near_last_month {Your school used 80% of the {included} answers included in its AI answer bundle last month. Extra answers are billed on your next invoice. Open School admin > Plan and billing to see the count.} other {Your school has used 80% of the {included} answers included in its AI answer bundle this month. Extra answers are billed on your next invoice. Open School admin > Plan and billing to see the count.}}"
     te:
       title: "{level, select, used_up {ఈ నెల AI సమాధానాలన్నీ వాడేశారు} used_up_last_month {గత నెల AI సమాధానాలన్నీ వాడేశారు} near_last_month {గత నెల AI సమాధానాల్లో 80% వాడారు} other {ఈ నెల AI సమాధానాల్లో 80% వాడారు}}"
       body: "{level, select, used_up {మీ పాఠశాల AI సమాధానాల బండిల్‌లో ఈ నెలకు ఉన్న {included} సమాధానాలన్నీ వాడేసింది. Ask సమాధానాలు ఇస్తూనే ఉంటుంది; ప్రతి అదనపు సమాధానానికి మీ బండిల్ ధర ప్రకారం తదుపరి ఇన్‌వాయిస్‌లో ఛార్జ్ ఉంటుంది. లెక్క చూడటానికి సెట్టింగ్‌లు > ప్లాన్ మరియు బిల్లింగ్ తెరవండి.} used_up_last_month {మీ పాఠశాల AI సమాధానాల బండిల్‌లో గత నెలకు ఉన్న {included} సమాధానాలన్నీ వాడేసింది. ప్రతి అదనపు సమాధానానికి తదుపరి ఇన్‌వాయిస్‌లో ఛార్జ్ ఉంటుంది. లెక్క చూడటానికి సెట్టింగ్‌లు > ప్లాన్ మరియు బిల్లింగ్ తెరవండి.} near_last_month {మీ పాఠశాల AI సమాధానాల బండిల్‌లో గత నెలకు ఉన్న {included} సమాధానాల్లో 80% వాడింది. అదనపు సమాధానాలకు తదుపరి ఇన్‌వాయిస్‌లో ఛార్జ్ ఉంటుంది. లెక్క చూడటానికి సెట్టింగ్‌లు > ప్లాన్ మరియు బిల్లింగ్ తెరవండి.} other {మీ పాఠశాల AI సమాధానాల బండిల్‌లో ఈ నెలకు ఉన్న {included} సమాధానాల్లో 80% వాడింది. అదనపు సమాధానాలకు తదుపరి ఇన్‌వాయిస్‌లో ఛార్జ్ ఉంటుంది. లెక్క చూడటానికి సెట్టింగ్‌లు > ప్లాన్ మరియు బిల్లింగ్ తెరవండి.}}"
@@ -719,11 +719,11 @@ templates:
   # automatic limit (Ask answers search-only when it is used up, FR-KB-011).
   billing.plan_limit:
     params: [metric, threshold]
-    # Q3: a list notice (resource id = the school), opening Settings > Plan and billing.
+    # Q3: a list notice (resource id = the school), opening School admin > Plan and billing.
     resource_type: plan_billing
     en:
       title: "{metric, select, students {Students} staff_users {Staff users} documents {Documents} storage_gb {Storage} ai_tokens_month {AI usage} ai_budget_inr {AI budget} other {Usage}} at {threshold}% of your plan's limit"
-      body: "{threshold, select, 100 {Your school has reached its plan's limit for {metric, select, students {active students} staff_users {staff users} documents {documents} storage_gb {storage} ai_tokens_month {AI usage} ai_budget_inr {the AI budget} other {this item}}.} other {Your school has used {threshold}% of its plan's limit for {metric, select, students {active students} staff_users {staff users} documents {documents} storage_gb {storage} ai_tokens_month {AI usage} ai_budget_inr {the AI budget} other {this item}}.}} {metric, select, ai_budget_inr {When the AI budget is used up, Ask shows search results without a written answer until the budget renews; everything else keeps working.} other {Limits never block work: everyone can keep working as usual and nothing is switched off.}} Open Settings > Plan and billing to see your plan, or ask SchoolOS support about a larger plan."
+      body: "{threshold, select, 100 {Your school has reached its plan's limit for {metric, select, students {active students} staff_users {staff users} documents {documents} storage_gb {storage} ai_tokens_month {AI usage} ai_budget_inr {the AI budget} other {this item}}.} other {Your school has used {threshold}% of its plan's limit for {metric, select, students {active students} staff_users {staff users} documents {documents} storage_gb {storage} ai_tokens_month {AI usage} ai_budget_inr {the AI budget} other {this item}}.}} {metric, select, ai_budget_inr {When the AI budget is used up, Ask shows search results without a written answer until the budget renews; everything else keeps working.} other {Limits never block work: everyone can keep working as usual and nothing is switched off.}} Open School admin > Plan and billing to see your plan, or ask SchoolOS support about a larger plan."
     te:
       title: "{metric, select, students {విద్యార్థులు} staff_users {సిబ్బంది వినియోగదారులు} documents {పత్రాలు} storage_gb {నిల్వ} ai_tokens_month {AI వినియోగం} ai_budget_inr {AI బడ్జెట్} other {వినియోగం}}: మీ ప్లాన్ పరిమితిలో {threshold}%"
       body: "మీ పాఠశాల ప్లాన్ పరిమితిలో {threshold}% చేరింది. {metric, select, ai_budget_inr {AI బడ్జెట్ పూర్తయితే, బడ్జెట్ మళ్లీ వచ్చే వరకు Ask రాసిన సమాధానం లేకుండా వెతుకులాట ఫలితాలు మాత్రమే చూపిస్తుంది; మిగతావన్నీ పని చేస్తాయి.} other {పరిమితులు పనిని ఎప్పుడూ ఆపవు: అందరూ యథావిధిగా పని చేయవచ్చు, ఏదీ ఆపివేయబడదు.}} మీ ప్లాన్ చూడటానికి సెట్టింగ్‌లు > ప్లాన్ మరియు బిల్లింగ్ తెరవండి, లేదా పెద్ద ప్లాన్ గురించి SchoolOS సపోర్ట్‌ను అడగండి."

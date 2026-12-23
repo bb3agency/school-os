@@ -369,8 +369,8 @@ function ClosureForm() {
             <p className="text-sm text-ink-muted">{t("pageNote")}</p>
             <p className="text-ink">
               {t("recipients", {
-                recipients: count(p.recipients),
-                guardians: count(p.guardians),
+                recipients: p.recipients,
+                guardians: p.guardians,
               })}
             </p>
             {Object.keys(p.skipped).length > 0 ? (
@@ -461,7 +461,6 @@ function ReopeningPanel({ closure, onClose }: { closure: Closure; onClose: () =>
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>(undefined);
   const confirmKey = useMemo(() => (preview ? newIdempotencyKey() : ""), [preview]);
-  const count = (n: number | undefined) => formatCount(n ?? 0, locale) ?? "0";
 
   async function check() {
     setPending(true);
@@ -537,8 +536,8 @@ function ReopeningPanel({ closure, onClose }: { closure: Closure; onClose: () =>
             </blockquote>
             <p className="text-ink">
               {t("recipients", {
-                recipients: count(preview.recipients),
-                guardians: count(preview.guardians),
+                recipients: preview.recipients,
+                guardians: preview.guardians,
               })}
             </p>
             <p className="text-sm text-ink">
@@ -679,7 +678,7 @@ export function ClosureScreen() {
   const me = useStaffMe();
   // The list is for the whole school (FR-PHN-008): a class teacher's grant covers their sections
   // only and the API would refuse it.
-  const reader = me !== undefined && can(READ) && !reachesSectionsOnly(me.roles);
+  const reader = me !== undefined && can(READ) && !reachesSectionsOnly(me, READ);
   const closures = useClosures(reader);
   const sender = can(CLOSURE_SEND);
   const [reopenFor, setReopenFor] = useState<Closure | null>(null);

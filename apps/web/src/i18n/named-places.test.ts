@@ -32,3 +32,24 @@ describe("operator lines say who is really told", () => {
     }
   });
 });
+
+describe("no sentence sends a person to a menu that does not exist", () => {
+  const strings = (node: unknown, key = ""): [string, string][] =>
+    typeof node === "string"
+      ? [[key, node]]
+      : Object.entries(node as Record<string, unknown>).flatMap(([k, v]) =>
+          strings(v, key ? `${key}.${k}` : k),
+        );
+
+  it('FR-DDA-476: nothing says "Settings > …": the menu group is School admin', () => {
+    // "Account & Settings" is Razorpay's own menu.
+    const lost = strings(en).filter(([, text]) =>
+      /(?<!Account & )Settings ?(>|→|,)|in Settings,? (School|then)/.test(text),
+    );
+    expect(lost).toEqual([]);
+    expect(en.fees.errors.upi_not_set.body).toContain(
+      `${en.school.nav.sections.admin} > ${en.fees.nav.upiSettings}`,
+    );
+    expect(en.payments.errors.payments_not_connected.body).toContain(en.school.nav.sections.admin);
+  });
+});

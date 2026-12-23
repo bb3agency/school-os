@@ -138,8 +138,12 @@ def downgrade() -> None:
             savepoint.commit()
         except sa.exc.IntegrityError:
             savepoint.rollback()
-    # Lossy: closure messages cannot exist under the old purpose CHECK.
+    # Lossy: closure messages cannot exist under the old purpose CHECK. The owner is subject to
+    # FORCE ROW LEVEL SECURITY and would delete no row (FR-DDA-474).
+    # nosemgrep: sos-migration-rls-bypass -- owner deletes for every school; FORCE is restored below
+    op.execute("ALTER TABLE msg.messages NO FORCE ROW LEVEL SECURITY")
     op.execute("DELETE FROM msg.messages WHERE purpose = 'school_closure'")
+    op.execute("ALTER TABLE msg.messages FORCE ROW LEVEL SECURITY")
     op.execute("ALTER TABLE msg.messages DROP CONSTRAINT messages_purpose_check")
     op.execute(
         "ALTER TABLE msg.messages ADD CONSTRAINT messages_purpose_check CHECK (purpose IN "

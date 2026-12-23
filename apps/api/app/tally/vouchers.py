@@ -563,7 +563,7 @@ def export(session: Session, ctx: UserContext, data: VoucherExportIn) -> tuple[s
     row = vrepo.get_settings(session, lock=True)  # one export at a time per school
     if row is None:
         raise Conflict(
-            "Map the Tally ledgers first (Settings > Tally > Voucher export).",
+            "Map the Tally ledgers first (School admin > Tally voucher export).",
             code="not_configured",
         )
     m = _mapping(row)

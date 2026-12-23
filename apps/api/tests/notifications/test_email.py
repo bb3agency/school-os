@@ -183,7 +183,7 @@ def test_Q16_D70_limit_emails_say_nothing_is_switched_off_and_where_to_look(
     content = email.render_email(template_key, _sample(template_key), "en")
     assert "Synthetic High School" in content.subject
     assert "switched off" in content.text
-    assert "Settings > Plan and billing" in content.text
+    assert "School admin > Plan and billing" in content.text
     assert "https://app.example.test/" in content.text
     assert "₹" not in content.text  # no amounts other than the counts
 

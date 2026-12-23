@@ -301,7 +301,7 @@ class NoCurrentYear(Conflict):
 
     def __init__(self) -> None:
         super().__init__(
-            "Set the current academic year first (Settings > School structure): serial numbers "
+            "Set the current academic year first (School admin > School structure): serial numbers "
             "run per academic year."
         )
 

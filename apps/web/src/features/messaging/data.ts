@@ -242,9 +242,19 @@ export function formatDayList(days: readonly string[]): string {
 /** System roles whose grants reach their sections only (authz/roles.yaml). */
 const SECTION_ROLES: ReadonlySet<string> = new Set(["class_teacher", "teacher"]);
 
-/** Whether someone has nothing but those roles. */
-export function reachesSectionsOnly(roles: readonly string[]): boolean {
-  return roles.length > 0 && roles.every((role) => SECTION_ROLES.has(role));
+/**
+ * Whether someone holds `permission` for their sections only: GET /me says so
+ * (`scoped_permissions`, also for an exam coordinator who is a class teacher, FR-DDA-475), or they
+ * have nothing but those roles.
+ */
+export function reachesSectionsOnly(
+  me: { roles: readonly string[]; scoped_permissions?: readonly string[] },
+  permission: string,
+): boolean {
+  return (
+    me.scoped_permissions?.includes(permission) === true ||
+    (me.roles.length > 0 && me.roles.every((role) => SECTION_ROLES.has(role)))
+  );
 }
 
 /** "HH:MM" for a time input from the API's "HH:MM:SS". */

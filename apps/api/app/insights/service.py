@@ -613,56 +613,59 @@ def evaluate(
     owners = _Owners(session)
     tenant_id = repo.current_tenant_id(session)
     count = 0
-    for sid in ids:
-        section = sections.get(placements[sid])
-        if section is None:  # pragma: no cover - placements come from current-year sections
-            continue
-        facts = engine.Facts(
-            marks=history.get(sid, []),
-            results=results.get(sid, []),
-            concern_dates=concerns.get(sid, []),
-        )
-        for finding in engine.findings(facts, settings, day):
-            if (sid, finding.rule) in opened or (sid, finding.rule, finding.basis) in raised:
+    # FR-DDA-473: a large school's run takes minutes; the audit events are appended at its end, so
+    # that the school's chain is not locked for the whole run.
+    with audit.deferred(session):
+        for sid in ids:
+            section = sections.get(placements[sid])
+            if section is None:  # pragma: no cover - placements come from current-year sections
                 continue
-            owner = owners.default_owner(section)
-            flag_id = repo.insert_flag(
-                session,
-                {
-                    "id": new_id(),
-                    "student_id": sid,
-                    "section_id": section.id,
-                    "indicator": finding.indicator,
-                    "rule": finding.rule,
-                    "rules_version": cfg.version,
-                    "basis": finding.basis,
-                    "evidence": finding.evidence,
-                    "owner_membership_id": owner,
-                    "raised_on": day,
-                    "due_on": day + dt.timedelta(days=cfg.flags.due_days),
-                },
+            facts = engine.Facts(
+                marks=history.get(sid, []),
+                results=results.get(sid, []),
+                concern_dates=concerns.get(sid, []),
             )
-            if flag_id is None:
-                continue
-            opened.add((sid, finding.rule))
-            raised.add((sid, finding.rule, finding.basis))
-            count += 1
-            _audit(
-                session,
-                "insights.flag_raised",
-                "insight_flag",
-                flag_id,
-                {
-                    "student_id": sid,
-                    "rule": finding.rule,
-                    "indicator": finding.indicator,
-                    "rules_version": cfg.version,
-                    "owner_membership_id": owner,
-                    "assigned": owner is not None,
-                },
-                system=True,
-            )
-            _notify_raised(session, tenant_id, flag_id, finding.rule, owner)
+            for finding in engine.findings(facts, settings, day):
+                if (sid, finding.rule) in opened or (sid, finding.rule, finding.basis) in raised:
+                    continue
+                owner = owners.default_owner(section)
+                flag_id = repo.insert_flag(
+                    session,
+                    {
+                        "id": new_id(),
+                        "student_id": sid,
+                        "section_id": section.id,
+                        "indicator": finding.indicator,
+                        "rule": finding.rule,
+                        "rules_version": cfg.version,
+                        "basis": finding.basis,
+                        "evidence": finding.evidence,
+                        "owner_membership_id": owner,
+                        "raised_on": day,
+                        "due_on": day + dt.timedelta(days=cfg.flags.due_days),
+                    },
+                )
+                if flag_id is None:
+                    continue
+                opened.add((sid, finding.rule))
+                raised.add((sid, finding.rule, finding.basis))
+                count += 1
+                _audit(
+                    session,
+                    "insights.flag_raised",
+                    "insight_flag",
+                    flag_id,
+                    {
+                        "student_id": sid,
+                        "rule": finding.rule,
+                        "indicator": finding.indicator,
+                        "rules_version": cfg.version,
+                        "owner_membership_id": owner,
+                        "assigned": owner is not None,
+                    },
+                    system=True,
+                )
+                _notify_raised(session, tenant_id, flag_id, finding.rule, owner)
     if count:
         log.info("insights.flags_raised", count=count)
     return count

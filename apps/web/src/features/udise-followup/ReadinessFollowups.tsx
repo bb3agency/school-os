@@ -71,7 +71,6 @@ export function MarkSlipsGiven({
   studentIds: string[];
 }) {
   const t = useTranslations("udiseFollowup.slips");
-  const locale = useLocale() as Locale;
   const api = useBffClient("staff");
   const ids = studentIds.slice(0, 300);
   if (ids.length === 0) return null;
@@ -80,7 +79,7 @@ export function MarkSlipsGiven({
       triggerLabel={t("trigger")}
       triggerSize="sm"
       title={t("title")}
-      description={t("description", { count: formatCount(ids.length, locale) ?? "0" })}
+      description={t("description", { count: ids.length })}
       confirmLabel={t("confirm")}
       schema={z.object({})}
       invalidate={FOLLOWUP_WRITE_INVALIDATES}

@@ -209,7 +209,7 @@ def slip(
     reached = messaging._reach_guardian(session, ctx, guardian_id, (RECORD,))
     if not inbound.enabled(session):
         raise ContactChangesOff(
-            "Change-of-number requests are off. Turn them on in Settings → WhatsApp first."
+            "Change-of-number requests are off. Turn them on in School admin > WhatsApp first."
         )
     account = mrepo.live_account(session)
     if account is None or not account.display_phone:

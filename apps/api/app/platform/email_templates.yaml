@@ -30,7 +30,7 @@ payment_section:
 # invoice, and not a school on its own server (FR-DDA-155).
 where_to_see:
   school_page: >-
-    The school's owner and principal can see its invoices in SchoolOS under Settings > Plan and
+    The school's owner and principal can see its invoices in SchoolOS under School admin > Plan and
     billing.
   support: "Ask SchoolOS support if you need a copy of the invoice."
 

@@ -14,6 +14,7 @@ import pytest
 from sqlalchemy import Engine, text
 
 from app.academics import service as academics
+from app.audit import service as audit
 from app.core.db import tenant_session
 from app.core.errors import Conflict, NotFound, PreconditionFailed, ValidationFailed
 from app.core.redaction import verhoeff_check_digit
@@ -951,3 +952,38 @@ def test_FR_DDA_250_reminders_of_a_flag_its_owner_cannot_open_go_to_the_principa
         gone_owner.id: own.people["principal"].membership_id,
         still_there.id: own.people["ct"].membership_id,
     }
+
+
+# --- the daily run and the rest of the school (FR-DDA-473) ---------------------------------------
+
+
+def test_FR_DDA_473_others_can_save_while_the_daily_run_raises_flags(
+    world: Any, admin_engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The school-wide run takes minutes in a large school; it must not hold the audit chain."""
+    own = S.insights_school(admin_engine)
+    days = S.school_days(4)
+    absent = ["present", "absent", "absent", "absent"]
+    S.record(own, "section_9a", {own.ids["a1"]: absent, own.ids["a2"]: absent}, days)
+    saved: list[str] = []
+    real = insights._notify_raised
+
+    def then_somebody_saves(*args: Any, **kwargs: Any) -> None:
+        real(*args, **kwargs)
+        try:
+            with tenant_session(
+                own.tenant_id, own.people["owner"].user_id, statement_timeout_ms=2000
+            ) as other:
+                audit.record(other, action="section.created", resource_type="section", summary={})
+        except Exception as exc:  # the lock it could not get
+            saved.append(type(exc).__name__)
+        else:
+            saved.append("saved")
+
+    monkeypatch.setattr(insights, "_notify_raised", then_somebody_saves)
+    raised = S.evaluate(own)
+    assert raised >= 2
+    assert saved == ["saved"] * raised
+    assert len(_events(admin_engine, own.tenant_id, "insights.flag_raised")) == raised
+    with tenant_session(own.tenant_id) as db:
+        assert audit.verify_chain(db, own.tenant_id).ok
