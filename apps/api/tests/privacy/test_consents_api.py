@@ -3,6 +3,7 @@ FR-DPDP-020..026, PRV-006, SEC-015). Synthetic data only."""
 
 from __future__ import annotations
 
+import html
 import sys
 import uuid
 from typing import Any
@@ -477,6 +478,31 @@ def test_FR_DPDP_026_withdrawal_request_records_and_links_both_ways(
     )
     assert wrong.status_code == 409
     assert wrong.json()["code"] == "not_a_consent_withdrawal"
+
+
+def test_FR_DDA_521_the_consent_withdrawn_letter_names_the_purpose_and_the_day(
+    world: Any, api: Any, admin_engine: Engine
+) -> None:
+    """The answer letter of a withdrawal request printed "you withdrew your consent for [not set]
+    on [not set]", whatever had been recorded."""
+    rq = sys.modules["sos_test_privacy_support"]
+    principal, admin = world.person("principal"), world.person("office_admin")
+    pid = P.shared_purpose(api, world.a, admin_engine)
+    sid = P.student(world.a)
+    doc = P.signed_form(admin_engine, world.a, admin)
+    assert P.record(api, admin, sid, P.given(pid, doc)).status_code == 201
+    request = rq.logged(api, admin, rq.body("consent_withdrawal", student_id=sid))
+    path = f"/api/v1/privacy/requests/{request['id']}"
+    body = {"purpose_id": str(pid), "relationship": "mother", "decided_on": "2026-10-01"}
+    res = api.call(principal, "POST", f"{path}/consent-withdrawal", json=body)
+    assert res.status_code == 200, res.text
+    listed = api.call(principal, "GET", "/api/v1/consent-purposes").json()["data"]
+    label = next(p["label_en"] for p in listed if p["id"] == str(pid))
+
+    letter = api.call(principal, "GET", f"{path}/letters/consent_withdrawn")
+    assert letter.status_code == 200, letter.text
+    text_ = html.unescape(letter.text)
+    assert f"you withdrew your consent for {label} on 01/10/2026." in text_
 
 
 def test_FR_DPDP_009_access_report_lists_consents_and_breaches(

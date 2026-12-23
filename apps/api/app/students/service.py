@@ -1591,7 +1591,12 @@ def _redate_transferred(
     """The date of leaving of a transfer certificate issued again after a cancelled one: the
     enrolments the cancelled one ended take it (the student's row is locked by the caller)."""
     changed: list[uuid.UUID] = []
-    for row in repo.enrollments_of(session, student_id):
+    # A certificate ends the class the child was then in: the newest of its year. An earlier one
+    # ended by a change of section, on that same day perhaps, keeps its date (FR-DDA-522).
+    newest: dict[uuid.UUID, Any] = {}
+    for row in repo.enrollments_of(session, student_id):  # newest first
+        newest.setdefault(row.academic_year_id, row)
+    for row in newest.values():
         if not _ended_by(row.status, row.started_on, row.ended_on, replaces):
             continue
         ended_on = max(left_on, row.started_on or left_on)
