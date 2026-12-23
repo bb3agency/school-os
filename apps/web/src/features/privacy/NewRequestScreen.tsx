@@ -13,6 +13,7 @@ import { TextAreaField, TextField } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
 import { todayInIndia } from "@/features/change-requests/dates";
+import { useTypedFormWarning } from "@/features/sheets/unsaved";
 import { containsFullAadhaar } from "@/features/students/aadhaar";
 import { apiFieldErrors } from "@/lib/api-errors";
 import { ApiError, newIdempotencyKey, unwrap, useBffClient } from "@/lib/bff/query";
@@ -267,6 +268,9 @@ function RequestForm({ onCreated }: { onCreated: (request: PrivacyRequest) => vo
   const key = useRef(newIdempotencyKey());
   const busy = useRef(false);
   const id = (field: string) => `${base}-${field}`;
+  // FR-DDA-513: what a parent said is written down here; a click elsewhere must not lose it.
+  const tr = useTranslations("entryRecovery");
+  const typed = useTypedFormWarning(tr("leaveWarning"));
   const kindLabel = (value: RequestKind) => tk(`${value}.label`);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -302,6 +306,7 @@ function RequestForm({ onCreated }: { onCreated: (request: PrivacyRequest) => vo
         }),
       );
       key.current = newIdempotencyKey();
+      typed.sent();
       await queryClient.invalidateQueries({ queryKey: PRIVACY_KEYS.all });
       onCreated(request);
     } catch (failure) {
@@ -329,7 +334,12 @@ function RequestForm({ onCreated }: { onCreated: (request: PrivacyRequest) => vo
   // and a blue fill when checked (`:has()`, Baseline).
 
   return (
-    <form noValidate onSubmit={(event) => void onSubmit(event)} className="space-y-6">
+    <form
+      noValidate
+      onSubmit={(event) => void onSubmit(event)}
+      onChange={typed.onChange}
+      className="space-y-6"
+    >
       <ErrorSummary
         attempt={attempt}
         errors={Object.entries(errors).map(([field, message]) => ({

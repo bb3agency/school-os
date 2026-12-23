@@ -402,6 +402,42 @@ describe("US-2602 log a request", () => {
       requester_relationship: "father",
     });
   });
+
+  it("FR-DDA-513: leaving asks once a request is being taken down, and not after it is saved", async () => {
+    const asks = () => {
+      const event = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    staff(MANAGE);
+    stub.routes["POST /bff/api/v1/students/search"] = () =>
+      page([
+        {
+          id: ID.student,
+          display_name: "Synthetica Venkata Sai",
+          admission_no: "A-1",
+          class_section: "IX-A",
+          section_id: ID.section,
+          status: "active",
+          match: { field: "name", score: 1 },
+        },
+      ]);
+    stub.routes["POST /bff/api/v1/privacy/requests"] = () =>
+      Response.json(detail({ status: "received" }), { status: 201 });
+    const user = userEvent.setup();
+    renderWithIntl(<NewRequestScreen />);
+    await screen.findByRole("button", { name: pm.new.submit });
+    expect(asks()).toBe(false);
+    await user.click(screen.getByRole("radio", { name: new RegExp(pm.kinds.access.label) }));
+    await user.type(screen.getByRole("textbox", { name: pm.new.requestText }), "Synthetic ask");
+    expect(asks()).toBe(true);
+    await user.type(screen.getByRole("combobox", { name: pm.new.subject.searchLabel }), "Synth");
+    await user.click(await screen.findByRole("option", { name: /Synthetica Venkata Sai/ }));
+    await user.selectOptions(screen.getByLabelText(pm.new.relationship), "father");
+    await user.click(screen.getByRole("button", { name: pm.new.submit }));
+    await screen.findByText(pm.new.savedTitle.replace("{reference}", "PR-2026-0001"));
+    expect(asks()).toBe(false);
+  });
 });
 
 describe("US-2604 releasing an access report", () => {
