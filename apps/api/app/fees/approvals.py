@@ -568,6 +568,27 @@ class AdjustmentExceedsDue(Conflict):
         )
 
 
+class AdjustmentAlreadyConceded(Conflict):
+    code = "adjustment_already_conceded"
+
+    def __init__(self) -> None:
+        super().__init__(
+            "Less is asked on this line now than this proposal would take off. Approve the other "
+            "proposals of this line first, or reject this one."
+        )
+
+
+def _check_still_asked(session: Session, account: Any, row: Any) -> None:
+    """A lower fee gives back at most what is still asked for (FR-DDA-215, FR-DDA-502): a
+    concession or write-off approved after the proposal must not become a credit. Payments are
+    not counted: a fee lowered after payment may leave a credit."""
+    found = ledger.dues_for(session, account, c.today(session)).line(row.instalment_no, row.head_id)
+    bucket = found[0] if found else None
+    asked = bucket.charged + bucket.concession + bucket.adjustment if bucket else ZERO
+    if -row.amount > asked:
+        raise AdjustmentAlreadyConceded()
+
+
 def _plan_heads(session: Session, plan_id: uuid.UUID) -> set[uuid.UUID]:
     """The heads of a plan and of every earlier version of it (YF-04)."""
     chain: list[uuid.UUID] = []
@@ -642,6 +663,8 @@ def approve_adjustment(
     if row.source_plan_id is None:
         # A waiver (no head) is checked against the late-fee line's due as well (YF-04).
         _check_within_due(session, account, row.instalment_no, row.head_id, row.amount)
+    elif row.amount < 0:
+        _check_still_asked(session, account, row)
     with c.db_errors():
         row = repo.update_adjustment(
             session, row.id, _decision_values(ctx, session, "approved", note)

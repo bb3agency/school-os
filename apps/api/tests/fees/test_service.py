@@ -2051,6 +2051,55 @@ def test_FR_DDA_219_a_rearranged_fee_does_not_write_off_what_a_departed_child_ow
     assert mine == expected
 
 
+def test_FR_DDA_502_a_concession_given_meanwhile_is_not_given_back_by_the_plan_change(
+    school: Any,
+) -> None:
+    """1,000 is lowered to 700 and proposed; before anyone decides, the whole 1,000 is conceded.
+    Approving the -300 then left an account that never paid anything 300 in credit."""
+    plan_id, account_id = _late_plan(school, LateFeeRule(), "conceded_meanwhile")
+    v2 = _tuition_version(school, plan_id, D("700.00"))
+    F.call(
+        school,
+        "accountant",
+        fees.propose_adjustments,
+        v2.id,
+        ProposeAdjustmentsIn(reason="The tuition was lowered"),
+    )
+    asked = F.call(
+        school,
+        "accountant",
+        fees.request_concession,
+        account_id,
+        ConcessionCreate(
+            concession_type="merit",
+            reason="Full merit concession",
+            basis="percent",
+            value=D("100"),
+            targets=[ConcessionTarget(instalment_no=1, head_id=F.ensure_setup(school).tui)],
+        ),
+    )
+    F.call(
+        school,
+        "principal",
+        fees.approve_concession,
+        asked.id,
+        DecisionIn(),
+        expected_version=None,
+    )
+    (waiting,) = F.call(school, "accountant", fees.list_adjustments, account_id)
+    with pytest.raises(Conflict) as refused:
+        F.call(
+            school,
+            "principal",
+            fees.approve_adjustment,
+            waiting.id,
+            DecisionIn(),
+            expected_version=None,
+        )
+    assert refused.value.code == "adjustment_already_conceded"
+    assert _account(school, account_id).totals.balance == D("0.00")
+
+
 def test_FR_DDA_218_a_later_version_still_changes_what_came_in_as_an_adjustment(
     school: Any,
 ) -> None:

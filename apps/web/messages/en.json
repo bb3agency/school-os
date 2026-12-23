@@ -13680,6 +13680,10 @@
         "title": "Class too large",
         "body": "This class is too large to apply at once. Apply the plan one section at a time."
       },
+      "adjustment_already_conceded": {
+        "title": "Less is asked on this line now",
+        "body": "A concession, write-off or another change since this proposal leaves less to take off. Approve the other proposals of this line first, or reject this one."
+      },
       "adjustment_exceeds_due": {
         "title": "More than what is due",
         "body": "This would take the line below zero. Lower it to what is still due; money already paid is returned with a refund."
