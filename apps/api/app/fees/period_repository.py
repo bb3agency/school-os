@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import and_, case, func, select
+from sqlalchemy import and_, case, func, select, tuple_
 from sqlalchemy.orm import Session
 
 from app.fees.models import (
@@ -148,6 +148,44 @@ def refunded_by_head(
         .group_by(LedgerEntry.head_id)
     )
     return {r[0]: Decimal(r[1]) for r in session.execute(stmt)}
+
+
+def lines_without_head(session: Session, receipt_ids: Collection[uuid.UUID]) -> set[str]:
+    """What the lines without a fee head paid by ``receipt_ids`` hold: ``late_fee`` and/or
+    ``cheque_return_charge`` (FR-DDA-317)."""
+    if not receipt_ids:
+        return set()
+    paid = (
+        select(Receipt.account_id, ReceiptAllocation.instalment_no)
+        .join(
+            ReceiptAllocation,
+            and_(
+                ReceiptAllocation.tenant_id == Receipt.tenant_id,
+                ReceiptAllocation.receipt_id == Receipt.id,
+            ),
+        )
+        .where(Receipt.id.in_(list(receipt_ids)), ReceiptAllocation.head_id.is_(None))
+    )
+    kind = case((LedgerEntry.entry_kind == "late_fee", "late_fee"), else_=Adjustment.reason_code)
+    stmt = (
+        select(kind)
+        .distinct()
+        .select_from(LedgerEntry)
+        .outerjoin(
+            Adjustment,
+            and_(
+                Adjustment.tenant_id == LedgerEntry.tenant_id,
+                Adjustment.id == LedgerEntry.adjustment_id,
+            ),
+        )
+        .where(
+            LedgerEntry.head_id.is_(None),
+            tuple_(LedgerEntry.account_id, LedgerEntry.instalment_no).in_(paid),
+            (LedgerEntry.entry_kind == "late_fee")
+            | (Adjustment.reason_code == "cheque_return_charge"),
+        )
+    )
+    return {str(row[0]) for row in session.execute(stmt)}
 
 
 # --- demand, collection, balance -----------------------------------------------------------------
@@ -303,6 +341,7 @@ __all__ = [
     "cancellations_between",
     "concessions_decided_between",
     "counter_value",
+    "lines_without_head",
     "receipt_numbers",
     "receipts_between",
     "refunded_by_head",

@@ -26,7 +26,8 @@ export function cleanAmount(text: string): string {
     .replace(/^(?:₹|rs\.?|inr)\s*/i, "")
     .replace(/\s+/g, "");
   // Commas as a person writes them, between digits (the fees module ignores them too).
-  const digits = bare.replace(/(\d),(?=\d)/g, "$1");
+  // A point with no paise after it ("500.") is the whole rupees, as the box shows it.
+  const digits = bare.replace(/(\d),(?=\d)/g, "$1").replace(/(\d)\.$/, "$1");
   return isAmount(digits) ? digits : text.trim();
 }
 

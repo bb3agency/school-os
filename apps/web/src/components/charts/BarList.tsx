@@ -32,7 +32,8 @@ export function sharesOf(values: readonly (number | null)[]): (number | null)[] 
   if (whole <= 0 || values.some((value) => value === null || value < 0)) {
     return values.map(() => null);
   }
-  return values.map((value) => ((value ?? 0) / whole) * 100);
+  // Multiplied first: (23 / 40) * 100 is 57.49999… in floating point and rounded to 57.
+  return values.map((value) => ((value ?? 0) * 100) / whole);
 }
 
 export function BarList({

@@ -219,6 +219,14 @@ def test_FR_DISC_006_results_are_numbers_per_year_and_class() -> None:
     )
 
 
+def test_FR_DDA_316_the_pass_percentage_is_rounded_half_up() -> None:
+    # 77 of 80 is 96.25 exactly: "96.3" like every other percentage, not the half-even "96.2".
+    table = values.results_table(
+        [{"year": "2025-26", "class_level": "X", "appeared": 80, "passed": 77}]
+    )
+    assert table.rows[0][-1] == "96.3%"
+
+
 @pytest.mark.parametrize(
     ("row", "code"),
     [

@@ -46,7 +46,14 @@ import { ApiError, toLoadable, unwrap, useApiQuery, useBffClient } from "@/lib/b
 import { useStaffMeQuery } from "@/lib/bff/staff-me";
 import { cn } from "@/lib/cn";
 import { TodayCard, type Today } from "./TodayCard";
-import { formatCount, formatDate, formatDateTime, formatInr, todayInWords } from "@/lib/format";
+import {
+  formatCount,
+  formatDate,
+  formatDateTime,
+  formatInr,
+  todayInWords,
+  wholePercent,
+} from "@/lib/format";
 import type { Loadable } from "@/lib/loadable";
 
 type Schemas = components["schemas"];
@@ -298,10 +305,7 @@ export function HomeView({ data }: { data: HomeData }) {
   const readiness = data.readiness?.status === "ready" ? data.readiness.data : null;
   const certificates = data.compliance?.status === "ready" ? data.compliance.data : null;
   const readinessPercent =
-    readiness && readiness.students > 0
-      ? // Multiply first: (23 / 40) * 100 is 57.49999… in floating point and rounded to 57.
-        Math.round((readiness.ready * 100) / readiness.students)
-      : null;
+    readiness && readiness.students > 0 ? wholePercent(readiness.ready, readiness.students) : null;
 
   // ---- KPI cards (at most four, in the role's order) ----
   // The whole card opens the list behind its number; the corner of a count says how it

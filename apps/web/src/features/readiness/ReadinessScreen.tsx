@@ -33,13 +33,7 @@ import { useReadinessProfiles, useReadinessSummary, useSectionReadiness } from "
 import { OwnerBadge, ReadinessBadge, ReadyBar } from "./parts";
 import { ReadinessOverview } from "./ReadinessOverview";
 import { SensitiveSlipLink } from "./SensitiveSlipLink";
-import {
-  classListHref,
-  readyShare,
-  slipHref,
-  type ReadinessSection,
-  type ReadinessStudent,
-} from "./types";
+import { classListHref, slipHref, type ReadinessSection, type ReadinessStudent } from "./types";
 
 const runSchema = z.object({});
 
@@ -291,7 +285,8 @@ export function ReadinessScreen({
       ? new Intl.NumberFormat(locale === "te" ? "te-IN" : "en-IN", {
           style: "percent",
           maximumFractionDigits: 0,
-        }).format(Math.floor(readyShare(totals) * 100) / 100)
+          // Multiplied first: (29 / 100) * 100 is 28.999… in floating point and floored to 28.
+        }).format(Math.floor((totals.ready * 100) / totals.students) / 100)
       : null;
 
   return (

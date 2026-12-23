@@ -2,6 +2,7 @@
 
 import type { components } from "@schoolos/api-client";
 import { unwrap } from "@/lib/bff/query";
+import { wholePercent } from "@/lib/format";
 import { toPaise } from "./data";
 
 /**
@@ -73,26 +74,28 @@ export function monthStart(day: string): string {
 
 /**
  * What each class still owes, the largest first, its sections together (FR-UI-073). `collected`
- * is the share of the net demand that came in, in whole per cent, and null without a demand.
+ * is the share of the net demand that came in and was kept, in whole per cent (never 100 while
+ * something is owed), and null without a demand.
  */
 export function balanceByClass(
   rows: readonly DcbRow[],
 ): { id: string; label: string; balance: number; collected: number | null }[] {
-  const classes = new Map<string, { label: string; balance: number; net: number; got: number }>();
+  const classes = new Map<string, { label: string; balance: number; net: number }>();
   for (const row of rows) {
     const id = row.class_id ?? "none";
-    const one = classes.get(id) ?? { label: row.class_label, balance: 0, net: 0, got: 0 };
+    const one = classes.get(id) ?? { label: row.class_label, balance: 0, net: 0 };
     one.balance += toPaise(row.balance) ?? 0;
     one.net += toPaise(row.net_demand) ?? 0;
-    one.got += toPaise(row.collected) ?? 0;
     classes.set(id, one);
   }
   return [...classes]
-    .map(([id, { label, balance, net, got }]) => ({
+    .map(([id, { label, balance, net }]) => ({
       id,
       label,
       balance,
-      collected: net > 0 ? Math.round((got / net) * 100) : null,
+      // What was collected and kept: the net demand less what is still owed, so money refunded
+      // does not count as collected.
+      collected: net > 0 ? wholePercent(net - balance, net) : null,
     }))
     .sort((a, b) => b.balance - a.balance);
 }

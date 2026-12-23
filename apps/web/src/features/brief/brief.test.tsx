@@ -86,6 +86,12 @@ describe("FR-BRF-009 small cells", () => {
     expect(readyShare({ ...line, ready: 2, students: 3 })).toBe(67);
   });
 
+  it("FR-DDA-314: never 100% while a student still is not ready", () => {
+    const line: ReadinessLine = BRIEF.readiness[0]!;
+    expect(readyShare({ ...line, ready: 199, students: 200 })).toBe(99);
+    expect(readyShare({ ...line, ready: 200, students: 200 })).toBe(100);
+  });
+
   it("changes read with their sign", () => {
     expect(signed(18)).toBe("+18");
     expect(signed(-3)).toBe("−3");

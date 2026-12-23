@@ -398,6 +398,11 @@ def count_text(count: int) -> str:
     return FEWER_THAN if count < SMALL_COUNT else str(count)
 
 
+def _one_decimal(value: Decimal) -> Decimal:
+    """Half up (FR-MRK-005): ``format`` alone would round 96.25 to 96.2 (half even)."""
+    return value.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+
+
 def results_table(rows: Sequence[Mapping[str, Any]]) -> Table:
     """Board results as published (FR-DISC-006): counts below 10 suppressed, and the pass
     percentage left out whenever either count is suppressed."""
@@ -405,7 +410,7 @@ def results_table(rows: Sequence[Mapping[str, Any]]) -> Table:
     for r in rows:
         appeared, passed = int(r["appeared"]), int(r["passed"])
         small = appeared < SMALL_COUNT or passed < SMALL_COUNT
-        pct = "" if small or appeared == 0 else f"{Decimal(passed * 100) / appeared:.1f}%"
+        pct = "" if small or appeared == 0 else f"{_one_decimal(Decimal(passed * 100) / appeared)}%"
         out.append(
             (
                 str(r["year"]),

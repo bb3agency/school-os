@@ -332,6 +332,16 @@ def _collection(session: Session, first: dt.date, last: dt.date) -> _Collection:
     refunded = prepo.refunded_by_head(session, refund_rows)
     heads = repo.heads_by_id(session)
     keys = set(collected) | set(cancelled) | set(refunded)
+    other = ledger.other_line_name(
+        prepo.lines_without_head(
+            session,
+            {
+                *(r.id for r in lines),
+                *(x.receipt_id for x in cancellations),
+                *(y.receipt_id for y in refund_rows),
+            },
+        )
+    )
 
     def head_key(k: uuid.UUID | None) -> tuple[int, int, str]:
         head = heads.get(k) if k else None
@@ -347,7 +357,7 @@ def _collection(session: Session, first: dt.date, last: dt.date) -> _Collection:
             HeadTotal(
                 head_id=k,
                 head_code=head.code if head else None,
-                head_name=head.name if head else ledger.LATE_FEE_NAME,
+                head_name=head.name if head else other,
                 collected=got,
                 cancelled=back,
                 refunded=paid_out,
@@ -884,7 +894,9 @@ def _registers(session: Session, ctx: UserContext, first: dt.date, last: dt.date
             reason_code=x.reason_code,
             reason_label=ADJUSTMENT_LABELS.get(x.reason_code, x.reason_code),
             head_name=(
-                heads[x.head_id].name if x.head_id and x.head_id in heads else ledger.LATE_FEE_NAME
+                heads[x.head_id].name
+                if x.head_id and x.head_id in heads
+                else ledger.other_line_name({x.reason_code})
             ),
             instalment_no=x.instalment_no,
             amount=x.amount,
