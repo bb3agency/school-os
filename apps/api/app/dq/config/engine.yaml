@@ -7,6 +7,11 @@ version: 1
 # for the worker (queue "dq") and the requester is notified when the run finishes.
 sync_max_students: 300
 
+# FR-DDA-561: while the checks compute (DQ-008 compares names for minutes when very many records
+# share a date of birth), the run's transaction sends the database a no-op at least this often, so
+# that it is not closed as idle (idle_in_transaction_session_timeout is 30 s, docs/05 §3.1).
+keepalive_seconds: 5
+
 # Rules name the logical attribute (full_name, dob, gender). Some sources store it under their own
 # attribute key: Aadhaar-as-printed values are separate C3 attributes (docs/05 §5.1).
 source_attributes:

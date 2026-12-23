@@ -272,6 +272,8 @@ class CheckContext:
     # catalogue subjects per class code and the papers; and the second-exam rules by key.
     board_marks: Mapping[str, BoardMarksFacts] = field(default_factory=dict)
     second_exam_schemes: Mapping[str, SecondExamSchemeLike] = field(default_factory=dict)
+    # FR-DDA-561: called while the checks compute, so the caller can keep its transaction alive.
+    keepalive: Callable[[], None] = lambda: None
 
     def classify(self, a: str, b: str) -> Any:
         return classify(a, b, variants=self.variants, thresholds=self.policy.thresholds)
@@ -716,6 +718,7 @@ class DuplicateCheck(_Check):
                 if pair in seen:
                     continue
                 seen.add(pair)
+                context.keepalive()
                 yield from self._pair(context, facts, other, name)
 
     def _pair(
@@ -1346,6 +1349,7 @@ def evaluate(context: CheckContext, checks: Iterable[RuleCheck[CheckContext]]) -
     by_key = {p.key: p for p in context.profiles}
     out: dict[str, Finding] = {}
     for check in checks:
+        context.keepalive()
         for finding in check.evaluate(context):
             profile = by_key.get(str(finding.details.get("profile_key") or ""))
             facts = context.students.get(finding.student_id) if profile is not None else None

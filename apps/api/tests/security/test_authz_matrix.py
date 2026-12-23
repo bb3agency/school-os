@@ -14,7 +14,7 @@ import importlib.util
 import itertools
 import sys
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -104,6 +104,17 @@ def _load_dq_support() -> ModuleType:
 
 
 SW = _load_students()
+
+
+@pytest.fixture(autouse=True, scope="module")
+def _spread_birthdays() -> Iterator[None]:
+    """The matrix makes hundreds of students in school A: give them the birthdays of a school,
+    not one for all (student_world.spread_birthdays)."""
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(SW, "BIRTHDAYS", SW.spread_birthdays())
+        yield
+
+
 D = _load_documents_support()
 IM = _load_imports_support()
 DQ = _load_dq_support()

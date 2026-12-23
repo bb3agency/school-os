@@ -16,9 +16,12 @@ member per role; class teacher scoped to 9A, teacher scoped to class X) and scho
 
 from __future__ import annotations
 
+import datetime as dt
 import importlib.util
+import itertools
 import sys
 import uuid
+from collections.abc import Iterator
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -49,6 +52,28 @@ def load_world() -> ModuleType:
 W = load_world()
 _CACHE: dict[uuid.UUID, dict[str, uuid.UUID]] = {}
 _configured = False
+
+# The date of birth create() records unless the caller says otherwise.
+DOB = "2012-03-14"
+# Set by a suite that makes hundreds of students in one school (the authz matrix): create() then
+# takes the next date from here. See spread_birthdays().
+BIRTHDAYS: Iterator[str] | None = None
+
+
+def spread_birthdays() -> Iterator[str]:
+    """The days of one school year, round and round. With one date for everybody, DQ-008 compares
+    every student with every other one, which no real school does, and each data check of the
+    authz matrix took minutes."""
+    first = dt.date(2011, 6, 1)
+    for n in itertools.count():
+        yield (first + dt.timedelta(days=n % 365)).isoformat()
+
+
+def _birthday(extra: list[ValueIn]) -> str:
+    # A caller that records a date of birth from another source compares it with DOB.
+    if BIRTHDAYS is None or any("dob" in value.attribute_key for value in extra):
+        return DOB
+    return next(BIRTHDAYS)
 
 
 def configure_keyring() -> None:
@@ -111,9 +136,11 @@ def create(
     section_key: str | None,
     extra: list[ValueIn] | None = None,
     admission_no: str | None = None,
+    dob: str | None = None,
 ) -> uuid.UUID:
     configure_keyring()
-    values = identity_values(name, "2012-03-14", "Kommineni Ramana", "Kommineni Sarada")
+    born = dob or _birthday(extra or [])
+    values = identity_values(name, born, "Kommineni Ramana", "Kommineni Sarada")
     if admission_no:
         values.append(
             ValueIn(attribute_key="admission_no", source="admission_register", value=admission_no)
@@ -153,13 +180,21 @@ def ensure_students(w: Any) -> dict[str, uuid.UUID]:
         ]
         a = {
             "s9a": create(
-                w.a, name="Synthetica Venkata Sai", section_key="section_9a", extra=sensitive
+                w.a,
+                name="Synthetica Venkata Sai",
+                section_key="section_9a",
+                extra=sensitive,
+                dob=DOB,
             ),
-            "s9c": create(w.a, name="Synthetica Lakshmi Devi", section_key="section_9c"),
+            "s9c": create(w.a, name="Synthetica Lakshmi Devi", section_key="section_9c", dob=DOB),
             "s10a": create(
-                w.a, name="Synthetica Ravi Teja", section_key="section_10a", extra=sensitive
+                w.a,
+                name="Synthetica Ravi Teja",
+                section_key="section_10a",
+                extra=sensitive,
+                dob=DOB,
             ),
-            "mover": create(w.a, name="Synthetica Mover Kumar", section_key="section_9a"),
+            "mover": create(w.a, name="Synthetica Mover Kumar", section_key="section_9a", dob=DOB),
         }
         a["g9a"] = add_guardian(
             w.a,
@@ -176,6 +211,7 @@ def ensure_students(w: Any) -> dict[str, uuid.UUID]:
             name="Synthetica Other School",
             section_key="section_9a",
             extra=[ValueIn(attribute_key="mother_tongue", source="parent_form", value="Telugu")],
+            dob=DOB,
         )
         b = {
             "sb": sb,

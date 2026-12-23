@@ -79,6 +79,7 @@ class EngineConfig(BaseModel):
 
     version: int
     sync_max_students: int = Field(ge=0)
+    keepalive_seconds: float = Field(gt=0, le=10)
     source_attributes: dict[str, dict[str, str]]
     apaar_attributes: tuple[str, ...] = Field(min_length=1)
     apaar_attribute: str = Field(pattern=r"^[a-z][a-z0-9_]*$")
