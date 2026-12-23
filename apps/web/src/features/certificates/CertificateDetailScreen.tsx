@@ -595,8 +595,9 @@ export function CertificateDetailScreen({ certificateId }: { certificateId: stri
               description={issued ? td("printBody") : td("draftBody")}
             >
               {issued ? <DownloadPdfButton certificate={data} variant="secondary" /> : null}
-              {/* FR-CERT-046: no new PDF of a cancelled certificate (API 409). */}
-              {data.status === "issued" && data.pdf_status === "failed" ? (
+              {/* FR-CERT-046: no new PDF of a cancelled certificate (API 409), and only for
+                  who may issue (POST .../render needs certificate.issue). */}
+              {canIssue && data.status === "issued" && data.pdf_status === "failed" ? (
                 <div className="mt-4">
                   <Button
                     variant="secondary"
