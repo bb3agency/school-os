@@ -178,3 +178,58 @@ describe("the guard after a move made while nothing was unsaved, and in-page lin
     expect(window.location.pathname).toBe("/documents/d1/sheet");
   });
 });
+
+describe("the guard entry reached again, and several warnings at once", () => {
+  const settled = () => new Promise((resolve) => setTimeout(resolve, 30));
+
+  it("FR-DDA-511: Back to a page whose entries come back at once asks nothing on arrival", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    let restored = false;
+    // Chromium ran the router's popstate listener before the guard's: the router draws the page
+    // (kept marks are put back, so it is unsaved at once) while the same Back is still being
+    // delivered. Registered before the guard's listener, this one stands for it.
+    const restores = (event: PopStateEvent) => {
+      if ((event.state as { page?: string } | null)?.page !== "sheet") return;
+      window.removeEventListener("popstate", restores, true);
+      restored = true;
+      renderHook(() => useUnsavedChangesWarning(true, MESSAGE));
+    };
+    window.addEventListener("popstate", restores, true);
+    const first = renderHook(() => useUnsavedChangesWarning(true, MESSAGE));
+    // Left by a link: asked, then the router pushes the next page.
+    const link = document.createElement("a");
+    link.href = "/students";
+    link.addEventListener("click", (event) => event.preventDefault()); // jsdom cannot navigate
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.history.pushState({ __NA: true, page: "next" }, "", "/students");
+    first.unmount();
+    confirm.mockClear();
+
+    await back();
+    await settled();
+    expect(restored).toBe(true);
+    expect(confirm).not.toHaveBeenCalled();
+    expect(window.location.pathname).toBe("/documents/d1/sheet");
+    // And one Back, with its question, still leaves it.
+    window.history.back();
+    await waitFor(() => expect(window.location.pathname).toBe("/previous"));
+    expect(confirm).toHaveBeenCalledTimes(1);
+  });
+
+  it("FR-DDA-512: a link clicked with two warnings open asks once", () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    renderHook(() => {
+      useUnsavedChangesWarning(true, MESSAGE);
+      useUnsavedChangesWarning(true, "Your open cell has a change. Leave?");
+    });
+    const link = document.createElement("a");
+    link.href = "/students";
+    link.addEventListener("click", (event) => event.preventDefault()); // jsdom cannot navigate
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    expect(confirm).toHaveBeenCalledTimes(1);
+  });
+});
