@@ -22,7 +22,7 @@ import { isSourceKey, SOURCES, type AttributeDef, type SourceKey } from "@/featu
 import { Link } from "@/i18n/navigation";
 import { containsAadhaarNumber } from "@/lib/aadhaar";
 import { apiFieldErrors } from "@/lib/api-errors";
-import { ApiError, newIdempotencyKey, unwrap, useBffClient } from "@/lib/bff/query";
+import { listAll, ApiError, newIdempotencyKey, unwrap, useBffClient } from "@/lib/bff/query";
 import { useStaffMeQuery } from "@/lib/bff/staff-me";
 import { useDateInput } from "@/lib/date-format";
 import { formatDate } from "@/lib/format";
@@ -187,13 +187,23 @@ export function NewChangeRequestScreen({ params }: { params: NewRequestParams })
   const documents = useQuery({
     queryKey: ["staff", "change-requests", "evidence-documents"],
     queryFn: async () =>
+      // FR-DDA-354: every page, so the scan uploaded before the newest ones is offered too.
       (
-        await unwrap(
-          api.GET("/api/v1/documents", {
-            params: { query: { purpose: "evidence", status: "active", limit: 50 } },
-          }),
+        await listAll((cursor) =>
+          unwrap(
+            api.GET("/api/v1/documents", {
+              params: {
+                query: {
+                  purpose: "evidence",
+                  status: "active",
+                  limit: 200,
+                  ...(cursor ? { cursor } : {}),
+                },
+              },
+            }),
+          ),
         )
-      ).data.filter(
+      ).filter(
         (item) =>
           item.current_version?.status !== "quarantined" &&
           item.current_version?.status !== "failed",

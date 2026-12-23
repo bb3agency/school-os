@@ -537,6 +537,33 @@ describe("new change request (US-601 AC1, FR-CR-001, BR-04)", () => {
     expect(stub.callsTo("POST /bff/api/v1/documents/uploads")).toHaveLength(0);
   });
 
+  it("FR-DDA-354: a document past the first page of evidence can still be chosen", async () => {
+    setup([REQUEST, "document.read"]);
+    const row = (id: string, title: string) => ({
+      id,
+      title,
+      created_at: "2026-09-20T05:00:00Z",
+      current_version: { status: "ready" },
+    });
+    stub.routes["GET /bff/api/v1/documents"] = (_request, url) =>
+      url.searchParams.get("cursor") === "older"
+        ? page([row("0192f3a4-0000-7000-8000-00000000d0c2", "Older admission extract")])
+        : Response.json({
+            data: [row("0192f3a4-0000-7000-8000-00000000d0c7", "Newest scan")],
+            next_cursor: "older",
+          });
+    renderWithIntl(
+      <NewChangeRequestScreen
+        params={{ studentId: STUDENT, attributeKey: "date_of_birth", findingId: null }}
+      />,
+    );
+    await screen.findByRole("combobox", { name: "Field" });
+    await userEvent.click(screen.getByRole("radio", { name: "Use a document already uploaded" }));
+    expect(
+      await screen.findByRole("option", { name: /Older admission extract/ }),
+    ).toBeInTheDocument();
+  });
+
   it("says so when the user may not request corrections", async () => {
     setup(["student.read_basic"]);
     renderWithIntl(
