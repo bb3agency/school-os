@@ -53,3 +53,23 @@ def test_FR_DDA_137_an_erasure_closed_without_erasing_does_not_say_nothing_was_r
     assert "We could not erase: none" not in letter
     assert "nothing yet" not in letter
     assert "We could not erase: the records you asked about" in letter
+
+
+def test_FR_DDA_523_a_finished_answer_letter_has_no_hole_in_it(school: Any, api: Any) -> None:
+    """The nominee's relationship and a correction's written answer may both be left out; the
+    letter then printed "([not set])" or ended in "[not set]"."""
+    admin = school.people["office_admin"]
+    gid = P.guardian(school, P.student(school))
+    nomination = P.logged(
+        api,
+        admin,
+        P.body("nomination", guardian_id=gid, nominee_name="Synthetica Nominee Varma"),
+    )
+    named = _letter(school, api, str(nomination["id"]), "nomination")
+    assert "Synthetica Nominee Varma may act for you" in named
+
+    out = P.logged(api, admin, P.body("correction", student_id=P.student(school)))
+    res = api.call(admin, "POST", f"{BASE}/{out['id']}/close", json={})
+    assert res.status_code == 200, res.text
+    letter = _letter(school, api, str(out["id"]), "correction")
+    assert "we have said why.</p>" in letter

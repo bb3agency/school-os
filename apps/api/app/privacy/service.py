@@ -1255,7 +1255,13 @@ def letter_html(
     }
     if withdrawn is not None:
         values["purpose_label"], values["decided_on"] = withdrawn
-    body = render.fill(template.body, values)
+    text = template.body
+    # What may rightly be left out is left out of the sentence, not shown as a hole (FR-DDA-523).
+    if not values["nominee_relationship"]:
+        text = text.replace(" ({{nominee_relationship}})", "")
+    if letter == "correction" and row.status == "closed" and not response:
+        text = text.replace(" {{next_steps}}", "")
+    body = render.fill(text, values)
     # "It is printed on the answer letter": a letter with no place of its own for the answer
     # ends with it (FR-DDA-137). The acknowledgement says only that the request arrived.
     if response and letter != "acknowledgement" and "{{next_steps}}" not in template.body:
