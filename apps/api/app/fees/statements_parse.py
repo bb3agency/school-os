@@ -5,10 +5,12 @@ Input is the ``(row number, cells)`` stream of :func:`app.core.spreadsheet.raw_r
 entity expansion, CSV width bombs and formula evaluation are handled there: SEC-017). This module
 
 - finds the heading row of a preset (``upi.yaml``; or the first preset whose headings are found);
-- refuses the whole file for a formula cell, an Aadhaar number written as printed (``1234 5678
-  9012``, Verhoeff-valid), more than ``max_lines`` transaction rows, or rows it cannot read
-  (a date it cannot parse, an amount that is not a positive rupee amount with at most two
-  decimals, a value date outside the window) - a bank statement is read completely or not at all;
+- skips a narration or reference that holds an Aadhaar number written as printed (``1234 5678
+  9012``, Verhoeff-valid) and counts it; the credit itself, with the UTR the bank wrote in that
+  narration, is kept (FR-DDA-564);
+- refuses the whole file for a formula cell, more than ``max_lines`` transaction rows, or rows it
+  cannot read (a date it cannot parse, an amount that is not a positive rupee amount with at most
+  two decimals, a value date outside the window), so no transaction is left out unseen;
 - keeps **credits only** (a debit is counted and dropped): value date, amount, the UPI reference
   (UTR: a 12-digit group of a UPI narration, else a 12-digit reference column) or another bank
   reference, and the narration with every digit run of 9+ digits (account, card, mobile,
@@ -84,6 +86,7 @@ class ParsedStatement:
     preset: Preset
     transactions: int  # rows with a date and an amount (credits and debits)
     lines: tuple[ParsedLine, ...]  # credits only
+    skipped_cells: int = 0  # not read: a printed Aadhaar number (FR-DDA-564)
 
     @property
     def period(self) -> tuple[dt.date, dt.date] | None:
@@ -310,7 +313,7 @@ def printed_aadhaar(text: str) -> bool:
     """An Aadhaar number written as printed on the card (three groups of four, Verhoeff-valid,
     any separators ``core.redaction`` accepts between the groups: D52).
     Unbroken 12-digit numbers in a statement are UPI references (ADR-0042 P9) and are masked in
-    the narration instead of refusing the file."""
+    the narration."""
     return contains_grouped_aadhaar(text)
 
 
@@ -328,13 +331,11 @@ def _header(
     raise StatementRefused("no_header")
 
 
-def _refuse_hostile(rows: Sequence[tuple[int, list[Cell]]]) -> None:
+def _refuse_formulas(rows: Sequence[tuple[int, list[Cell]]]) -> None:
     for row_no, cells in rows:
         for cell in cells:
             if cell.formula:
                 raise StatementRefused("formula_cell", [Issue(row_no, "", "formula_cell")])
-            if isinstance(cell.value, str) and printed_aadhaar(cell.value):
-                raise StatementRefused("aadhaar_in_file", [Issue(row_no, "", "aadhaar_in_file")])
 
 
 def _amount_of(
@@ -373,6 +374,7 @@ class _Reading:
     issues: list[Issue] = field(default_factory=list)
     lines: list[ParsedLine] = field(default_factory=list)
     transactions: int = 0
+    skipped_cells: int = 0
 
     def row(self, row_no: int, cells: Sequence[Cell]) -> None:
         cols, preset = self.cols, self.preset
@@ -401,8 +403,14 @@ class _Reading:
             return
         narration = _text(cells, cols.narration)
         raw_reference = _text(cells, cols.reference)
+        if raw_reference and printed_aadhaar(raw_reference):
+            raw_reference = None
+            self.skipped_cells += 1
         ref_kind, reference = find_reference(narration, raw_reference, self.cfg)
         is_upi = bool(narration and re.search(self.cfg.utr.upi_marker, narration))
+        if narration and printed_aadhaar(narration):
+            narration = None
+            self.skipped_cells += 1
         cheque_no, transfer_ref = bank_facts(
             narration, raw_reference, is_upi=is_upi, cfg=load_bank_matching_config()
         )
@@ -431,7 +439,7 @@ def parse_statement(
     bank presets first and the generic one last. Raises :class:`StatementRefused`."""
     spec = cfg.statements
     materialised = list(rows)
-    _refuse_hostile(materialised)
+    _refuse_formulas(materialised)
     if preset_key is None:
         presets: Sequence[Preset] = (*cfg.presets[1:], cfg.presets[0])
     else:
@@ -454,7 +462,10 @@ def parse_statement(
     if reading.issues:
         raise StatementRefused("rows_unreadable", reading.issues[:MAX_ISSUES])
     return ParsedStatement(
-        preset=preset, transactions=reading.transactions, lines=tuple(reading.lines)
+        preset=preset,
+        transactions=reading.transactions,
+        lines=tuple(reading.lines),
+        skipped_cells=reading.skipped_cells,
     )
 
 

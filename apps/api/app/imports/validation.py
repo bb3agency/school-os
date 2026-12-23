@@ -5,8 +5,9 @@ sections, the importer's reach, existing students by admission number) and calls
 :func:`validate_sheet`; nothing here touches the database, so 2,000 rows validate in well under
 a second (NFR-PERF-004 budget: 60 s).
 
-Per row: every cell is scanned for a full Aadhaar number (row error
-``aadhaar_full_number_rejected``; the cell is never kept), formula cells are refused when mapped
+Per row: every cell is scanned for a full Aadhaar number (the cell is skipped as if it were empty,
+with the row warning ``aadhaar_full_number_rejected``, and never kept; FR-DDA-562), formula cells
+are refused when mapped
 (``formula_not_evaluated``), the admission number is required and matched against existing
 students (``update``) or the row creates one (``create``, only from sources that may create),
 values are converted by attribute type, identity values from the admission register must not
@@ -398,7 +399,8 @@ class _RowValidator:
             text = cell_text(cell.value)
             name = _field_name(index, self.targets)
             if text is not None and is_full_aadhaar(text):
-                result.errors.append(issue(name, AADHAAR_CODE, AADHAAR_MESSAGE_KEY))
+                # Skipped as if empty (FR-DDA-562): a value the row needs is then "missing".
+                result.warnings.append(issue(name, AADHAAR_CODE, AADHAAR_MESSAGE_KEY))
                 poisoned.add(index)
                 continue
             if cell.formula:
@@ -488,7 +490,7 @@ class _RowValidator:
             if masked is not None:
                 return masked.group(1)
             if _TWELVE_DIGITS_RE.match(text):
-                result.errors.append(issue(key, AADHAAR_CODE, AADHAAR_MESSAGE_KEY))
+                result.warnings.append(issue(key, AADHAAR_CODE, AADHAAR_MESSAGE_KEY))
                 return None
             if re.fullmatch(r"[0-9]{4}", text) is None:
                 result.errors.append(issue(key, "digits4_required", AADHAAR_MESSAGE_KEY))
@@ -600,17 +602,11 @@ class _RowValidator:
 
     # -- row ----------------------------------------------------------------------------------
 
-    def _find_student(self, row: SheetRow, poisoned: set[int], result: RowResult) -> None:
+    def _find_student(self, row: SheetRow, result: RowResult) -> None:
         """The row's student by admission number, else (a UDISE+ list) by PEN, name or pick."""
         ctx = self.ctx
         admission = result.values.get("admission_no")
-        adm_index = self.by_target.get("admission_no")
-        adm_poisoned = adm_index is not None and adm_index in poisoned
-        unmatched = (
-            admission is None
-            and not adm_poisoned
-            and not any(e["field"] == "admission_no" for e in result.errors)
-        )
+        unmatched = admission is None and not _has_error(result, "admission_no")
         if unmatched and ctx.match_by_pen:
             self._match(row.row_no, result)
             if result.skipped:
@@ -646,11 +642,10 @@ class _RowValidator:
         if ctx.other_school_number:
             self._by_own_number(row, poisoned, result)
         else:
-            self._find_student(row, poisoned, result)
+            self._find_student(row, result)
         if result.skipped:
-            # Skipped by a person: nothing of it is added, so only a full Aadhaar number in the
-            # file still counts against the row (invariant 4).
-            result.errors = [e for e in result.errors if e["code"] == AADHAAR_CODE]
+            # Skipped by a person: nothing of it is added.
+            result.errors = []
             result.warnings = []
             return result
         self._national_ids(result)
@@ -677,9 +672,10 @@ class _RowValidator:
         if cell is None:
             return None
         number, problem = parse_phone(cell.value, self.cfg.parents)
-        if problem is not None:
-            key = AADHAAR_MESSAGE_KEY if problem == AADHAAR_CODE else None
-            result.errors.append(issue(target, problem, key))
+        if problem == AADHAAR_CODE:
+            result.warnings.append(issue(target, problem, AADHAAR_MESSAGE_KEY))
+        elif problem is not None:
+            result.errors.append(issue(target, problem))
         return number
 
     def _parents(self, row: SheetRow, poisoned: set[int], result: RowResult) -> None:
@@ -718,9 +714,8 @@ class _RowValidator:
         this school's number in its own column, else by a PEN held here; never by a guess and
         never as a new record."""
         ctx = self.ctx
-        index = self.by_target.get(OWN_ADMISSION_NO)
-        if index is not None and index in poisoned:
-            return  # the cell already has its error (a formula or a full Aadhaar number)
+        if _has_error(result, OWN_ADMISSION_NO):
+            return  # the cell already has its error (a formula)
         cell = self._cell(row, OWN_ADMISSION_NO, poisoned)
         if cell is not None:
             spec = ctx.specs.get("admission_no")
@@ -918,7 +913,7 @@ def validate_sheet(
         stats["warnings"] += 1 if result.warnings else 0
         if result.status == "valid" and result.action is not None:
             stats[result.action] += 1
-        stats["aadhaar_cells"] += sum(1 for e in result.errors if e["code"] == AADHAAR_CODE)
+        stats["aadhaar_cells"] += sum(1 for w in result.warnings if w["code"] == AADHAAR_CODE)
         stats["ambiguous_dates"] += sum(1 for w in result.warnings if w["code"] == "ambiguous_date")
     stats.update(_match_stats(rows) if ctx.match_by_pen else {})
     if any(r.parents for r in rows):

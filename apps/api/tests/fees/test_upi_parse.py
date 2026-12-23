@@ -142,15 +142,22 @@ def test_FR_FEE_016_formula_cells_are_refused() -> None:
     assert err.value.code == "formula_cell"
 
 
-def test_FR_FEE_016_printed_aadhaar_numbers_are_refused() -> None:
+def test_FR_DDA_564_a_printed_aadhaar_number_skips_the_cell_and_keeps_the_credit() -> None:
     # 2345 6789 0124 passes the Verhoeff check (synthetic, not a real person's number).
     assert printed_aadhaar("ID 2345 6789 0124")
     table = S.rows("generic", _credits())
-    table[5][1] = "UPI/CR/629112345678/SYNTH AADHAAR 2345 6789 0124/x"
-    with pytest.raises(StatementRefused) as err:
-        _parse(S.csv_bytes(table))
-    assert err.value.code == "aadhaar_in_file"
-    # An unbroken 12-digit UPI reference is never refused, even when Verhoeff-valid (P9).
+    clean = _parse(S.csv_bytes(table))
+    table[5][1] = f"UPI/CR/{UTR_A}/SYNTH AADHAAR 2345 6789 0124/x"
+    table[0].append("2345 6789 0124")  # a cell nothing reads
+    out = _parse(S.csv_bytes(table))
+    assert out.transactions == clean.transactions
+    assert [x.amount for x in out.lines] == [x.amount for x in clean.lines]
+    # The bank's own reference still matches the payment; the description is not kept.
+    assert (out.lines[0].ref_kind, out.lines[0].reference) == ("utr", UTR_A)
+    assert out.lines[0].narration is None
+    assert out.skipped_cells == 1
+    assert "0124" not in repr(out)
+    # An unbroken 12-digit UPI reference is no such number, even when Verhoeff-valid (P9).
     assert not printed_aadhaar("UPI/CR/234567890124/x")
 
 

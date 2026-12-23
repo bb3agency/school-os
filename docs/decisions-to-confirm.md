@@ -313,6 +313,9 @@ Making SchoolOS ready to show to schools (docs/03 §3.150 to §3.153, FR-SHW-001
 
 ## Deep audit (D117, 2026-12-22)
 
+**Your decision, 2026-12-23:** a spreadsheet with full Aadhaar numbers is not refused; only the
+cells holding one are skipped and the rest is read (docs/03 §3.159).
+
 Bugs found and fixed in waves (docs/03 §3.154 on). Confirm these choices, taken as the most
 conservative ones.
 

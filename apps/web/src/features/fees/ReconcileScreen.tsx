@@ -435,6 +435,7 @@ function StatementUpload({ onImported }: { onImported: (id: string) => void }) {
   const [progress, setProgress] = useState<UploadProgress | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(undefined);
+  const [skippedCells, setSkippedCells] = useState(0);
   const uploadKeys = useUploadKeys();
   const importStatement = useApiMutation(
     (documentId: string) =>
@@ -451,6 +452,7 @@ function StatementUpload({ onImported }: { onImported: (id: string) => void }) {
     const file = fileRef.current?.files?.[0];
     setProblem(null);
     setError(undefined);
+    setSkippedCells(0);
     if (!file) return setProblem("fileRequired");
     const unfit = statementFileProblem(file);
     if (unfit) return setProblem(unfit);
@@ -466,6 +468,7 @@ function StatementUpload({ onImported }: { onImported: (id: string) => void }) {
       const out = await importStatement.mutateAsync(documentId);
       uploadKeys.succeeded();
       if (fileRef.current) fileRef.current.value = "";
+      setSkippedCells(out.skipped_cells ?? 0);
       onImported(out.id);
     } catch (failure) {
       uploadKeys.failed(failure);
@@ -526,6 +529,11 @@ function StatementUpload({ onImported }: { onImported: (id: string) => void }) {
         </Alert>
       ) : null}
       <ApiErrorAlert error={error} namespace="fees" className="mt-3" />
+      {skippedCells > 0 ? (
+        <Alert tone="warning" live className="mt-3">
+          {ts("aadhaarSkipped", { count: skippedCells })}
+        </Alert>
+      ) : null}
     </Card>
   );
 }

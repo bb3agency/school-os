@@ -5800,6 +5800,19 @@
             "title": "Issues",
             "type": "array"
           },
+          "skipped": {
+            "description": "Cells holding a full Aadhaar number: not read, counted as empty.",
+            "items": {
+              "$ref": "#/components/schemas/SheetIssueOut"
+            },
+            "title": "Skipped",
+            "type": "array"
+          },
+          "skipped_count": {
+            "default": 0,
+            "title": "Skipped Count",
+            "type": "integer"
+          },
           "students": {
             "title": "Students",
             "type": "integer"
@@ -45864,6 +45877,19 @@
             "title": "Issues",
             "type": "array"
           },
+          "skipped": {
+            "description": "Cells holding a full Aadhaar number: not read, counted as empty.",
+            "items": {
+              "$ref": "#/components/schemas/SheetIssueOut"
+            },
+            "title": "Skipped",
+            "type": "array"
+          },
+          "skipped_count": {
+            "default": 0,
+            "title": "Skipped Count",
+            "type": "integer"
+          },
           "students": {
             "title": "Students",
             "type": "integer"
@@ -73903,6 +73929,12 @@
           },
           "settlement": {
             "$ref": "#/components/schemas/SettlementImportOut"
+          },
+          "skipped_cells": {
+            "default": 0,
+            "description": "Cells of the uploaded report not read because they hold a full Aadhaar number. Only in the answer to the upload.",
+            "title": "Skipped Cells",
+            "type": "integer"
           }
         },
         "required": [
@@ -79723,6 +79755,12 @@
           },
           "proposed_count": {
             "title": "Proposed Count",
+            "type": "integer"
+          },
+          "skipped_cells": {
+            "default": 0,
+            "description": "Cells of the uploaded statement not read because they hold a full Aadhaar number. Only in the answer to the upload.",
+            "title": "Skipped Cells",
             "type": "integer"
           }
         },

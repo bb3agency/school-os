@@ -224,9 +224,11 @@ def test_FR_IMP_045_anything_else_is_a_row_error(cell: Any, code: str) -> None:
     assert parse_phone(cell, WORDS) == (None, code)
 
 
-def test_FR_IMP_045_an_aadhaar_like_number_is_refused_and_not_kept() -> None:
+def test_FR_IMP_045_FR_DDA_562_an_aadhaar_like_number_is_skipped_and_not_kept() -> None:
     result = _check(_row(father_name=FATHER, father_phone=S.valid_aadhaar()))
-    assert _issues(result)[0] == ["father_phone:aadhaar_full_number_rejected"]
+    errors, warnings = _issues(result)[:2]
+    assert errors == []
+    assert "father_phone:aadhaar_full_number_rejected" in warnings
     assert result.rows[0].parents[0].phone is None
 
 

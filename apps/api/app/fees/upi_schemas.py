@@ -113,6 +113,11 @@ class StatementImportOut(_Out):
     imported_by_name: str | None
     imported_at: dt.datetime
     file_deleted_at: dt.datetime
+    skipped_cells: int = Field(
+        default=0,
+        description="Cells of the uploaded statement not read because they hold a full Aadhaar "
+        "number. Only in the answer to the upload.",
+    )
 
 
 class ReceiptRef(_Out):

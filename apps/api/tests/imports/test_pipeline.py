@@ -307,7 +307,7 @@ def test_SEC_017_formula_cells_do_not_become_values(world: Any, admin_engine: En
     assert "HYPERLINK" not in repr(stored)
 
 
-def test_SEC_013_full_aadhaar_rows_fail_and_nothing_is_stored(
+def test_SEC_013_FR_DDA_562_an_aadhaar_cell_is_skipped_and_nothing_of_it_is_stored(
     world: Any, admin_engine: Engine
 ) -> None:
     number = S.valid_aadhaar("34567890123")
@@ -318,8 +318,9 @@ def test_SEC_013_full_aadhaar_rows_fail_and_nothing_is_stored(
     ]
     batch_id = S.start(admin_engine, world.a, S.csv_bytes(rows), kind="csv")
     stored = S.rows(admin_engine, batch_id)
-    assert [r["status"] for r in stored] == ["error", "valid"]
-    assert stored[0]["errors"] == [
+    assert [r["status"] for r in stored] == ["valid", "valid"]
+    assert stored[0]["errors"] == []
+    assert stored[0]["warnings"] == [
         {
             "field": "column_8",
             "code": "aadhaar_full_number_rejected",
@@ -332,9 +333,9 @@ def test_SEC_013_full_aadhaar_rows_fail_and_nothing_is_stored(
     # The last four digits may occur by chance inside a random UUID of the dump (ids of other
     # tests' audit events made this flaky); look for them everywhere except inside UUIDs.
     assert number[-4:] not in UUID_TEXT.sub("<uuid>", everything)
-    # Commit only the valid row: the Aadhaar row is skipped and nothing of it is kept.
-    assert S.commit(world.a, batch_id, skip_error_rows=True) == "committed"
-    assert [r["status"] for r in S.rows(admin_engine, batch_id)] == ["skipped", "committed"]
+    # Both children are saved; nothing of the number is.
+    assert S.commit(world.a, batch_id) == "committed"
+    assert [r["status"] for r in S.rows(admin_engine, batch_id)] == ["committed", "committed"]
     assert (
         S.count(
             admin_engine,

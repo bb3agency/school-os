@@ -70,8 +70,6 @@ RETENTION_REASON: Final = "financing_settlement_read"
 _MIME_KINDS: Final[dict[str, FileKind]] = {XLSX_MIME: "xlsx", CSV_MIME: "csv"}
 _CANDIDATES_MAX: Final = 10
 _REFUSED_DETAIL: Final = {
-    "aadhaar_in_file": "Don't put Aadhaar numbers in the settlement report. Remove them and "
-    "upload it again.",
     "formula_cell": "The report has formulas. Download it again from the partner and upload that "
     "file without changing it.",
     "too_many_lines": "The report has more than 5,000 settlements. Upload it in parts.",
@@ -343,6 +341,7 @@ def import_settlements(ctx: UserContext, data: SettlementImportIn) -> Settlement
                     matcher.used.add(financed.id)
             plans.append(plan)
         posted = sum(1 for x in plans if x.fitted is not None)
+        skipped = sum(p.skipped_cells for p in parsed)
         with fin.db_errors():
             imported = frepo.insert_import(
                 session,
@@ -376,10 +375,11 @@ def import_settlements(ctx: UserContext, data: SettlementImportIn) -> Settlement
                 "posted": imported.posted_count,
                 "review": imported.review_count,
                 "duplicates": imported.duplicate_count,
+                "skipped_cells": skipped,
             },
         )
         log.info("fees.financing_imported", resource_id=imported.id, count=imported.line_count)
-        return _detail(session, ctx, imported)
+        return _detail(session, ctx, imported).model_copy(update={"skipped_cells": skipped})
 
 
 def _write_line(  # noqa: PLR0917 - one call site

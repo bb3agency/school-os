@@ -120,6 +120,7 @@ const LINES: StatementLine[] = [
 ];
 
 const IMPORT: StatementImport = {
+  skipped_cells: 0,
   id: STATEMENT,
   preset: "sbi",
   preset_version: 1,
@@ -305,7 +306,7 @@ describe("reconcile UPI (US-2109 AC2-AC3, FR-FEE-016/017)", () => {
     stub.routes["GET /bff/api/v1/documents/0192f3a4-0000-7000-8000-00000000d0c8"] = () =>
       Response.json({ current_version: { status: "ready" } });
     stub.routes["POST /bff/api/v1/fees/bank-statements"] = () =>
-      Response.json(IMPORT, { status: 201 });
+      Response.json({ ...IMPORT, skipped_cells: 2 }, { status: 201 });
     setStoragePostForTesting(async () => undefined);
     const user = userEvent.setup();
     renderWithIntl(<ReconcileScreen />);
@@ -324,6 +325,8 @@ describe("reconcile UPI (US-2109 AC2-AC3, FR-FEE-016/017)", () => {
     await waitFor(() =>
       expect(stub.callsTo("POST /bff/api/v1/fees/bank-statements")).toHaveLength(1),
     );
+    // FR-DDA-564: cells left out are said, not dropped unseen.
+    expect(await screen.findByText(/^2 cells hold a full Aadhaar number/)).toBeVisible();
     const key = (route: string, n: number) =>
       stub.callsTo(route)[n]?.headers.get("idempotency-key");
     expect(key("POST /bff/api/v1/documents/uploads", 1)).toBe(

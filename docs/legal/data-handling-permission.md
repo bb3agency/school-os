@@ -52,7 +52,7 @@ b) **receive photographs of the School's registers** ({{registers_list}}, for ex
 
 **No Aadhaar numbers.** SchoolOS never keeps a full Aadhaar number (invariant 4; docs/08 §5): only the last four digits and the name, date of birth and gender as printed.
 
-- In a spreadsheet, a full Aadhaar number in any cell makes that row an error (`aadhaar_full_number_rejected`) that names only the column; the number is stored nowhere and the School is asked to remove it from the file.
+- In a spreadsheet, a cell with a full Aadhaar number is skipped and the rest of the row is read; the row shows a warning (`aadhaar_full_number_rejected`) that names only the column, and the number is not saved in any record.
 - In a photograph, every 12-digit number that passes the Aadhaar check is masked in what was read before anything is stored or logged; the text of the page is not stored. A page that showed a full number is kept only as a copy with the number blacked out and read again to check it; if that is not possible, the original image is discarded and the rows of that page cannot be confirmed.
 
 ## 4. Who at SchoolOS handles it

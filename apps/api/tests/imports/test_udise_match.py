@@ -142,9 +142,9 @@ def test_FR_UDI_014_a_persons_pick_or_skip_decides_the_row() -> None:
     assert result.stats["errors"] == 1
 
 
-def test_FR_UDI_017_a_skipped_row_counts_only_a_full_aadhaar_number() -> None:
-    """A skipped row is neither added nor an error (bad date, unknown class, no match), except
-    that a full Aadhaar number anywhere in it still counts against it (invariant 4)."""
+def test_FR_UDI_017_FR_DDA_562_a_skipped_row_has_no_errors() -> None:
+    """A skipped row is neither added nor an error (bad date, unknown class, no match, a cell
+    with a full Aadhaar number), and nothing of it is kept."""
     aadhaar = S.valid_aadhaar()
     sheet = _sheet(
         ["Synthetic Nobody", "bad date", "XIV", "Z", ""],
@@ -154,10 +154,9 @@ def test_FR_UDI_017_a_skipped_row_counts_only_a_full_aadhaar_number() -> None:
     clean, with_aadhaar = result.rows
     assert (clean.status, clean.errors, clean.warnings) == ("skipped", [], [])
     assert clean.action is None
-    assert with_aadhaar.status == "error"
-    assert {e["code"] for e in with_aadhaar.errors} == {"aadhaar_full_number_rejected"}
-    assert aadhaar not in str(with_aadhaar.errors)
-    assert result.stats["skipped"] == 1
+    assert (with_aadhaar.status, with_aadhaar.errors) == ("skipped", [])
+    assert aadhaar not in repr(with_aadhaar)
+    assert result.stats["skipped"] == 2
     assert result.stats["create"] == 0
 
 

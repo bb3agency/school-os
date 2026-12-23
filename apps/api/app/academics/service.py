@@ -885,11 +885,7 @@ def _consume_sheet(
 
 
 def _sheet_refused(code: str) -> ValidationFailed:
-    detail = (
-        "Don't put Aadhaar numbers in the sheet. Remove them and upload it again."
-        if code == AADHAAR_CODE
-        else "This sheet cannot be read. Check it against the sample and upload it again."
-    )
+    detail = "This sheet cannot be read. Check it against the sample and upload it again."
     return ValidationFailed([_error("document_id", code)], detail=detail)
 
 
@@ -1090,6 +1086,8 @@ def preview_attendance_sheet(
         students=sheet.students,
         issues=_issues(sheet.issues),
         issue_count=sheet.issue_count,
+        skipped=_issues(sheet.skipped),
+        skipped_count=sheet.skipped_count,
     )
 
 
@@ -1759,6 +1757,8 @@ def preview_marks_sheet(
         students=sheet.students,
         issues=_issues(sheet.issues),
         issue_count=sheet.issue_count,
+        skipped=_issues(sheet.skipped),
+        skipped_count=sheet.skipped_count,
     )
 
 

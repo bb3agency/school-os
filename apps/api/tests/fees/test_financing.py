@@ -93,11 +93,29 @@ def test_FR_FEE_167_report_is_parsed_with_amount_and_deduction() -> None:
     assert out[1].deduction == Decimal("0.00")
 
 
+def test_FR_DDA_565_an_aadhaar_cell_is_skipped_and_the_report_is_read() -> None:
+    """2345 6789 0124 passes the checksum (synthetic). A 12-digit bank reference can too: it is
+    no reason to skip the payment (ADR-0042 P9)."""
+    today = dt.date(2026, 11, 15)
+    table = [
+        [*HEADER, "Parent ID"],
+        ["14/11/2026", "234567890124", "F/1", "2345 6789 0124", "10", "0", "2345 6789 0124"],
+        ["14/11/2026", "A2", "F/2", "", "11", "0", ""],
+    ]
+    out = parse_settlements(_rows(table), CFG.settlement_file, today=today)
+    assert [(p.reference, p.admission_no, p.partner_student_ref) for p in out] == [
+        ("234567890124", "F/1", None),
+        ("A2", "F/2", None),
+    ]
+    assert [p.skipped_cells for p in out] == [1, 0]
+
+
 @pytest.mark.parametrize(
     ("rows", "code"),
     [
         ([HEADER, ["14/11/2026", "A1", "F/1", "", "=1+1", "0"]], "formula_cell"),
-        ([HEADER, ["14/11/2026", "A1", "2345 6789 0124", "", "10", "0"]], "aadhaar_in_file"),
+        # Skipped, so nothing says whose settlement it is.
+        ([HEADER, ["14/11/2026", "A1", "2345 6789 0124", "", "10", "0"]], "rows_unreadable"),
         ([["Date only"], ["14/11/2026"]], "no_header"),
         ([HEADER], "no_lines"),
         ([HEADER, ["31/02/2026", "A1", "F/1", "", "10", "0"]], "rows_unreadable"),

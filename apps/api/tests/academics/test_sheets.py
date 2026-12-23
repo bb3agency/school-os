@@ -132,15 +132,52 @@ def test_FR_ATT_004_student_column_is_required() -> None:
     assert err.value.code == "header_missing"
 
 
-@pytest.mark.parametrize("where", ["key", "cell", "header"])
-def test_invariant_4_a_full_aadhaar_number_refuses_the_whole_file(where: str) -> None:
+def test_FR_DDA_563_an_aadhaar_cell_is_skipped_and_the_sheet_is_read() -> None:
+    """Owner decision 2026-12-23: not refused as a whole; the cell counts as empty."""
     number = _aadhaar()
-    header = ["Adm No", "22/09/2026" if where != "header" else number]
-    row = [number if where == "key" else "SYN-001", number if where == "cell" else "P"]
-    with pytest.raises(sheets.SheetRefused) as err:
-        _attendance(header, row)
-    assert err.value.code == "aadhaar_full_number_rejected"
-    assert number not in str(err.value)
+    out = _attendance(
+        ["Adm No", "22/09/2026", "23/09/2026"], ["SYN-001", number, "P"], ["SYN-002", "A", "P"]
+    )
+    assert out.issues == ()
+    assert [(e.student_id, e.on_date.day, e.status) for e in out.entries] == [
+        (A, 23, "present"),
+        (B, 22, "absent"),
+        (B, 23, "present"),
+    ]
+    assert [(i.row, i.column, i.code) for i in out.skipped] == [(2, 2, sheets.AADHAAR_CODE)]
+    assert number not in repr(out)
+
+
+@pytest.mark.parametrize("heading", ["Aadhaar No.", "Card number"])
+def test_FR_DDA_563_a_column_of_aadhaar_numbers_does_not_stop_the_sheet(heading: str) -> None:
+    """A problem in the preview stops saving, so the column's heading must not become one."""
+    number = _aadhaar()
+    out = _attendance(
+        ["Adm No", heading, "22/09/2026"], ["SYN-001", number, "P"], ["SYN-002", int(number), "A"]
+    )
+    assert out.issues == ()
+    assert out.skipped_count == 2
+    assert [e.status for e in out.entries] == ["present", "absent"]
+    marks = sheets.read_marks(
+        _rows(
+            ["Adm No", heading, "Maths"],
+            ["Max marks", "", 50],
+            ["SYN-001", number, 41],
+            ["SYN-002", number, "AB"],
+        ),
+        ROSTER,
+    )
+    assert marks.issues == ()
+    assert marks.subjects == ("Maths",)
+    assert len(marks.entries) == 2
+    assert number not in repr(marks) + repr(out)
+
+
+def test_FR_DDA_563_a_row_named_by_an_aadhaar_number_is_a_problem_to_fix() -> None:
+    """Nobody can say whose row it is, so it is listed, never guessed or dropped unseen."""
+    out = _attendance(["Adm No", "22/09/2026"], [_aadhaar(), "P"], ["SYN-002", "A"])
+    assert [(i.row, i.code) for i in out.issues] == [(2, "student_missing")]
+    assert [e.student_id for e in out.entries] == [B]
 
 
 def test_FR_ATT_004_too_many_dates_is_refused() -> None:

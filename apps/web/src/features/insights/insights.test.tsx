@@ -721,6 +721,8 @@ describe("attendance (US-1701, US-1702; FR-ATT-001..004)", () => {
               students: 1,
               issues: [],
               issue_count: 0,
+              skipped: [{ row: 2, column: 2, code: "aadhaar_full_number_rejected" }],
+              skipped_count: 1,
             },
       );
     };
@@ -743,7 +745,11 @@ describe("attendance (US-1701, US-1702; FR-ATT-001..004)", () => {
 
     await userEvent.upload(screen.getByLabelText(en.insights.sheet.file), file);
     await userEvent.click(screen.getByRole("button", { name: en.insights.sheet.read }));
-    await userEvent.click(await screen.findByRole("button", { name: "Save 1 entry" }));
+    // FR-DDA-563: a skipped Aadhaar cell is named and does not stop the save.
+    const save = await screen.findByRole("button", { name: "Save 1 entry" });
+    expect(screen.getByText(/^1 cell holds a full Aadhaar number/)).toBeVisible();
+    expect(screen.getByText("B2")).toBeVisible();
+    await userEvent.click(save);
     await waitFor(() =>
       expect(stub.callsTo(`POST /bff/api/v1/sections/${SECTION}/attendance`)).toHaveLength(1),
     );

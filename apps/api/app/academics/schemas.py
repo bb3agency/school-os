@@ -199,6 +199,11 @@ class AttendanceSheetOut(_Out):
     students: int
     issues: list[SheetIssueOut]
     issue_count: int
+    skipped: list[SheetIssueOut] = Field(
+        default_factory=list,
+        description="Cells holding a full Aadhaar number: not read, counted as empty.",
+    )
+    skipped_count: int = 0
 
 
 # --- exams and marks (FR-MRK-*) -----------------------------------------------------------------
@@ -380,6 +385,11 @@ class MarksSheetOut(_Out):
     students: int
     issues: list[SheetIssueOut]
     issue_count: int
+    skipped: list[SheetIssueOut] = Field(
+        default_factory=list,
+        description="Cells holding a full Aadhaar number: not read, counted as empty.",
+    )
+    skipped_count: int = 0
 
 
 __all__ = [

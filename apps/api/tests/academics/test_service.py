@@ -263,20 +263,23 @@ def test_FR_ATT_004_sheet_preview_stores_nothing_and_deletes_the_upload(
     assert read["summary"]["document_id"] == str(doc)
 
 
-def test_invariant_4_a_sheet_with_an_aadhaar_number_is_refused_and_still_deleted(
+def test_FR_DDA_563_a_sheet_with_an_aadhaar_cell_is_read_and_still_deleted(
     school: Any, admin_engine: Engine
 ) -> None:
     number = "23456789012" + verhoeff_check_digit("23456789012")
     day = S.school_days(1)[0].strftime("%d/%m/%Y")
     doc = S.sheet_document(
-        admin_engine, school, f"Adm No,{day}\n{number},P\n".encode(), uploader="principal"
+        admin_engine,
+        school,
+        f"Adm No,Aadhaar,{day}\nSYN-A1,{number},P\n".encode(),
+        uploader="principal",
     )
-    with pytest.raises(ValidationFailed) as err:
-        academics.preview_attendance_sheet(
-            S.principal_ctx(school), school.ids["section_9a"], SheetIn(document_id=doc)
-        )
-    assert _codes(err) == {"aadhaar_full_number_rejected"}
-    assert number not in str(err.value.errors)
+    out = academics.preview_attendance_sheet(
+        S.principal_ctx(school), school.ids["section_9a"], SheetIn(document_id=doc)
+    )
+    assert (out.issue_count, len(out.entries)) == (0, 1), "nothing stands in the way of saving"
+    assert (out.skipped_count, [(c.row, c.column) for c in out.skipped]) == (1, [(2, 2)])
+    assert number not in out.model_dump_json()
     assert not S.document_exists(admin_engine, doc)
 
 

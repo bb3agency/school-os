@@ -251,7 +251,8 @@ def test_FR_IMP_003_sources_that_cannot_create_only_match() -> None:
     assert _codes(result) == [{"admission_no:no_matching_student"}]
 
 
-def test_SEC_013_full_aadhaar_anywhere_is_a_row_error_and_never_kept() -> None:
+def test_SEC_013_FR_DDA_562_a_cell_with_a_full_aadhaar_is_skipped_and_never_kept() -> None:
+    """Owner decision 2026-12-23: only that cell is left out, the rest of the row is read."""
     number = S.valid_aadhaar()
     header = [*S.HEADER, "Caste", "Remarks"]
     sheet = read_sheet(
@@ -279,17 +280,23 @@ def test_SEC_013_full_aadhaar_anywhere_is_a_row_error_and_never_kept() -> None:
     mapping = {**MAPPING, "7": "caste"}
     result = validate_sheet(sheet, mapping, _ctx())
     one, two, three = result.rows
-    assert one.errors == [
+    assert (one.status, one.errors) == ("valid", [])
+    assert one.values["full_name"] == "Synthetica One"
+    assert one.warnings == [
         {
             "field": "column_9",
             "code": "aadhaar_full_number_rejected",
             "message_key": "errors.aadhaar_last4_only",
         }
     ]
-    assert {e["field"] for e in two.errors} >= {"full_name"}
+    # A value the row cannot do without is then missing.
+    assert [(e["field"], e["code"]) for e in two.errors] == [("full_name", "missing")]
     assert "full_name" not in two.values
     assert three.status == "valid"  # an explicit +91 mobile number is not an Aadhaar number
-    stored = repr([r.parsed(SPECS) for r in result.rows]) + repr([r.errors for r in result.rows])
+    stored = repr([r.parsed(SPECS) for r in result.rows]) + repr(
+        [(r.errors, r.warnings, r.values) for r in result.rows]
+    )
+    assert result.stats["aadhaar_cells"] == 2
     assert number not in stored
     assert number[-4:] not in stored
 
@@ -319,9 +326,10 @@ def test_SEC_013_aadhaar_column_keeps_last_four_digits_only() -> None:
     assert [sorted(e["code"] for e in r.errors) for r in result.rows] == [
         [],
         [],
-        ["aadhaar_full_number_rejected"],
+        [],
         ["digits4_required"],
     ]
+    assert [w["code"] for w in result.rows[2].warnings] == ["aadhaar_full_number_rejected"]
     # C3 values never reach the stored preview.
     assert result.rows[0].parsed(SPECS) == {
         "admission_no": "A-1",
@@ -374,8 +382,9 @@ def test_FR_STU_015_apaar_column_takes_twelve_digits_and_never_an_aadhaar_number
         ["duplicate_in_file"],
         ["duplicate_in_file"],
         ["digits12_required"],
-        ["aadhaar_full_number_rejected"],
+        [],
     ]
+    assert [w["code"] for w in result.rows[3].warnings] == ["aadhaar_full_number_rejected"]
 
 
 def test_SEC_017_mapped_formula_cells_are_errors_unmapped_ones_warnings() -> None:

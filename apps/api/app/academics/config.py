@@ -56,6 +56,7 @@ class SheetRules(_Model):
     admission_headers: tuple[str, ...] = Field(min_length=1)
     roll_headers: tuple[str, ...] = Field(min_length=1)
     name_headers: tuple[str, ...] = Field(min_length=1)
+    aadhaar_headers: tuple[str, ...] = Field(min_length=1)
     max_label_rows: tuple[str, ...] = Field(min_length=1)
     limits: SheetLimits
     max_file_bytes: int = Field(ge=10_000, le=10_485_760)

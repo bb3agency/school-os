@@ -51,6 +51,9 @@ sheets:
   # Optional name column: skipped, never stored or returned.
   name_headers: [name, student name, name of the student, name of student, students name,
                  full name, విద్యార్థి పేరు, పేరు]
+  # Never read: a class's sheet often has this column too (FR-DDA-563).
+  aadhaar_headers: [aadhaar, aadhar, aadhaar no, aadhar no, aadhaar number, aadhar number,
+                    aadhaar card no, aadhar card no, ఆధార్, ఆధార్ నంబర్]
   max_label_rows: [max marks, maximum marks, max, out of, గరిష్ఠ మార్కులు]
   # Readers' limits (app.core.spreadsheet): same zip-bomb and size guards as imports.
   limits:

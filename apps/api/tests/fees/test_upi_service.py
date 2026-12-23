@@ -614,3 +614,23 @@ def test_INV_1_statement_lines_are_invisible_to_another_school(
             {"i": out.id},
         ).scalar()
     assert count == 0
+
+
+def test_FR_DDA_564_a_statement_with_a_printed_aadhaar_number_is_imported(
+    school: Any, admin_engine: Engine
+) -> None:
+    """The description holding the number (2345 6789 0124, synthetic) is not kept; the credit is,
+    and the answer and the audit log say one cell was skipped."""
+    table = U.rows("generic", [U.Credit(_today(), _amount(), upi=False)])
+    table[5][1] = "CASH DEPOSIT 2345 6789 0124"
+    doc = U.upload(admin_engine, school, U.csv_bytes(table))
+    ctx = F.ctx(school, school.people["accountant"], "accountant")
+    out = fees.import_statement(ctx, StatementImportIn(document_id=doc))
+    assert (out.credit_count, out.skipped_cells) == (1, 1)
+    assert [line.narration for line in _lines(school, out.id)] == [None]
+    imported = [
+        e
+        for e in W.audit_events(admin_engine, school.tenant_id, "fee.statement.imported")
+        if e["resource_id"] == out.id
+    ]
+    assert imported[0]["summary"]["skipped_cells"] == 1

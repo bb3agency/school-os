@@ -417,7 +417,7 @@ Purpose limit (08 §4): these features exist only for the school's educational a
 
 **US-1702** · As an office admin or class teacher, I want to import a month of attendance from our spreadsheet so that I don't retype the paper register. [FR-ATT-004] *(Proposed from the roadmap scope; PO to confirm.)*
 - AC1: I upload an XLSX or CSV (first column admission number or roll number, then one column per date, cells P/A/L/LV); after the virus check I see a preview: rows matched to students, dates found and every problem (unknown student, bad code, future date) with its row and column.
-- AC2: Formulas are never run; a file with a full Aadhaar number is refused; the uploaded file is deleted as soon as it has been read.
+- AC2: Formulas are never run; a cell with a full Aadhaar number is skipped; the uploaded file is deleted as soon as it has been read.
 - AC3: I can add the rows only when the preview has no problems; they are added in one step.
 
 **US-1703** · As an exam coordinator or class teacher, I want to enter or import marks per exam and subject with the maximum marks so that course performance is based on real results. [FR-MRK-001..005] *(Proposed from the roadmap scope; PO to confirm.)*

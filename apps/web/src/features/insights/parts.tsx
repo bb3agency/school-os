@@ -190,6 +190,27 @@ export function SectionPicker({
   );
 }
 
+const SKIPPED_SHOWN = 10;
+
+/** Cells left out because they hold a full Aadhaar number: not a problem to fix, but said, with
+ * the first cells named, so nobody takes one for a mark that was entered. */
+export function SkippedCells({ cells, total }: { cells: readonly SheetIssue[]; total: number }) {
+  const t = useTranslations("insights.sheet");
+  if (total === 0) return null;
+  const shown = cells
+    .slice(0, SKIPPED_SHOWN)
+    .map((c) => (c.column ? `${columnLetter(c.column)}${c.row}` : t("row", { row: c.row })));
+  return (
+    <Alert tone="warning">
+      {t("aadhaarSkipped", { count: total })}{" "}
+      <span className="font-mono">
+        {shown.join(", ")}
+        {total > shown.length ? " …" : ""}
+      </span>
+    </Alert>
+  );
+}
+
 /** Problems a sheet preview found, with the cell to look at (A1-style). */
 export function SheetIssues({ issues, total }: { issues: readonly SheetIssue[]; total: number }) {
   const t = useTranslations("insights.sheet");

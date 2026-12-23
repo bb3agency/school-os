@@ -18,7 +18,7 @@ import {
 import { useBffClient } from "@/lib/bff/query";
 import { translateOr } from "@/lib/i18n-dynamic";
 import type { SheetIssue } from "./data";
-import { ProblemList, SheetIssues } from "./parts";
+import { ProblemList, SheetIssues, SkippedCells } from "./parts";
 
 const MAX_BYTES = 2 * 1024 * 1024;
 
@@ -26,6 +26,8 @@ export interface SheetPreview<E> {
   entries: E[];
   issues: SheetIssue[];
   issue_count: number;
+  skipped?: readonly SheetIssue[];
+  skipped_count?: number;
   students: number;
 }
 
@@ -158,6 +160,7 @@ export function SheetImport<E, P extends SheetPreview<E>>({
         {sheet ? (
           <div className="space-y-3" aria-live="polite">
             <p className="text-sm text-ink">{summary(sheet)}</p>
+            <SkippedCells cells={sheet.skipped ?? []} total={sheet.skipped_count ?? 0} />
             <SheetIssues issues={sheet.issues} total={sheet.issue_count} />
             {sheet.issue_count === 0 && sheet.entries.length > 0 ? (
               <Button

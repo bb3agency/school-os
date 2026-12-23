@@ -12,10 +12,12 @@ columns) is kept or returned.
   column; the next row gives each subject's maximum marks; then one row per student with marks,
   an absent code (``AB``) or empty (not entered).
 
-Whole-file problems raise :class:`SheetRefused` (a code, never a cell value): a full Aadhaar
-number anywhere (invariant 4), no header row, no student column, too many rows, dates or
-subjects. Everything else is an :class:`Issue` (row, column, code) so the preview can list
-every problem at once; entries under a bad header are dropped.
+A cell with a full Aadhaar number is never read or kept (invariant 4): it counts as empty and is
+listed in ``skipped``; a column of such numbers is left out with its heading (FR-DDA-563).
+
+Whole-file problems raise :class:`SheetRefused` (a code, never a cell value): no header row, no
+student column, too many rows, dates or subjects. Everything else is an :class:`Issue` (row,
+column, code) so the preview can list every problem at once; entries under a bad header are dropped.
 """
 
 from __future__ import annotations
@@ -129,6 +131,8 @@ class AttendanceSheet:
     issue_count: int
     dates: tuple[dt.date, ...]
     students: int
+    skipped: tuple[Issue, ...] = ()
+    skipped_count: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -147,6 +151,8 @@ class MarksSheet:
     issue_count: int
     subjects: tuple[str, ...]
     students: int
+    skipped: tuple[Issue, ...] = ()
+    skipped_count: int = 0
 
 
 class _Issues:
@@ -163,14 +169,6 @@ class _Issues:
 
 def _text(cell: Cell) -> str | None:
     return display_text(cell.value)
-
-
-def _refuse_aadhaar(rows: list[tuple[int, list[Cell]]]) -> None:
-    for _, cells in rows:
-        for cell in cells:
-            text = _text(cell)
-            if text and contains_full_aadhaar(text):
-                raise SheetRefused(AADHAAR_CODE)
 
 
 def _materialise(rows: Rows, cfg: AcademicsConfig) -> list[tuple[int, list[Cell]]]:
@@ -191,12 +189,39 @@ def _materialise(rows: Rows, cfg: AcademicsConfig) -> list[tuple[int, list[Cell]
     return out
 
 
+def _without_aadhaar(
+    data: list[tuple[int, list[Cell]]], cfg: AcademicsConfig
+) -> tuple[list[tuple[int, list[Cell]]], _Issues]:
+    """The rows with every cell holding a full Aadhaar number emptied, and where those were. A
+    column with nothing else under its heading loses the heading too: an Aadhaar column in a
+    class's sheet is no date and no subject. A row with nothing else is left out."""
+    skipped = _Issues(cfg.sheets.max_issues)
+    columns: set[int] = set()
+    out: list[tuple[int, list[Cell]]] = []
+    for row_no, cells in data:
+        kept = list(cells)
+        for index, cell in enumerate(cells):
+            text = _text(cell)
+            if text and contains_full_aadhaar(text):
+                skipped.add(row_no, index + 1, AADHAAR_CODE)
+                columns.add(index)
+                kept[index] = Cell(None)
+        if any(not cell.empty for cell in kept):
+            out.append((row_no, kept))
+    for index in columns:
+        if out and all(index >= len(cells) or cells[index].empty for _, cells in out[1:]):
+            header = out[0][1]
+            if index < len(header):
+                header[index] = Cell(None)
+    return out, skipped
+
+
 @dataclass(frozen=True, slots=True)
 class _Layout:
     header_row: int
     key_column: int  # 0-based
     key_kind: str  # "admission" | "roll"
-    skip: frozenset[int]  # 0-based columns that are not data (key, name)
+    skip: frozenset[int]  # 0-based columns that are not data (key, name, Aadhaar)
     headers: list[Cell]
 
 
@@ -207,7 +232,7 @@ def _layout(rows: list[tuple[int, list[Cell]]], cfg: AcademicsConfig) -> _Layout
     rules = cfg.sheets
     admission = {normalise_header(h) for h in rules.admission_headers}
     roll = {normalise_header(h) for h in rules.roll_headers}
-    names = {normalise_header(h) for h in rules.name_headers}
+    names = {normalise_header(h) for h in (*rules.name_headers, *rules.aadhaar_headers)}
     key_column: int | None = None
     key_kind = ""
     skip: set[int] = set()
@@ -375,8 +400,7 @@ def read_attendance(
     ``not_in_section_then``, a roll number two children had in those days ``roll_number_reused``.
     """
     cfg = cfg or load_config()
-    data = _materialise(rows, cfg)
-    _refuse_aadhaar(data)
+    data, skipped = _without_aadhaar(_materialise(rows, cfg), cfg)
     layout = _layout(data, cfg)
     issues = _Issues(cfg.sheets.max_issues)
     columns = _date_columns(layout, issues, first=first, last=last, today=today)
@@ -429,6 +453,8 @@ def read_attendance(
         issue_count=issues.count,
         dates=tuple(sorted(columns.values())),
         students=len(seen),
+        skipped=tuple(skipped.items),
+        skipped_count=skipped.count,
     )
 
 
@@ -531,8 +557,7 @@ def read_marks(
     caller may write: the column is read under the catalogue name, else it is left out with an
     issue (``unknown_subject`` with the closest subject as hint, ``subject_not_allocated``)."""
     cfg = cfg or load_config()
-    data = _materialise(rows, cfg)
-    _refuse_aadhaar(data)
+    data, skipped = _without_aadhaar(_materialise(rows, cfg), cfg)
     layout = _layout(data, cfg)
     issues = _Issues(cfg.sheets.max_issues)
     subjects = _subjects(layout, cfg, issues, catalogue)
@@ -558,6 +583,8 @@ def read_marks(
         issue_count=issues.count,
         subjects=tuple(subjects[i] for i in sorted(subjects)),
         students=len(seen),
+        skipped=tuple(skipped.items),
+        skipped_count=skipped.count,
     )
 
 

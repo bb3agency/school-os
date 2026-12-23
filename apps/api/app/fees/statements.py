@@ -76,8 +76,6 @@ LINES_TABLE: Final = "fin.bank_statement_lines"
 NARRATION_COLUMN: Final = "narration_ciphertext"
 _MIME_KINDS: Final[dict[str, FileKind]] = {XLSX_MIME: "xlsx", CSV_MIME: "csv"}
 _REFUSED_DETAIL: Final = {
-    "aadhaar_in_file": "Don't put Aadhaar numbers in the statement. Remove them and upload it "
-    "again.",
     "formula_cell": "The statement has formulas. Download it again from the bank and upload that "
     "file without changing it.",
     "too_many_lines": "The statement has more than 5,000 transactions. Download a shorter period "
@@ -257,10 +255,11 @@ def import_statement(ctx: UserContext, data: StatementImportIn) -> StatementImpo
                 "credits": row.credit_count,
                 "duplicates": row.duplicate_count,
                 "proposed": row.proposed_count,
+                "skipped_cells": parsed.skipped_cells,
             },
         )
         log.info("fees.statement_imported", resource_id=row.id, count=row.credit_count)
-        return _import_out(session, row)
+        return _import_out(session, row).model_copy(update={"skipped_cells": parsed.skipped_cells})
 
 
 def _new_credits(session: Session, lines: Sequence[ParsedLine]) -> tuple[list[ParsedLine], int]:

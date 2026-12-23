@@ -22984,6 +22984,16 @@ export interface components {
             issue_count: number;
             /** Issues */
             issues: components["schemas"]["SheetIssueOut"][];
+            /**
+             * Skipped
+             * @description Cells holding a full Aadhaar number: not read, counted as empty.
+             */
+            skipped?: components["schemas"]["SheetIssueOut"][];
+            /**
+             * Skipped Count
+             * @default 0
+             */
+            skipped_count: number;
             /** Students */
             students: number;
         };
@@ -38570,6 +38580,16 @@ export interface components {
             issue_count: number;
             /** Issues */
             issues: components["schemas"]["SheetIssueOut"][];
+            /**
+             * Skipped
+             * @description Cells holding a full Aadhaar number: not read, counted as empty.
+             */
+            skipped?: components["schemas"]["SheetIssueOut"][];
+            /**
+             * Skipped Count
+             * @default 0
+             */
+            skipped_count: number;
             /** Students */
             students: number;
             /** Subjects */
@@ -49470,6 +49490,12 @@ export interface components {
             /** Lines */
             lines: components["schemas"]["SettlementLineOut"][];
             settlement: components["schemas"]["SettlementImportOut"];
+            /**
+             * Skipped Cells
+             * @description Cells of the uploaded report not read because they hold a full Aadhaar number. Only in the answer to the upload.
+             * @default 0
+             */
+            skipped_cells: number;
         };
         /** SettlementImportIn */
         SettlementImportIn: {
@@ -51690,6 +51716,12 @@ export interface components {
             preset_version: number;
             /** Proposed Count */
             proposed_count: number;
+            /**
+             * Skipped Cells
+             * @description Cells of the uploaded statement not read because they hold a full Aadhaar number. Only in the answer to the upload.
+             * @default 0
+             */
+            skipped_cells: number;
         };
         /** StatementLineOut */
         StatementLineOut: {

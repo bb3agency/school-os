@@ -238,6 +238,11 @@ class SettlementLineOut(_Out):
 class SettlementImportDetailOut(_Out):
     settlement: SettlementImportOut
     lines: list[SettlementLineOut]
+    skipped_cells: int = Field(
+        default=0,
+        description="Cells of the uploaded report not read because they hold a full Aadhaar "
+        "number. Only in the answer to the upload.",
+    )
 
 
 class SettlementReviewOut(_Out):

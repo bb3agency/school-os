@@ -486,6 +486,9 @@ function UploadTab() {
                 duplicates: result.settlement.duplicate_count,
               })}
             </Alert>
+            {result.skipped_cells ? (
+              <Alert tone="warning">{ts("aadhaarSkipped", { count: result.skipped_cells })}</Alert>
+            ) : null}
             {result.lines.length > 0 ? <LinesTable lines={result.lines} actions={false} /> : null}
           </div>
         ) : null}

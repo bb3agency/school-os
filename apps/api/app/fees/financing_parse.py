@@ -4,7 +4,9 @@ logging.
 The header row is found by the configured column headings (``financing.yaml``); each data row
 gives one settlement: date, the partner's settlement reference, the student's admission number
 or the partner's own id for the student, the amount paid to the school and the partner's fee or
-subvention kept back. A file with a formula cell or a full Aadhaar number is refused; a file with
+subvention kept back. A cell with a full Aadhaar number is skipped as if it were empty and counted
+(FR-DDA-565); in the reference column only a number written in groups is one, because a 12-digit
+bank reference can look the same (ADR-0042 P9). A file with a formula cell is refused; a file with
 unreadable rows is refused with the row numbers, so nothing is half-imported.
 """
 
@@ -17,7 +19,7 @@ from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Final
 
-from app.core.redaction import contains_full_aadhaar
+from app.core.redaction import contains_full_aadhaar, contains_grouped_aadhaar
 from app.core.spreadsheet import Cell, display_text
 from app.fees.financing_config import COLUMN_KEYS, REQUIRED_COLUMNS, SettlementFileSpec
 
@@ -37,6 +39,7 @@ class ParsedSettlement:
     partner_student_ref: str | None
     amount: Decimal
     deduction: Decimal
+    skipped_cells: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -127,6 +130,22 @@ def _cell(cells: list[Cell], columns: dict[str, int], key: str) -> Cell | None:
     return cells[index] if index is not None and index < len(cells) else None
 
 
+_READ_AS_TEXT: Final = ("reference", "admission_no", "partner_student_ref")
+
+
+def _without_aadhaar(cells: list[Cell], columns: dict[str, int]) -> tuple[list[Cell], int]:
+    """The row with the text cells that hold a full Aadhaar number emptied, and how many. Dates
+    and amounts need no check: such a number is neither. No other column is read."""
+    kept, skipped = list(cells), 0
+    for key in _READ_AS_TEXT:
+        text = _text(_cell(cells, columns, key))
+        found = contains_grouped_aadhaar if key == "reference" else contains_full_aadhaar
+        if text and found(text):
+            kept[columns[key]] = Cell(None)
+            skipped += 1
+    return kept, skipped
+
+
 def _when(
     row_no: int, cell: Cell | None, spec: SettlementFileSpec, window: _Window, issues: list[Issue]
 ) -> dt.date | None:
@@ -163,6 +182,7 @@ def _row(
     seen: set[str],
 ) -> tuple[ParsedSettlement | None, list[Issue]]:
     issues: list[Issue] = []
+    cells, skipped = _without_aadhaar(cells, columns)
     day = _when(row_no, _cell(cells, columns, "settlement_date"), spec, window, issues)
     reference = _text(_cell(cells, columns, "reference"))
     if reference is None or not _REF.match(reference):
@@ -188,6 +208,7 @@ def _row(
         partner_student_ref=student_ref,
         amount=amount,
         deduction=deduction,
+        skipped_cells=skipped,
     )
     return parsed, []
 
@@ -196,7 +217,7 @@ def parse_settlements(
     rows: Iterable[tuple[int, list[Cell]]], spec: SettlementFileSpec, *, today: dt.date
 ) -> list[ParsedSettlement]:
     """The settlements of the file, in row order. Raises :class:`SettlementRefused` with code
-    ``formula_cell``, ``aadhaar_in_file``, ``no_header``, ``no_lines``, ``too_many_lines`` or
+    ``formula_cell``, ``no_header``, ``no_lines``, ``too_many_lines`` or
     ``rows_unreadable`` (with the issues)."""
     columns: dict[str, int] | None = None
     out: list[ParsedSettlement] = []
@@ -210,8 +231,6 @@ def parse_settlements(
     for row_no, cells in rows:
         if any(c.formula for c in cells):
             raise SettlementRefused("formula_cell")
-        if any(contains_full_aadhaar(display_text(c.value) or "") for c in cells):
-            raise SettlementRefused("aadhaar_in_file")
         if columns is None:
             if row_no > spec.header_search_rows:
                 raise SettlementRefused("no_header")

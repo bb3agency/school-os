@@ -199,7 +199,6 @@ const CODE_ALIASES: Readonly<Record<string, string>> = {
 
 /** The same for the codes of a 422's `errors` (`message_key` without `errors.`). */
 const FIELD_ALIASES: Readonly<Record<string, string>> = {
-  aadhaar_in_file: "aadhaar_full_number_rejected",
   not_after_closure_start: "after_start",
   idempotency_key_reused: "already_saved",
   "admin.not_configurable": "changed",
