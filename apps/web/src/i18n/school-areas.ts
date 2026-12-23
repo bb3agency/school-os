@@ -525,6 +525,7 @@ export const SCHOOL_AREAS = {
     "common",
     "errors",
     "fees",
+    "formKit.choose",
     "formKit.date",
     "formKit.period",
     "school.nav",
