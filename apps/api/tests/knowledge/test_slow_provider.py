@@ -86,3 +86,27 @@ def test_FR_DDA_463_a_slow_model_still_gives_its_answer(
         assert events[-1][1]["status"] == "answered", [e for e in events if e[0] != "delta"]
     finally:
         composition.set_runtime(None)
+
+
+def test_FR_DDA_464_a_document_is_indexed_although_embedding_it_takes_long(
+    world: Any,
+    admin_engine: Engine,
+    monkeypatch: pytest.MonkeyPatch,
+    request: pytest.FixtureRequest,
+) -> None:
+    """The real Vertex provider takes one text per request, so a long document is many requests
+    in a row. The pipeline must not hold a transaction open across them."""
+    runtime, _ = K.install_runtime()
+    provider = runtime.embedder._provider
+    real = provider.embed
+
+    def slow(texts: Any, input_type: Any) -> Any:
+        time.sleep(PAUSE_S)
+        return real(texts, input_type)
+
+    monkeypatch.setattr(provider, "embed", slow)
+    request.getfixturevalue("short_idle_limit")
+    try:
+        K.text_document(admin_engine, world.a, "Synthetic timetable of the library. " * 20)
+    finally:
+        composition.set_runtime(None)

@@ -29,6 +29,7 @@ import random
 import time
 import uuid
 from collections.abc import Callable, Iterator, Sequence
+from contextlib import AbstractContextManager
 from typing import TYPE_CHECKING
 
 from app.core.logging import get_logger
@@ -123,6 +124,27 @@ class CachingTenantEmbedder:
     @property
     def dimensions(self) -> int:
         return self._provider.dimensions
+
+    def warm(
+        self,
+        transaction: Callable[[uuid.UUID], AbstractContextManager[Session]],
+        tenant_id: uuid.UUID,
+        texts: Sequence[str],
+    ) -> None:
+        """Embed the document texts the tenant's cache lacks, with no transaction open while the
+        provider is called (FR-DDA-464): ``sos_app`` is ended after 30 s idle, and a long
+        document is many requests. Each batch is stored as it comes, so a retry resumes.
+        :meth:`embed` then answers from the cache."""
+        unique = {content_sha256(t): t for t in texts}
+        with transaction(tenant_id) as session:
+            found = self._lookup(session, tenant_id, "document", list(unique))
+        missing = [t for d, t in unique.items() if d not in found]
+        shaping = self._config.batching
+        for batch in batches(missing, max_texts=shaping.max_texts, max_chars=shaping.max_chars):
+            vectors = self._embed_missing(batch, "document")
+            fresh = dict(zip((content_sha256(t) for t in batch), vectors, strict=True))
+            with transaction(tenant_id) as session:
+                self._store(session, tenant_id, "document", fresh)
 
     def embed(
         self,
