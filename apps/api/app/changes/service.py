@@ -380,7 +380,12 @@ def _out(
     row: ChangeRequest,
     labels: Mapping[str, tuple[str, str]],
     now: dt.datetime,
+    *,
+    versions: Mapping[uuid.UUID, int] | None = None,
 ) -> ChangeRequestOut:
+    pinned = row.evidence_version_id
+    if versions is None:
+        versions = documents.version_numbers(session, [pinned] if pinned else [])
     sensitive = _is_sensitive(row)
     label_en, label_te = labels.get(row.attribute_key, (row.attribute_key, row.attribute_key))
     is_open = row.status == "pending" and row.expires_at > now
@@ -398,6 +403,7 @@ def _out(
         masked=sensitive,
         reason=row.reason,
         evidence_document_id=row.evidence_document_id,
+        evidence_version=versions.get(pinned) if pinned else None,
         status=row.status,
         requested_by=row.requested_by,
         requested_at=row.requested_at,
@@ -626,7 +632,10 @@ def list_requests(
     )
     page, more = rows[:limit], len(rows) > limit
     labels = _labels(session)
-    items = [_out(session, ctx, r, labels, now) for r in page]
+    versions = documents.version_numbers(
+        session, [r.evidence_version_id for r in page if r.evidence_version_id]
+    )
+    items = [_out(session, ctx, r, labels, now, versions=versions) for r in page]
     next_cursor = (
         encode_cursor({"t": page[-1].requested_at.isoformat(), "i": str(page[-1].id)})
         if more and page

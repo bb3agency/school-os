@@ -362,16 +362,31 @@ def _guard_grantable(
         _guard_width(session, ctx, role, keys, scopes)
 
 
+def _decides_more(ctx: UserContext, role: Role) -> bool:
+    """A system role with a step-up permission the caller does not hold: approving a fee
+    concession, a receipt cancellation or a refund (accountant), or the fee reports (read-only
+    auditor). Whoever could make such an account, or give it a new password, could be the second
+    person of their own request (FR-DDA-413), so it takes ``role.assign`` as a privileged role
+    does."""
+    template = system_roles().get(role.key) if role.is_system else None
+    return template is not None and any(
+        g.step_up and g.permission not in ctx.permissions for g in template.grants
+    )
+
+
 def _guard_invite_roles(
     session: Session, ctx: UserContext, roles: Iterable[Role], scopes: Collection[ScopeKey]
 ) -> None:
-    """``user.manage`` invites (US-102 AC1): any non-privileged system role may be given.
-    Privileged roles (MFA roles: owner, principal, office_admin) and custom roles additionally
-    need ``role.assign`` and pass the :func:`_guard_grantable` rule. Someone whose
-    ``user.manage`` is limited to classes gives nothing wider than those (FR-IAM-033)."""
+    """``user.manage`` invites (US-102 AC1): any non-privileged system role may be given,
+    except one that approves what the caller cannot (:func:`_decides_more`). Privileged roles
+    (MFA roles: owner, principal, office_admin) and custom roles additionally need
+    ``role.assign`` and pass the :func:`_guard_grantable` rule. Someone whose ``user.manage``
+    is limited to classes gives nothing wider than those (FR-IAM-033)."""
     if ctx.roles & assign_any_roles():
         return
     role_list = list(roles)
+    if not ctx.has("role.assign") and any(_decides_more(ctx, r) for r in role_list):
+        raise _not_grantable()
     privileged = mfa_roles()
     sensitive = [r for r in role_list if not r.is_system or r.key in privileged]
     if sensitive:
@@ -1542,7 +1557,7 @@ def _role_grantable(ctx: UserContext, role: Role, perms: Collection[str]) -> boo
             return False
         # FR-IAM-033: what the role grants school-wide is given only by a school-wide holder.
         return not wide or all(ctx.scope_for(p).school_wide for p in ("role.assign", *wide))
-    if not role.is_system or role.key in mfa_roles():
+    if not role.is_system or role.key in mfa_roles() or _decides_more(ctx, role):
         return False
     return not wide or ctx.scope_for("user.manage").school_wide
 

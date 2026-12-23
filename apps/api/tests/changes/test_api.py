@@ -13,7 +13,7 @@ import uuid
 from typing import Any
 
 import pytest
-from sqlalchemy import Engine
+from sqlalchemy import Engine, text
 
 from app.authz.kv import kv_store
 
@@ -365,3 +365,27 @@ def test_H_01_change_request_replay_keeps_no_values_or_reason_in_valkey(
     assert again.headers.get("Idempotent-Replayed") == "true"
     assert again.headers["Location"] == first.headers["Location"]
     assert again.json() == first.json()
+
+
+def test_FR_DDA_414_the_approver_is_told_which_evidence_version_is_on_record(
+    school: Any, api: Any, admin_engine: Engine
+) -> None:
+    """The file the requester attached is pinned at submit; a newer upload of the same document
+    must not be what the approver is shown as that evidence."""
+    clerk, principal = school.people["office_admin"], school.people["principal"]
+    doc = CR.evidence(admin_engine, school, clerk)
+    cr = CR.submit(admin_engine, school, clerk, "office_admin", evidence_id=doc)
+    with admin_engine.begin() as c:  # the same document gets a newer file afterwards
+        c.execute(
+            text(
+                "INSERT INTO kb.document_versions (id, tenant_id, document_id, version_no, "
+                "object_key, sha256, mime_type, size_bytes, status, created_by) "
+                "SELECT gen_random_uuid(), tenant_id, document_id, 2, "
+                "replace(object_key, '/v1/', '/v2/'), sha256, mime_type, size_bytes, 'ready', "
+                "created_by FROM kb.document_versions WHERE document_id = :d"
+            ),
+            {"d": doc},
+        )
+    res = api.call(principal, "GET", f"{BASE}/{cr.id}")
+    assert res.status_code == 200, res.text
+    assert res.json()["evidence_version"] == 1

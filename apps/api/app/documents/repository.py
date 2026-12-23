@@ -388,6 +388,15 @@ def latest_version_with_status(
     ).one_or_none()
 
 
+def version_numbers(session: Session, version_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, int]:
+    rows = session.execute(
+        select(DocumentVersion.id, DocumentVersion.version_no).where(
+            DocumentVersion.id.in_(list(version_ids))
+        )
+    )
+    return {row.id: row.version_no for row in rows}
+
+
 def max_version_no(session: Session, document_id: uuid.UUID) -> int:
     value = session.execute(
         select(func.coalesce(func.max(DocumentVersion.version_no), 0)).where(
