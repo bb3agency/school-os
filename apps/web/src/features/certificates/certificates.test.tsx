@@ -996,3 +996,24 @@ describe("certificateWrites (Q3-2, FR-CERT-006)", () => {
     expect(certificateWrites(false)).toEqual([["staff", "certificates"]]);
   });
 });
+
+/** Whether closing the tab now would ask first (the shared unsaved-changes warning). */
+function asksBeforeLeaving(): boolean {
+  const event = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(event);
+  return event.defaultPrevented;
+}
+
+describe("leaving a certificate's details half filled (FR-DDA-513)", () => {
+  it("asks once a detail is typed", async () => {
+    stub.routes["GET /bff/api/v1/me"] = () => Response.json(me([ISSUE, "student.read_basic"]));
+    stub.routes[`GET /bff/api/v1/students/${STUDENT}/certificates/preview`] = () =>
+      Response.json(preview());
+    renderWithIntl(<IssueCertificateScreen studentId={STUDENT} initialType="bonafide" />);
+    await screen.findByText("14/03/2012");
+    const box = (await screen.findAllByRole("textbox"))[0]!;
+    expect(asksBeforeLeaving()).toBe(false);
+    await userEvent.type(box, "Scholarship");
+    expect(asksBeforeLeaving()).toBe(true);
+  });
+});

@@ -217,6 +217,27 @@ describe("US-1901 recording a decision", () => {
     });
   });
 
+  it("FR-DDA-513: leaving asks once the answer is being typed, and not after it is saved", async () => {
+    staffRoutes(["apaar.consent.read", "apaar.consent.record", "student.read_basic"]);
+    studentRoutes(consent());
+    stub.routes[`POST /bff/api/v1/students/${ID.student}/apaar-consent`] = () =>
+      Response.json(consent({ status: "refused", version: 1 }), { status: 201 });
+    const asks = () => {
+      const event = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    const user = userEvent.setup();
+    renderWithIntl(<StudentConsentScreen studentId={ID.student} />);
+    await user.click(await screen.findByRole("radio", { name: am.record.decisions.refused }));
+    await user.selectOptions(screen.getByLabelText(am.record.relationship), "father");
+    await user.type(screen.getByLabelText(am.record.decidedOn), "15/07/2026");
+    expect(asks()).toBe(true);
+    await user.click(screen.getByRole("button", { name: am.record.submit }));
+    await screen.findByText(am.record.savedTitle);
+    await waitFor(() => expect(asks()).toBe(false));
+  });
+
   it("refuses consent without the signed form before sending anything", async () => {
     staffRoutes(["apaar.consent.read", "apaar.consent.record", "student.read_basic"]);
     studentRoutes(consent());

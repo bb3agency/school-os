@@ -321,3 +321,42 @@ describe("seats of the year that has not started (FR-DDA-242)", () => {
     expect(screen.getByText(/move up are counted only after the promotion/)).toBeInTheDocument();
   });
 });
+
+/** Whether closing the tab now would ask first (the shared unsaved-changes warning). */
+function asksBeforeLeaving(): boolean {
+  const event = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(event);
+  return event.defaultPrevented;
+}
+
+describe("leaving an enquiry half taken down (FR-DDA-513)", () => {
+  it("asks once the child's name is typed, and not after it is saved", async () => {
+    const en = messages.en.admissions;
+    stub.routes["GET /bff/api/v1/admissions/overview"] = () => Response.json(OVERVIEW);
+    stub.routes["GET /bff/api/v1/me"] = () =>
+      Response.json(me(["admissions.read", "admissions.manage"]));
+    stub.routes["POST /bff/api/v1/admissions/enquiries/search"] = () =>
+      Response.json({ data: [], next_cursor: null, total: 0, limit: 50 });
+    stub.routes["POST /bff/api/v1/admissions/enquiries"] = () =>
+      Response.json({ ...DETAIL, stage: "new" }, { status: 201 });
+    renderWithIntl(<RegisterScreen />);
+    const form = within(await screen.findByRole("form", { name: en.entry.title }));
+    expect(asksBeforeLeaving()).toBe(false);
+    await userEvent.type(
+      form.getByRole("textbox", { name: en.entry.childFirstName }),
+      "Synthetica",
+    );
+    expect(asksBeforeLeaving()).toBe(true);
+    await userEvent.selectOptions(
+      form.getByRole("combobox", { name: en.entry.class }),
+      OVERVIEW.classes[0]!.class_id,
+    );
+    await userEvent.type(form.getByRole("textbox", { name: en.entry.guardianName }), "Parent");
+    await userEvent.selectOptions(form.getByRole("combobox", { name: en.entry.source }), "walk_in");
+    await userEvent.click(form.getByRole("button", { name: en.entry.save }));
+    await waitFor(() =>
+      expect(stub.callsTo("POST /bff/api/v1/admissions/enquiries")).toHaveLength(1),
+    );
+    await waitFor(() => expect(asksBeforeLeaving()).toBe(false));
+  });
+});

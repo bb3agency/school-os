@@ -415,6 +415,19 @@ describe("new change request (US-601 AC1, FR-CR-001, BR-04)", () => {
     ]);
   });
 
+  it("FR-DDA-513: leaving asks once a reason is typed", async () => {
+    setup();
+    renderWithIntl(
+      <NewChangeRequestScreen
+        params={{ studentId: STUDENT, attributeKey: null, findingId: null }}
+      />,
+    );
+    const reason = await screen.findByRole("textbox", { name: "Reason" });
+    expect(asksBeforeLeaving()).toBe(false);
+    await userEvent.type(reason, "Spelling differs from the birth certificate.");
+    expect(asksBeforeLeaving()).toBe(true);
+  });
+
   // PRV-016: a photo of the Aadhaar card is the easiest "evidence" to attach to a correction.
   it("FR-DDA-439: says beside the evidence file not to upload an Aadhaar card", async () => {
     setup();
@@ -715,3 +728,10 @@ describe("new change request (US-601 AC1, FR-CR-001, BR-04)", () => {
     expect(JSON.parse(submitted?.body ?? "{}")).toMatchObject({ evidence_document_id: existing });
   });
 });
+
+/** Whether closing the tab now would ask first (the shared unsaved-changes warning). */
+function asksBeforeLeaving(): boolean {
+  const event = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(event);
+  return event.defaultPrevented;
+}

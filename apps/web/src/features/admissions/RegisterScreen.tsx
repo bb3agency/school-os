@@ -17,6 +17,7 @@ import { MetricRow } from "@/components/ui/MetricRow";
 import { SelectField } from "@/components/ui/Select";
 import { Toggle } from "@/components/ui/Toggle";
 import { useSchoolDays } from "@/features/school-calendar/days";
+import { useTypedFormWarning } from "@/features/sheets/unsaved";
 import { Link } from "@/i18n/navigation";
 import { toLoadable, useBffClient } from "@/lib/bff/query";
 import { useStaffMe } from "@/lib/bff/staff-me";
@@ -79,6 +80,9 @@ function QuickEntry({ overview }: { overview: Overview }) {
   const [savedCount, setSavedCount] = useState(0);
   // The office starts typing at once (keyboard entry); not autoFocus, which a11y lint refuses.
   useEffect(() => first.current?.focus(), []);
+  const tr = useTranslations("entryRecovery");
+  // FR-DDA-513: a family at the desk is taken down here; a click elsewhere must not lose it.
+  const typed = useTypedFormWarning(tr("leaveWarning"));
   const form = useApiForm({
     schema: enquirySchema,
     focusInvalid: false,
@@ -89,6 +93,7 @@ function QuickEntry({ overview }: { overview: Overview }) {
       setSaved(created);
       setSavedCount((n) => n + 1);
       element.reset();
+      typed.sent();
       first.current?.focus();
     },
   });
@@ -107,7 +112,13 @@ function QuickEntry({ overview }: { overview: Overview }) {
     <Card>
       <h2 className="text-base font-semibold text-ink">{t("title")}</h2>
       <p className="mt-1 text-sm text-ink-muted">{t("description")}</p>
-      <form noValidate onSubmit={form.onSubmit} className="mt-4 space-y-4" aria-label={t("title")}>
+      <form
+        noValidate
+        onSubmit={form.onSubmit}
+        onChange={typed.onChange}
+        className="mt-4 space-y-4"
+        aria-label={t("title")}
+      >
         <ErrorSummary errors={summary} attempt={attempt} />
         <div className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <TextField

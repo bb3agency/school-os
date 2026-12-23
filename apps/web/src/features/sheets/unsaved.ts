@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { SESSION_OVER_EVENT } from "@/lib/bff/session-client";
 
 /**
@@ -62,6 +62,20 @@ export function useUnsavedChangesWarning(active: boolean, message: string): void
       document.removeEventListener("click", onClick, true);
     };
   }, [active, message]);
+}
+
+/**
+ * A long form sent by its own button (FR-DDA-513): once something is typed or chosen in it,
+ * leaving the page asks first. Give `onChange` to the `<form>`; call `sent` when the school has
+ * what was typed.
+ */
+export function useTypedFormWarning(message: string): { onChange: () => void; sent: () => void } {
+  const [typed, setTyped] = useState(false);
+  useUnsavedChangesWarning(typed, message);
+  return {
+    onChange: useCallback(() => setTyped(true), []),
+    sent: useCallback(() => setTyped(false), []),
+  };
 }
 
 /* -------------------------------------------------------------- Back / Forward guard */

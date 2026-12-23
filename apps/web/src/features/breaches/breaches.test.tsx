@@ -421,3 +421,21 @@ describe("finding one affected student (web audit A2, SEC-008, FR-UX-AUD-033)", 
     );
   });
 });
+
+/** Whether closing the tab now would ask first (the shared unsaved-changes warning). */
+function asksBeforeLeaving(): boolean {
+  const event = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(event);
+  return event.defaultPrevented;
+}
+
+describe("leaving a breach half written (FR-DDA-513)", () => {
+  it("asks once something is typed", async () => {
+    setMe([READ, MANAGE]);
+    renderWithIntl(<NewBreachScreen />);
+    const what = await screen.findByRole("textbox", { name: bm.form.descriptionLabel });
+    expect(asksBeforeLeaving()).toBe(false);
+    await userEvent.type(what, "A synthetic list was left on a shared desk.");
+    expect(asksBeforeLeaving()).toBe(true);
+  });
+});

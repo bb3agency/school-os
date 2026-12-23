@@ -26,6 +26,7 @@ import {
   StorageUploadError,
 } from "@/features/change-requests/upload";
 import { useEvidenceUpload } from "@/features/change-requests/use-evidence-upload";
+import { useTypedFormWarning } from "@/features/sheets/unsaved";
 import { containsFullAadhaar } from "@/features/students/aadhaar";
 import { apiFieldErrors } from "@/lib/api-errors";
 import { ApiError, newIdempotencyKey, unwrap, useBffClient } from "@/lib/bff/query";
@@ -330,6 +331,9 @@ function RecordDecision({
   const inFlight = useRef(false);
   const submitKey = useRef(newIdempotencyKey());
   const { upload, forget } = useEvidenceUpload(api);
+  const tr = useTranslations("entryRecovery");
+  // FR-DDA-513: the parent's answer is copied from the signed form and sent by one button.
+  const typed = useTypedFormWarning(tr("leaveWarning"));
   const guardians = useQuery({
     queryKey: ["staff", "students", studentId, "guardians"],
     queryFn: () =>
@@ -407,6 +411,7 @@ function RecordDecision({
       );
       submitKey.current = newIdempotencyKey();
       form.reset();
+      typed.sent();
       setDone(true);
       // The student's Consents tab shows the APAAR answer too.
       await Promise.all([
@@ -453,7 +458,12 @@ function RecordDecision({
           {t("savedBody")}
         </Alert>
       ) : null}
-      <form noValidate onSubmit={(event) => void onSubmit(event)} className="space-y-5">
+      <form
+        noValidate
+        onSubmit={(event) => void onSubmit(event)}
+        onChange={typed.onChange}
+        className="space-y-5"
+      >
         <ErrorSummary
           attempt={attempt}
           errors={Object.entries(errors).map(([field, message]) => ({
