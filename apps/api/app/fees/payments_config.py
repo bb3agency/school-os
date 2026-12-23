@@ -108,6 +108,8 @@ class ReconciliationSpec(_Frozen):
     page_size: int = Field(ge=1, le=100)
     max_pages: int = Field(ge=1, le=500)
     list_max: int = Field(ge=1, le=1000)
+    #: How far back the daily run looks for days it never finished (FR-DDA-450).
+    catch_up_days: int = Field(ge=1, le=90)
 
 
 class PaymentsConfig(_Frozen):

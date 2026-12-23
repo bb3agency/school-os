@@ -71,3 +71,5 @@ reconciliation:
   page_size: 100
   max_pages: 50
   list_max: 200
+  # FR-DDA-450: days of the last month that no run finished are compared on a later morning.
+  catch_up_days: 31

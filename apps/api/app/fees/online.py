@@ -1917,13 +1917,49 @@ def _working_days_before(at: dt.datetime, days: int) -> dt.datetime:
 def reconcile(tenant_id: uuid.UUID, day: dt.date | None = None) -> dict[str, int]:
     """Worker, daily 06:00 IST: compare the provider's payments, refunds and settlements of the
     previous IST day with receipts and vouchers (FR-PAY-010). Exceptions are recorded once each;
-    nothing is changed in receipts or the ledger. Audit ``fee.reconciliation.run`` (counts)."""
+    nothing is changed in receipts or the ledger. Audit ``fee.reconciliation.run`` (counts).
+
+    Without ``day`` (the job), earlier days that no run ever finished are compared too
+    (FR-DDA-450): the provider was down, the school suspended, the connection revoked or the
+    worker stopped, and a lost webhook of such a day would otherwise never be seen."""
+    if day is not None:
+        return _reconcile_day(tenant_id, day)
+    with tenant_session(tenant_id) as session:
+        yesterday = c.today(session) - dt.timedelta(days=1)
+    total = Counter(_reconcile_day(tenant_id, yesterday))
+    if total["skipped"] or total["failed"]:
+        return dict(total)
+    missed = _missed_days(tenant_id, yesterday, cfg().reconciliation.catch_up_days)
+    if missed:
+        del total["already_done"]
+    for earlier in missed:
+        total.update(_reconcile_day(tenant_id, earlier, catching_up=True))
+    return dict(total)
+
+
+def _missed_days(tenant_id: uuid.UUID, yesterday: dt.date, window: int) -> list[dt.date]:
+    """Days before ``yesterday`` inside the window, not before the school first connected, that
+    have no finished run; oldest first."""
+    with tenant_session(tenant_id) as session:
+        connected = orepo.first_connected_at(session)
+        if connected is None:
+            return []
+        start = max(connected.astimezone(IST).date(), yesterday - dt.timedelta(days=window - 1))
+        done = orepo.done_run_dates(session, start, yesterday)
+    span = (start + dt.timedelta(days=n) for n in range((yesterday - start).days))
+    return [d for d in span if d not in done]
+
+
+def _reconcile_day(
+    tenant_id: uuid.UUID, day: dt.date, *, catching_up: bool = False
+) -> dict[str, int]:
+    """The comparison of one IST day (:func:`reconcile`)."""
     rcfg = cfg().reconciliation
     with tenant_session(tenant_id) as session:
         conn = orepo.live_connection(session)
         if conn is None or conn.status != "active":
             return {"skipped": 1}
-        run_day = day or (c.today(session) - dt.timedelta(days=1))
+        run_day = day
         run = orepo.get_run(session, run_day)
         if run is not None and run.status == "done":
             return {"already_done": 1}
@@ -1934,7 +1970,7 @@ def reconcile(tenant_id: uuid.UUID, day: dt.date | None = None) -> dict[str, int
         run_id, connection_id = run.id, conn.id
     counts: Counter[str] = Counter()
     try:
-        state = _Run(tenant_id, connection_id, run_id, run_day, counts)
+        state = _Run(tenant_id, connection_id, run_id, run_day, counts, catching_up)
         _reconcile_payments(state, rcfg.page_size, rcfg.max_pages)
         _reconcile_receipts(state)
         _reconcile_settlements(state, rcfg)
@@ -2016,6 +2052,8 @@ class _Run:
     run_id: uuid.UUID
     day: dt.date
     counts: Counter[str]
+    #: An earlier day, compared late: the connection may be newer than that day's receipts.
+    catching_up: bool = False
 
 
 def _reconcile_payments(run: _Run, page_size: int, max_pages: int) -> None:
@@ -2118,6 +2156,14 @@ def _reconcile_receipts(run: _Run) -> None:
             if receipt.status != "issued" or receipt.provider_payment_id is None:
                 continue
             payment = _fetch(provider.fetch_payment, creds, receipt.provider_payment_id)
+            if payment is None and run.catching_up:
+                intent = (
+                    orepo.get_intent(session, receipt.payment_intent_id)
+                    if receipt.payment_intent_id
+                    else None
+                )
+                if intent is None or intent.connection_id != connection_id:
+                    continue  # taken through an earlier connection: this account cannot tell
             ok = (
                 payment is not None
                 and payment.captured

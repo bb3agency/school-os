@@ -210,3 +210,72 @@ def test_FR_PAY_015_expired_links_are_closed(school: Any, admin_engine: Engine) 
         P.scalar(admin_engine, "SELECT status FROM fin.payment_intents WHERE id = :i", i=intent.id)
         == "expired"
     )
+
+
+def test_FR_DDA_450_a_day_the_daily_run_missed_is_compared_on_a_later_run(
+    school: Any, api: Any, admin_engine: Engine
+) -> None:
+    """A parent pays, the webhook is lost and that day's comparison never ran (Razorpay or the
+    worker was down, or the school was suspended). The next run still finds the payment."""
+    conn = P.connect(school)
+    intent = P.link(school, F.account(school), [1])
+    payment, _ = P.pay(school, api, conn, intent, deliver_event=False)
+    missed = _today() - dt.timedelta(days=4)
+    STATE.set_payment(payment.id, created_at=dt.datetime.combine(missed, dt.time(12), tzinfo=IST))
+    with admin_engine.begin() as c:
+        c.execute(
+            text(
+                "UPDATE fin.payment_connections SET connected_at = now() - interval '10 days' "
+                "WHERE tenant_id = :t AND status = 'active'"
+            ),
+            {"t": school.tenant_id},
+        )
+        c.execute(
+            text("DELETE FROM fin.reconciliation_runs WHERE tenant_id = :t AND run_date < :d"),
+            {"t": school.tenant_id, "d": _today()},
+        )
+
+    online.reconcile(school.tenant_id)  # the 06:00 job: no day given
+
+    found = P.items(admin_engine, school.tenant_id, provider_payment_id=payment.id)
+    assert [(i["kind"], i["reason_code"]) for i in found] == [("paid_not_receipted", "no_receipt")]
+    # Days are not compared before the school connected, and a finished day is not run again.
+    days = P.rows(
+        admin_engine,
+        "SELECT run_date, status FROM fin.reconciliation_runs WHERE tenant_id = :t "
+        "AND run_date < :d ORDER BY run_date",
+        t=school.tenant_id,
+        d=_today(),
+    )
+    assert [r["run_date"] for r in days] == [
+        _today() - dt.timedelta(days=back) for back in range(10, 0, -1)
+    ]
+    assert {r["status"] for r in days} == {"done"}
+    assert online.reconcile(school.tenant_id) == {"already_done": 1}
+
+
+def test_FR_DDA_450_catching_up_does_not_accuse_receipts_of_an_earlier_account(
+    school: Any, api: Any, admin_engine: Engine
+) -> None:
+    """The school moved to another Razorpay account before a missed day was compared: the new
+    account knows nothing of the old payments, which is no exception."""
+    old = P.connect(school)
+    intent = P.link(school, F.account(school), [1])
+    payment, _ = P.pay(school, api, old, intent)
+    assert P.receipts_for_payment(admin_engine, school.tenant_id, payment.id) == 1
+    missed = _today() - dt.timedelta(days=3)
+    P.connect(school)  # a new connection with other keys
+    with admin_engine.begin() as c:
+        c.execute(text("SET LOCAL session_replication_role = replica"))
+        c.execute(
+            text("UPDATE fin.receipts SET receipt_date = :d WHERE provider_payment_id = :p"),
+            {"d": missed, "p": payment.id},
+        )
+        c.execute(
+            text("DELETE FROM fin.reconciliation_runs WHERE tenant_id = :t AND run_date = :d"),
+            {"t": school.tenant_id, "d": missed},
+        )
+
+    online.reconcile(school.tenant_id)
+
+    assert P.items(admin_engine, school.tenant_id, provider_payment_id=payment.id) == []
