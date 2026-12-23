@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Button } from "@/components/ui/Button";
 import { DialogCloseButton } from "@/components/ui/DialogCloseButton";
@@ -221,6 +222,8 @@ export function AffectedPicker({
                 <p className="text-sm text-ink-muted">{t("sectionsHint")}</p>
                 {sections.loading ? (
                   <p className="text-sm">{tc("loading")}</p>
+                ) : sections.failed ? (
+                  <Alert tone="warning">{tc("classesNotLoaded")}</Alert>
                 ) : groups.length === 0 ? (
                   <p className="text-sm">{t("noSections")}</p>
                 ) : (

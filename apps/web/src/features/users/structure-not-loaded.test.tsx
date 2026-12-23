@@ -1,6 +1,7 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { AffectedPicker } from "@/features/breaches/AffectedPicker";
 import { ScopePicker } from "@/features/exports/parts";
 import { RunChecksDialog } from "@/features/findings/RunChecks";
 import { installBffStub, problem, uninstallBffStub, type BffStub } from "@/test/bff-stub";
@@ -40,5 +41,13 @@ describe("class lists that could not be loaded (FR-DDA-374)", () => {
     await user.click(screen.getByRole("button", { name: en.findings.run.open }));
     expect(await screen.findByText(en.common.classesNotLoaded)).toBeInTheDocument();
     expect(screen.queryByText(en.findings.run.noSections)).toBeNull();
+  });
+
+  it("FR-DDA-374: the breach picker does not say the year has no sections", async () => {
+    const user = userEvent.setup();
+    renderWithIntl(<AffectedPicker breachId="b-1" onUse={() => {}} />);
+    await user.click(screen.getByRole("button", { name: en.breaches.picker.open }));
+    expect(await screen.findByText(en.common.classesNotLoaded)).toBeInTheDocument();
+    expect(screen.queryByText(en.breaches.picker.noSections)).toBeNull();
   });
 });
