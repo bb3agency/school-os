@@ -275,6 +275,10 @@ describe("YearCalendar (FR-UI-023)", () => {
 });
 
 describe("BarList (FR-UI-020)", () => {
+  it("FR-DDA-313: 23 of 40 is a share of 57.5, not 57.4999…", () => {
+    expect(sharesOf([23, 17])).toEqual([57.5, 42.5]);
+  });
+
   it("is a table with shares; long names wrap and the largest fills the bar", () => {
     const { container } = renderWithIntl(
       <BarList
