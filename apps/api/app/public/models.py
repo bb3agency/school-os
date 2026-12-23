@@ -11,7 +11,7 @@ from __future__ import annotations
 import datetime as dt
 import uuid
 
-from sqlalchemy import Integer, LargeBinary, Text, UniqueConstraint, func, text
+from sqlalchemy import Index, Integer, LargeBinary, Text, UniqueConstraint, func, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.model_base import Base
@@ -25,7 +25,14 @@ class PublicHandle(Base):
     __tablename__ = "public_handles"
     __table_args__ = (
         UniqueConstraint("tenant_id", "id"),
-        UniqueConstraint("kind", "key_hash"),
+        # One open handle per key; a revoked one no longer holds it (FR-DDA-449).
+        Index(
+            "public_handles_kind_key_hash_key",
+            "kind",
+            "key_hash",
+            unique=True,
+            postgresql_where=text("revoked_at IS NULL"),
+        ),
         {"schema": SCHEMA},
     )
 

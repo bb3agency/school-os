@@ -1770,7 +1770,9 @@ CREATE TABLE core.public_handles (
   expires_at timestamptz NULL, revoked_at timestamptz NULL, revoked_reason text NULL,
   created_by uuid NULL, created_at timestamptz NOT NULL DEFAULT now(),
   first_viewed_at timestamptz NULL, last_viewed_at timestamptz NULL, view_count int NOT NULL DEFAULT 0,
-  UNIQUE (tenant_id, id), UNIQUE (kind, key_hash)
+  UNIQUE (tenant_id, id)
+  -- plus: UNIQUE INDEX (kind, key_hash) WHERE revoked_at IS NULL (0159_w4e_handle_reuse, FR-DDA-449):
+  -- a revoked handle no longer holds its key, so a disconnected WhatsApp account can connect again
 );
 -- RLS ENABLE + FORCE, tenant_isolation, definer_access (ADR-0047), offboarding_purge.
 -- sos_app: SELECT, INSERT; UPDATE (revoked_at, revoked_reason, first_viewed_at, last_viewed_at, view_count).
