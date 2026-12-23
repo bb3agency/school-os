@@ -466,6 +466,17 @@ templates:
     te:
       title: "{families, plural, one {ఒక కుటుంబం ఇప్పుడు సోదర రాయితీకి అర్హత పొందింది} other {# కుటుంబాలు ఇప్పుడు సోదర రాయితీకి అర్హత పొందాయి}}"
       body: "పాఠశాల సోదర నియమం ప్రకారం {children, plural, one {ఒక విద్యార్థి} other {# మంది విద్యార్థులు}} సూచించబడ్డారు. ఫీజులు > సోదర రాయితీలు తెరిచి చూసి ప్రతి రాయితీ కోసం అభ్యర్థించండి. మరొకరు ఆమోదించే వరకు ఏదీ మారదు."
+  # FR-DDA-553 (FR-FEE-015): the UPI ID or payee name on the school's fee QR was set or changed,
+  # to the owner and the principal. No params: the UPI ID can hold a phone number.
+  fee.upi_details_changed:
+    params: []
+    resource_type: upi_settings
+    en:
+      title: "The school's UPI QR for fees was changed"
+      body: "The UPI ID or payee name that parents pay fees to was set or changed. Open School admin > UPI QR and check that both are the school's own. If they are not, ask the accountant to correct them now."
+    te:
+      title: "ఫీజుల కోసం పాఠశాల UPI QR మార్చబడింది"
+      body: "తల్లిదండ్రులు ఫీజు చెల్లించే UPI ID లేదా గ్రహీత పేరు సెట్ చేయబడింది లేదా మార్చబడింది. సెట్టింగులు > UPI QR తెరిచి, రెండూ పాఠశాలవేనా అని చూడండి. కాకపోతే, వెంటనే సరిచేయమని అకౌంటెంట్‌ను అడగండి."
   # R2-2E (FR-FEE-017, FR-FEE-026): each morning to fee.reconcile holders, counts only.
   fee.upi_exceptions:
     params: [unconfirmed, credits]

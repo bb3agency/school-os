@@ -9674,7 +9674,8 @@ export interface paths {
          * Put Upi Settings
          * @description Set the payee name and UPI ID (shape checked only, never with a bank) and the days
          *     within which a UPI receipt should be seen in a bank statement (``fee.manage``; ``If-Match``
-         *     once set).
+         *     once set). A new or changed payee name or UPI ID needs a recent two-step confirmation (428
+         *     ``step_up_required``).
          */
         put: operations["put_upi_settings_api_v1_fees_upi_settings_put"];
         post?: never;

@@ -136,7 +136,8 @@ def update_settings(session: Session, row_id: uuid.UUID, values: Mapping[str, An
         .returning(UpiSettings)
         .execution_options(synchronize_session=False)
     )
-    row: UpiSettings = session.scalars(stmt).one()
+    # populate_existing: the caller has read the row already; answer with what was saved.
+    row: UpiSettings = session.scalars(stmt, execution_options={"populate_existing": True}).one()
     return row
 
 

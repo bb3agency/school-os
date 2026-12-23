@@ -128406,7 +128406,7 @@
         ]
       },
       "put": {
-        "description": "Set the payee name and UPI ID (shape checked only, never with a bank) and the days\nwithin which a UPI receipt should be seen in a bank statement (``fee.manage``; ``If-Match``\nonce set).",
+        "description": "Set the payee name and UPI ID (shape checked only, never with a bank) and the days\nwithin which a UPI receipt should be seen in a bank statement (``fee.manage``; ``If-Match``\nonce set). A new or changed payee name or UPI ID needs a recent two-step confirmation (428\n``step_up_required``).",
         "operationId": "put_upi_settings_api_v1_fees_upi_settings_put",
         "requestBody": {
           "content": {

@@ -59,6 +59,8 @@ const LINKS: Record<string, (id: string, item: LinkSource) => string> = {
   payment_connection: () => "/settings/payments",
   fee_refund: () => "/fees/reconcile/online",
   fee_reconciliation_run: () => "/fees/reconcile/online",
+  // FR-DDA-553: the school's UPI ID or payee name was changed (owner and principal).
+  upi_settings: () => "/settings/upi",
   // R3-1B (ADR-0050): a breach duty is due or overdue, or SchoolOS reported a breach.
   breach_record: (id) => `/privacy/breaches/${id}`,
   // FC-12 (ADR-0059): a legal hold is due for review; the holds list shows it.
@@ -180,6 +182,7 @@ const TOPICS: Record<string, NotificationTopic> = {
   fee_refund: "fees",
   fee_request: "fees",
   fee_reconciliation_run: "fees",
+  upi_settings: "fees",
   fee_sibling_suggestions: "fees",
   messaging_account: "messages",
   breach_record: "privacy",
