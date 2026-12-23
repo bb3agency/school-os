@@ -13680,13 +13680,17 @@
         "title": "Class too large",
         "body": "This class is too large to apply at once. Apply the plan one section at a time."
       },
+      "adjustment_already_conceded": {
+        "title": "Less is asked on this line now",
+        "body": "A concession, write-off or another change since this proposal leaves less to take off. Approve the other proposals of this line first, or reject this one."
+      },
       "adjustment_exceeds_due": {
         "title": "More than what is due",
         "body": "This would take the line below zero. Lower it to what is still due; money already paid is returned with a refund."
       },
       "autopay_off": {
-        "title": "UPI Autopay is off",
-        "body": "UPI Autopay is off for this school or this fee plan. Turn it on in Fees > UPI Autopay."
+        "title": "UPI Autopay is not available",
+        "body": "UPI Autopay is not available for this account. It needs Autopay on for the school and the fee plan (Fees > UPI Autopay), online payments connected, and a student still at the school."
       },
       "autopay_mandate_exists": {
         "title": "Autopay is already set up",
@@ -14557,7 +14561,7 @@
       },
       "noMandate": "No Autopay for this student",
       "noMandateBody": "Make an Autopay link and give it to the parent. They approve the mandate in their UPI app.",
-      "unavailable": "Autopay is off for this school or this fee plan. Turn it on in Fees > UPI Autopay.",
+      "unavailable": "UPI Autopay is not available for this account. It needs Autopay on for the school and the fee plan (Fees > UPI Autopay), online payments connected, and a student still at the school.",
       "invite": "Make Autopay link",
       "inviteTitle": "Autopay link for a parent",
       "inviteBody": "The parent opens the link, sees the monthly amounts and approves the mandate in their UPI app. The link works for 7 days.",

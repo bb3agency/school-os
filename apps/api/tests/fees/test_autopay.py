@@ -723,3 +723,25 @@ def test_FR_DDA_216_no_debit_is_asked_for_a_child_who_has_left(
         db.execute(text("UPDATE sis.students SET status = 'left' WHERE id = :s"), {"s": sid})
     A.run(ap_school)
     assert A.debits(admin_engine, account) == []
+
+
+def test_FR_DDA_503_a_link_refused_for_a_child_who_left_says_so(
+    world: Any, admin_engine: Engine
+) -> None:
+    """With Autopay on for the school and the plan, the office was told to turn it on."""
+    school = A.make_school(admin_engine)
+    P.connect(school)
+    sid, account, guardian = A.account_with_guardian(school)
+    A.switch_on(school)
+    with admin_engine.begin() as db:
+        db.execute(text("UPDATE sis.students SET status = 'left' WHERE id = :s"), {"s": sid})
+    with pytest.raises(Conflict) as exc:
+        F.call(
+            school,
+            "office_staff",
+            fees.invite_autopay,
+            account,
+            AutopayInviteIn(guardian_id=guardian),
+        )
+    assert exc.value.code == "autopay_off"
+    assert "still at the school" in str(exc.value.detail)
