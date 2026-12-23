@@ -115,7 +115,7 @@ export function RunProgress({
       <Alert tone="success" title={t("completedTitle")}>
         <p>
           {t("completedBody", {
-            students: count(stat(run, "students")),
+            students: stat(run, "students") ?? 0,
             blockers: stat(run, "blockers") ?? 0,
             warnings: stat(run, "warnings") ?? 0,
           })}

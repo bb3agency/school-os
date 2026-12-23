@@ -152,7 +152,7 @@ test.describe
     await pressOn(commit, "Enter", "commit trigger");
     const dialog = page.getByRole("dialog", { name: "Add these rows to student records?" });
     await expect(dialog.getByText("2 of 3 rows are ready to add.")).toBeVisible();
-    const skip = dialog.getByRole("checkbox", { name: /skip the 1 rows with errors/ });
+    const skip = dialog.getByRole("checkbox", { name: /skip the 1 row with errors/ });
     await pressOn(skip, "Space", "skip error rows");
     await expect(skip).toBeChecked();
     await pressOn(dialog.getByRole("button", { name: "Add rows" }), "Enter", "add rows");

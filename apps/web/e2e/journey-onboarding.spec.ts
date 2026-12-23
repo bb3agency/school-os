@@ -232,7 +232,7 @@ test.describe.serial("journey Q3-1: onboarding and go-live (D98)", () => {
     await screen(page, "import checked with parents");
     await page.getByRole("button", { name: "Add to student records" }).click();
     const commit = page.getByRole("dialog", { name: "Add these rows to student records?" });
-    await commit.getByRole("checkbox", { name: /skip the 1 rows with errors/ }).check();
+    await commit.getByRole("checkbox", { name: /skip the 1 row with errors/ }).check();
     await commit.getByRole("button", { name: "Add rows" }).click();
     await expect(page.getByRole("heading", { name: "Added to student records" })).toBeVisible();
     await expect(page.getByText(/no parent gets WhatsApp messages yet/)).toBeVisible();

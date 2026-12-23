@@ -182,7 +182,7 @@ function PreviewCard({
             onChange={(event) => onResend(event.target.checked)}
           />
           <label htmlFor={`resend-${preview.notice_id}`}>
-            {t("resend", { count: count(preview.already_sent) })}
+            {t("resend", { count: preview.already_sent })}
           </label>
         </div>
       ) : null}
@@ -209,10 +209,10 @@ function PreviewCard({
             aria-describedby={consequenceId}
             onClick={confirm}
           >
-            {t("confirm", { count: count(preview.recipients) })}
+            {t("confirm", { count: preview.recipients })}
           </Button>
           <p role="status" className="text-sm text-ink-muted">
-            {sending ? t("preparing", { count: count(preview.recipients) }) : null}
+            {sending ? t("preparing", { count: preview.recipients }) : null}
           </p>
         </div>
       ) : !blocked ? (

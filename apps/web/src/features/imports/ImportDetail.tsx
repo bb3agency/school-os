@@ -722,7 +722,7 @@ function CommitDialog({ batch }: { batch: ImportBatch }) {
           {batch.error_count > 0 ? (
             <label className="flex items-start gap-2 text-sm">
               <input type="checkbox" name="skip_error_rows" className="mt-1 size-4" />
-              <span>{t("skipErrors", { errors: count(batch.error_count) })}</span>
+              <span>{t("skipErrors", { errors: batch.error_count })}</span>
             </label>
           ) : null}
           {batch.stats.parents_new !== undefined ? (

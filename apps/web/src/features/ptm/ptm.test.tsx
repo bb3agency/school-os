@@ -251,7 +251,7 @@ describe("PTM screens (FR-PTM-030)", () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Invite families" }));
     expect(
-      await screen.findByText("1 students have no slot yet: make slots first"),
+      await screen.findByText("1 student has no slot yet: make slots first"),
     ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Send 1 invitation" }));
     await waitFor(() =>
@@ -285,7 +285,7 @@ describe("PTM screens (FR-PTM-030)", () => {
     const user = userEvent.setup();
     expect(screen.queryByRole("button", { name: "Invite families" })).toBeNull();
     await user.click(await screen.findByRole("button", { name: "Tell invited families" }));
-    expect(await screen.findByText("1 parents stopped WhatsApp messages")).toBeInTheDocument();
+    expect(await screen.findByText("1 parent stopped WhatsApp messages")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Send 1 message" }));
     await waitFor(() =>
       expect(stub.callsTo(`POST /bff/api/v1/ptm-events/${PTM}/cancellation-message`)).toHaveLength(

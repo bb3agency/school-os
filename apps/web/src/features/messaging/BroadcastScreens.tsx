@@ -193,7 +193,7 @@ export function AutomaticCard() {
           </ul>
         ) : null}
         {auto.status === "ready" && auto.data.queued_now > 0 ? (
-          <p className="text-sm text-ink">{t("waiting", { count: count(auto.data.queued_now) })}</p>
+          <p className="text-sm text-ink">{t("waiting", { count: auto.data.queued_now })}</p>
         ) : null}
         <DataTableV2
           id="automatic-runs"
