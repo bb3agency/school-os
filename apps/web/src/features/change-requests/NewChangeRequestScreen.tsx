@@ -19,6 +19,7 @@ import { SelectField } from "@/components/ui/Select";
 import { Steps } from "@/components/ui/Steps";
 import { DQ_KEYS, useAttributes } from "@/features/findings/data";
 import { isSourceKey, SOURCES, type AttributeDef, type SourceKey } from "@/features/findings/types";
+import { useTypedFormWarning } from "@/features/sheets/unsaved";
 import { Link } from "@/i18n/navigation";
 import { containsAadhaarNumber } from "@/lib/aadhaar";
 import { apiFieldErrors } from "@/lib/api-errors";
@@ -162,6 +163,9 @@ export function NewChangeRequestScreen({ params }: { params: NewRequestParams })
   const evidence = useEvidenceUpload(api);
   /** Synchronous guard: React state is too late for a second Enter in the same frame. */
   const busyRef = useRef(false);
+  const tr = useTranslations("entryRecovery");
+  // FR-DDA-513: the correct value and the reason are typed here and sent by one button.
+  const typed = useTypedFormWarning(tr("leaveWarning"));
   const permissions = me.data?.permissions ?? [];
   const canRequest = permissions.includes(CR_REQUEST);
   const canReadDocuments = permissions.includes("document.read");
@@ -309,6 +313,7 @@ export function NewChangeRequestScreen({ params }: { params: NewRequestParams })
       submitKey.current = newIdempotencyKey();
       setCreated(result);
       form.reset();
+      typed.sent();
       setEvidencePicked(false);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: CR_KEYS.all }),
@@ -377,7 +382,12 @@ export function NewChangeRequestScreen({ params }: { params: NewRequestParams })
           </p>
         </Alert>
       ) : null}
-      <form noValidate onSubmit={(event) => void onSubmit(event)} className="space-y-5">
+      <form
+        noValidate
+        onSubmit={(event) => void onSubmit(event)}
+        onChange={typed.onChange}
+        className="space-y-5"
+      >
         <ErrorSummary errors={summary} attempt={attempt} />
         <Card title={t("studentTitle")}>
           {studentId ? (

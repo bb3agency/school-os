@@ -459,3 +459,28 @@ describe("the cards of one page do not undo each other (web audit A2, FR-UX-AUD-
     expect(stub.callsTo("PATCH /bff/api/v1/tenant").at(-1)?.headers.get("If-Match")).toBe('W/"8"');
   });
 });
+
+/** Whether closing the tab now would ask first (the shared unsaved-changes warning). */
+function asksBeforeLeaving(): boolean {
+  const event = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(event);
+  return event.defaultPrevented;
+}
+
+describe("leaving school settings changed and not saved (FR-DDA-514)", () => {
+  it("asks once a setting differs from what is stored", async () => {
+    school([MANAGE]);
+    const { container } = renderWithIntl(<SchoolSettingsScreen />);
+    await screen.findByRole("button", { name: "Switch to Telugu" });
+    expect(asksBeforeLeaving()).toBe(false);
+    const box = await waitFor(() => {
+      const found = [...container.querySelectorAll<HTMLInputElement>("form input")].find(
+        (input) => input.type === "checkbox" && !input.disabled,
+      );
+      if (!found) throw new Error("no setting yet");
+      return found;
+    });
+    await userEvent.click(box);
+    await waitFor(() => expect(asksBeforeLeaving()).toBe(true));
+  });
+});

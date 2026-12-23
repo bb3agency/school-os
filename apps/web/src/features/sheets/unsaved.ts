@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { SESSION_OVER_EVENT } from "@/lib/bff/session-client";
 
 /**
@@ -20,6 +20,9 @@ import { SESSION_OVER_EVENT } from "@/lib/bff/session-client";
  * Links that open elsewhere (`target`, modifier keys), downloads and links to this same page
  * pass through.
  */
+/** Link clicks already asked about: several warnings on one page ask one question. */
+const asked = new WeakSet<Event>();
+
 export function useUnsavedChangesWarning(active: boolean, message: string): void {
   useEffect(() => {
     if (!active) return;
@@ -27,7 +30,7 @@ export function useUnsavedChangesWarning(active: boolean, message: string): void
       if (!leaving) event.preventDefault();
     };
     const onClick = (event: MouseEvent) => {
-      if (event.defaultPrevented || event.button !== 0) return;
+      if (event.defaultPrevented || event.button !== 0 || asked.has(event)) return;
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
       if (!(link instanceof HTMLAnchorElement)) return;
@@ -37,6 +40,7 @@ export function useUnsavedChangesWarning(active: boolean, message: string): void
       if (url.pathname === window.location.pathname && url.search === window.location.search) {
         return;
       }
+      asked.add(event);
       if (window.confirm(message)) {
         here = false; // the router is about to push a new entry above the guard entry
       } else {
@@ -58,6 +62,20 @@ export function useUnsavedChangesWarning(active: boolean, message: string): void
       document.removeEventListener("click", onClick, true);
     };
   }, [active, message]);
+}
+
+/**
+ * A long form sent by its own button (FR-DDA-513): once something is typed or chosen in it,
+ * leaving the page asks first. Give `onChange` to the `<form>`; call `sent` when the school has
+ * what was typed.
+ */
+export function useTypedFormWarning(message: string): { onChange: () => void; sent: () => void } {
+  const [typed, setTyped] = useState(false);
+  useUnsavedChangesWarning(typed, message);
+  return {
+    onChange: useCallback(() => setTyped(true), []),
+    sent: useCallback(() => setTyped(false), []),
+  };
 }
 
 /* -------------------------------------------------------------- Back / Forward guard */
@@ -176,7 +194,12 @@ function holdHistory(message: string): () => void {
     // FR-DDA-261: a link followed while nothing was unsaved leaves the guard entry behind,
     // with no listener to say so. It is reused only while its own page is still on the screen;
     // on any other page Back would land on it and leave without asking.
-    if (!(token !== null && here && pageOf(window.location.href) === pageOf(guardUrl))) {
+    // FR-DDA-511: Back to a guard entry can draw its page, unsaved entries and all, before
+    // `onPopState` has heard of that Back (the router's listener runs first): the entry on the
+    // screen says it is the guard, so it is reused and nothing is asked on arrival.
+    if (isGuard(window.history.state)) {
+      here = true;
+    } else if (!(token !== null && here && pageOf(window.location.href) === pageOf(guardUrl))) {
       guardUrl = window.location.href;
       const state: unknown = window.history.state;
       baseState = typeof state === "object" && state !== null ? { ...state } : {};

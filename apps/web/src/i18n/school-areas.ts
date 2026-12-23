@@ -34,6 +34,7 @@ export const SCHOOL_AREAS = {
   admissions: [
     "admissions",
     "common",
+    "entryRecovery",
     "errors",
     // The admission fee is the counter's: its cheque, bank and UPI fields and its refusals.
     "fees.counter",
@@ -50,6 +51,7 @@ export const SCHOOL_AREAS = {
   apaar: [
     "apaar",
     "common",
+    "entryRecovery",
     "errors",
     "exports",
     "findings",
@@ -113,6 +115,7 @@ export const SCHOOL_AREAS = {
   "change-requests": [
     "changeRequests",
     "common",
+    "entryRecovery",
     "errors",
     "findings",
     "formKit.choose",
@@ -369,6 +372,7 @@ export const SCHOOL_AREAS = {
   privacy: [
     "breaches",
     "common",
+    "entryRecovery",
     "errors",
     "findings",
     "formKit.choose",
@@ -473,12 +477,21 @@ export const SCHOOL_AREAS = {
     "validation",
   ],
   "settings/payments": ["common", "errors", "payments", "school.nav", "ui", "validation"],
-  "settings/privacy": ["common", "errors", "privacy", "school.nav", "ui", "validation"],
+  "settings/privacy": [
+    "common",
+    "entryRecovery",
+    "errors",
+    "privacy",
+    "school.nav",
+    "ui",
+    "validation",
+  ],
   // D89 (FR-KB-118): how SchoolOS AI handles the school's data.
   "settings/ai-data": ["aiData", "common", "errors", "school.nav", "ui"],
   "settings/retention": [
     "admin",
     "common",
+    "entryRecovery",
     "errors",
     "school.nav",
     "schoolSettings",
@@ -493,6 +506,7 @@ export const SCHOOL_AREAS = {
     "certificates.types",
     "common",
     "deploymentMode",
+    "entryRecovery",
     "errors",
     "formKit.info",
     "language",

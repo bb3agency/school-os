@@ -324,8 +324,9 @@ export function MemoryScreen() {
             setAddError(null);
             add.mutate(text, {
               onSuccess: () => setNotice(t("saved")),
-              // Put the text back so nothing typed is lost.
-              onError: () => setDraft(text),
+              // Put the text back so nothing typed is lost, neither this note nor one typed
+              // while it was being sent (FR-DDA-516).
+              onError: () => setDraft((now) => (now.trim() === "" ? text : `${text}\n${now}`)),
             });
           }}
         >

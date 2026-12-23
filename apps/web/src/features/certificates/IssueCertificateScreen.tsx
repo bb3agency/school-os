@@ -20,6 +20,7 @@ import { Steps } from "@/components/ui/Steps";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
 import { Value } from "@/components/ui/Value";
 import { SourceChip } from "@/features/findings/parts";
+import { useTypedFormWarning } from "@/features/sheets/unsaved";
 import { Link, useRouter } from "@/i18n/navigation";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { useApiForm, type Zod } from "@/lib/forms";
@@ -461,6 +462,9 @@ function IssueForm({
   const officeNote = chosen.find((choice) => choice.office_note)?.office_note;
   // Each failed submit moves focus to the error summary again.
   const [attempt, setAttempt] = useState(0);
+  const tr = useTranslations("entryRecovery");
+  // FR-DDA-513: a transfer certificate's details are typed from the admission register.
+  const typed = useTypedFormWarning(tr("leaveWarning"));
   const form = useApiForm({
     schema: (z) =>
       buildInputSchema(z, {
@@ -483,7 +487,10 @@ function IssueForm({
           body: { certificate_type: info.key, inputs },
         }),
       ),
-    onSuccess: (created) => router.push(`/certificates/${created.id}`),
+    onSuccess: (created) => {
+      typed.sent();
+      router.push(`/certificates/${created.id}`);
+    },
   });
   const blocked = preview !== null && !preview.can_issue;
   // Every input with a problem, in form order: "Date of leaving: Enter a date."
@@ -495,7 +502,7 @@ function IssueForm({
   });
   const usable = suggestions.filter((item) => inputs.some((input) => input.key === item.key));
   return (
-    <form noValidate onSubmit={form.onSubmit}>
+    <form noValidate onSubmit={form.onSubmit} onChange={typed.onChange}>
       <Card
         title={t("inputsTitle")}
         description={info.requires_approval ? t("inputsBodyApproval") : t("inputsBody")}

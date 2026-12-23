@@ -327,6 +327,56 @@ describe("board candidates screen", () => {
     expect(await screen.findByRole("button", { name: "Save 1 student" })).toBeEnabled();
   });
 
+  it("FR-DDA-517: a choice put back to what it was while Save is sending is not undone", async () => {
+    stub.routes["GET /bff/api/v1/me"] = () =>
+      Response.json(me(["student.read_basic", "student.update_nonidentity"]));
+    const PUT = `PUT /bff/api/v1/sections/${SECTION}/board-candidates`;
+    let answer: () => void = () => undefined;
+    stub.routes[PUT] = () =>
+      new Promise<Response>((resolve) => {
+        const stored = {
+          ...GRID,
+          rows: [
+            {
+              ...GRID.rows[0],
+              values: { ...GRID.rows[0]?.values, first_language: "089", second_language: "089" },
+            },
+            GRID.rows[1],
+          ],
+        };
+        answer = () => {
+          stub.routes[`GET /bff/api/v1/sections/${SECTION}/board-candidates`] = () =>
+            Response.json(stored);
+          resolve(Response.json({ recorded: 2, unchanged: 0, grid: stored }));
+        };
+      }) as unknown as Response;
+    const user = userEvent.setup();
+    renderWithIntl(<BoardCandidatesScreen />);
+    await user.selectOptions(
+      await screen.findByRole("combobox", { name: bm.section }),
+      await screen.findByRole("option", { name: /Class X/ }),
+    );
+    await screen.findByRole("table", { name: bm.tableLabel });
+    const first = screen.getByRole("combobox", { name: "First language: Synthetica Candidate" });
+    const second = screen.getByRole("combobox", {
+      name: "Second language: Synthetica Candidate",
+    });
+    expect(first).toHaveValue("184");
+    await user.selectOptions(first, "089");
+    await user.selectOptions(second, "089");
+    await user.click(screen.getByRole("button", { name: "Save 1 student" }));
+    await waitFor(() => expect(stub.callsTo(PUT)).toHaveLength(1));
+    // Put back while the choices are still on their way.
+    await user.selectOptions(first, "184");
+    await user.selectOptions(second, "");
+    await act(async () => answer());
+    await screen.findByText(/^Saved 2 /);
+    await waitFor(() => expect(first).toHaveValue("184"));
+    // A recorded value is never emptied (FR-STU-021), so the box shows what is stored.
+    expect(second).toHaveValue("089");
+    expect(await screen.findByRole("button", { name: "Save 1 student" })).toBeEnabled();
+  });
+
   it("is read-only without student.update_nonidentity", async () => {
     stub.routes["GET /bff/api/v1/me"] = () => Response.json(me(["student.read_basic"]));
     const user = userEvent.setup();

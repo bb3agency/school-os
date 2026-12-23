@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type * as Navigation from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -423,6 +423,23 @@ describe("Manage memory", () => {
     expect(first).toMatch(/^[0-9a-f-]{36}$/);
     expect(second).toMatch(/^[0-9a-f-]{36}$/);
     expect(second).not.toBe(first);
+  });
+
+  it("FR-DDA-516: a failed add keeps what was typed while it was being sent", async () => {
+    let fail: () => void = () => undefined;
+    stub.routes[`POST ${MEM}`] = () =>
+      new Promise<Response>((resolve) => {
+        fail = () => resolve(problem(502, "bad_gateway"));
+      }) as unknown as Response;
+    renderWithIntl(<AskMemoryPage />);
+    const user = userEvent.setup();
+    const field = await screen.findByLabelText("Add something to remember");
+    await user.type(field, "I prefer short answers");
+    await user.click(screen.getByRole("button", { name: "Remember" }));
+    await waitFor(() => expect(stub.callsTo(`POST ${MEM}`)).toHaveLength(1));
+    await user.type(field, "I teach Class 7");
+    await act(async () => fail());
+    await waitFor(() => expect(field).toHaveValue("I prefer short answers\nI teach Class 7"));
   });
 
   it("a retry after a lost answer reuses the Idempotency-Key, so the memory is saved once (XO-02, FR-KB-012)", async () => {

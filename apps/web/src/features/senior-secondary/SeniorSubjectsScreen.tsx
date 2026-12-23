@@ -77,11 +77,14 @@ function Grid({
   const [source, setSource] = useState<"manual_entry" | "parent_form">("parent_form");
   const [fillStream, setFillStream] = useState("");
   const [saved, setSaved] = useState<{ recorded: number; streams: number } | null>(null);
-  const [base, setBase] = useState(recorded);
+  // `read`: the answer the drafts follow; `was`: what a field must differ from to count as
+  // typed here. After a save that is what was sent, so a field put back meanwhile stays
+  // (FR-DDA-517).
+  const [base, setBase] = useState({ read: recorded, was: recorded });
   // What was typed here stays when the list is read again (FR-DDA-268).
-  if (base !== recorded) {
-    setBase(recorded);
-    setDrafts(keepTyped(base, drafts, recorded));
+  if (base.read !== recorded) {
+    setBase({ read: recorded, was: recorded });
+    setDrafts(keepTyped(base.was, drafts, recorded, ["stream"]));
   }
 
   const typos = Object.fromEntries(
@@ -107,6 +110,7 @@ function Grid({
         // What was sent is stored now; what was typed while it was on its way stays.
         const stored = Object.fromEntries(out.grid.rows.map((r) => [r.student_id, draftOf(r)]));
         setDrafts((current) => keepTyped(sent, current, stored));
+        setBase((b) => ({ ...b, was: sent }));
         setSaved({ recorded: out.recorded, streams: out.streams_recorded });
         queryClient.setQueryData(SENIOR_KEYS.section(grid.section_id), out.grid);
       },

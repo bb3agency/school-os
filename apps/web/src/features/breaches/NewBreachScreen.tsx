@@ -11,6 +11,7 @@ import { TextAreaField, TextField } from "@/components/ui/Input";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useRouter } from "@/i18n/navigation";
+import { useTypedFormWarning } from "@/features/sheets/unsaved";
 import { unwrap, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formList, useApiForm } from "@/lib/forms";
@@ -52,6 +53,9 @@ export function NewBreachScreen() {
   const meLoaded = useStaffMe() !== undefined;
   const [attempt, setAttempt] = useState(0);
   const [now] = useState(() => istLocalInput());
+  const tr = useTranslations("entryRecovery");
+  // FR-DDA-513: what happened is typed at length here and sent by one button.
+  const typed = useTypedFormWarning(tr("leaveWarning"));
 
   const form = useApiForm({
     schema: newBreachSchema,
@@ -65,7 +69,10 @@ export function NewBreachScreen() {
           body: { ...data, origin: "school" },
         }),
       ),
-    onSuccess: (created) => router.push(`/privacy/breaches/${created.id}`),
+    onSuccess: (created) => {
+      typed.sent();
+      router.push(`/privacy/breaches/${created.id}`);
+    },
   });
 
   const header = (
@@ -106,7 +113,7 @@ export function NewBreachScreen() {
   return (
     <div className="space-y-5">
       {header}
-      <form noValidate onSubmit={form.onSubmit} className="space-y-5">
+      <form noValidate onSubmit={form.onSubmit} onChange={typed.onChange} className="space-y-5">
         <ErrorSummary errors={summary} attempt={attempt} />
         <Card title={tf("whenTitle")}>
           <TextField
