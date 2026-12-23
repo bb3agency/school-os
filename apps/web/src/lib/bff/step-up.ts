@@ -1,3 +1,4 @@
+import { StepUpCancelledError } from "./errors";
 import type { SessionKind } from "./session-client";
 
 /**
@@ -32,13 +33,7 @@ export function stepUpHandler(kind: SessionKind): StepUpHandler | undefined {
   return handlers.get(kind);
 }
 
-/** The user closed the "confirm it's you" prompt: the action was not done. */
-export class StepUpCancelledError extends Error {
-  constructor() {
-    super("step-up cancelled");
-    this.name = "StepUpCancelledError";
-  }
-}
+export { StepUpCancelledError };
 
 const STEP_UP_ROUTES: Record<SessionKind, string> = {
   staff: "/bff/auth/step-up",

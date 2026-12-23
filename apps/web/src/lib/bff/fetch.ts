@@ -20,6 +20,7 @@ import {
   type Navigate,
   type SessionKind,
 } from "./session-client";
+import { AuthRedirectError } from "./errors";
 import { StepUpCancelledError, stepUpHandler } from "./step-up";
 
 /**
@@ -61,13 +62,7 @@ function reportTenantSuspended(): void {
   window.dispatchEvent(new CustomEvent(TENANT_SUSPENDED_EVENT));
 }
 
-/** Thrown while the page navigates away to sign in or step up. */
-export class AuthRedirectError extends Error {
-  constructor(readonly target: string) {
-    super("redirecting to sign-in");
-    this.name = "AuthRedirectError";
-  }
-}
+export { AuthRedirectError };
 
 export interface BffFetchOptions {
   kind: SessionKind;

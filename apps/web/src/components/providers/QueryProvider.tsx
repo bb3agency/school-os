@@ -2,7 +2,7 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
-import { isTransientError } from "@/lib/bff/query";
+import { isTransientError } from "@/lib/bff/errors";
 
 /**
  * TanStack Query for client components that read through the BFF. Conservative defaults

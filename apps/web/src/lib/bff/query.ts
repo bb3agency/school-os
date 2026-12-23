@@ -19,29 +19,17 @@ import {
   type Loadable,
   type LoadErrorReason,
 } from "@/lib/loadable";
-import { AuthRedirectError, createBffClient } from "./fetch";
+import {
+  ApiError,
+  AuthRedirectError,
+  isTransientError,
+  NotAvailableError,
+  StepUpCancelledError,
+} from "./errors";
+import { createBffClient } from "./fetch";
 import type { Navigate, SessionKind } from "./session-client";
-import { StepUpCancelledError } from "./step-up";
 
-/** The API does not offer this endpoint on this deployment (405/501). */
-export class NotAvailableError extends Error {
-  constructor() {
-    super("not available yet");
-    this.name = "NotAvailableError";
-  }
-}
-
-/** A problem+json answer from the API (or the BFF). `problem` never holds tokens. */
-export class ApiError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string | undefined,
-    readonly problem: Partial<Problem> = {},
-  ) {
-    super(`API error ${status}`);
-    this.name = "ApiError";
-  }
-}
+export { ApiError, isTransientError, NotAvailableError };
 
 const NOT_AVAILABLE = new Set([405, 501]);
 
@@ -127,23 +115,6 @@ export function reasonOf(error: unknown): LoadErrorReason | undefined {
   if (error.status === 403) return "forbidden";
   if (error.status === 404) return "not_found";
   return undefined;
-}
-
-/**
- * A failure that says nothing about the data already shown (server trouble, timeout, rate
- * limit, offline): the last good answer stays on screen. Sign-in, step-up, no access, a
- * suspended school, a record that is gone and a route this deployment lacks are not.
- * Pollers keep asking after a transient failure (the screen still shows the old state).
- */
-export function isTransientError(error: unknown): boolean {
-  if (error instanceof ApiError) {
-    return error.status >= 500 || error.status === 408 || error.status === 429;
-  }
-  return !(
-    error instanceof NotAvailableError ||
-    error instanceof AuthRedirectError ||
-    error instanceof StepUpCancelledError
-  );
 }
 
 interface PollState {
