@@ -335,6 +335,18 @@ def payments_of_sponsor(
     return list(session.scalars(stmt))
 
 
+def payments_by_ids(session: Session, payment_ids: Collection[uuid.UUID]) -> list[SponsorPayment]:
+    """Exactly these payments, newest first, however many there are (a statement's)."""
+    if not payment_ids:
+        return []
+    stmt = (
+        select(SponsorPayment)
+        .where(SponsorPayment.id.in_(list(payment_ids)))
+        .order_by(SponsorPayment.payment_date.desc(), SponsorPayment.created_at.desc())
+    )
+    return list(session.scalars(stmt))
+
+
 def links_of_payments(
     session: Session, payment_ids: Collection[uuid.UUID]
 ) -> list[SponsorPaymentReceipt]:

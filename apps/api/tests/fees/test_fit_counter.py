@@ -16,6 +16,7 @@ from sqlalchemy import Engine, text
 
 from app.core.db import tenant_session
 from app.core.errors import NotFound, ValidationFailed
+from app.fees import _common as fees_common
 from app.fees import papers, templates
 from app.fees import service as fees
 from app.fees.bank_matching_schemas import ChequeDepositIn, ChequeReturnIn
@@ -642,3 +643,21 @@ def test_FR_FIT_045_every_reason_has_its_name_in_the_registers() -> None:
     assert set(ADJUSTMENT_LABELS) == set(get_args(AdjustmentReasonOut))
     kept: object = AdjustmentEntry.model_fields["reason_code"].annotation
     assert kept == AdjustmentReasonOut
+
+
+@pytest.mark.db
+def test_FR_DDA_352_counter_search_says_when_more_match_than_it_shows(
+    school: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    F.account(school)
+    F.account(school)
+    real = fees_common.settings()
+    one = real.model_copy(update={"limits": real.limits.model_copy(update={"counter_matches": 1})})
+    name = AccountSearch(query="Synthetica Fee Student")
+    everything = F.call(school, "office_staff", fees.search_accounts, name)
+    assert len(everything) >= 2
+    if len(everything) < real.limits.counter_matches:
+        assert not any(row.more_matches for row in everything)
+    monkeypatch.setattr(fees_common, "settings", lambda: one)
+    cut = F.call(school, "office_staff", fees.search_accounts, name)
+    assert [row.more_matches for row in cut] == [True]

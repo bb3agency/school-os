@@ -252,12 +252,12 @@ export function searchStudents(
   api: ApiClient,
   query: string,
   yearId?: string,
-): Promise<readonly StudentSummary[]> {
+): Promise<{ rows: readonly StudentSummary[]; more: boolean }> {
   return unwrap(
     api.POST("/api/v1/students/search", {
       body: { query, limit: 20, ...(yearId ? { academic_year_id: yearId } : {}) },
     }),
-  ).then((page) => page.data);
+  ).then((page) => ({ rows: page.data, more: Boolean(page.next_cursor) }));
 }
 
 /** "Asha Test (A-101)", or null when the list gave no name. */

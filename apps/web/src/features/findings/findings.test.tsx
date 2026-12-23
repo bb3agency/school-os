@@ -164,6 +164,37 @@ describe("findings list (US-501 AC1/AC2, FR-DQ-006)", () => {
     ]);
   });
 
+  it("FR-DDA-350: a list longer than one page counts every problem in its headings and never says there are no warnings", async () => {
+    common(READ);
+    stub.routes["GET /bff/api/v1/dq/summary"] = () =>
+      Response.json({
+        profile_key: null,
+        blockers: 130,
+        warnings: 45,
+        students_with_blockers: 90,
+        by_severity: { blocker: 130, high: 0, medium: 0, low: 45 },
+        by_rule: [],
+        last_run: null,
+      });
+    stub.routes["GET /bff/api/v1/dq/findings"] = () =>
+      Response.json({ data: [finding()], next_cursor: "next" });
+    const { unmount } = renderWithIntl(<FindingsScreen filters={parseFindingFilters({})} />);
+    expect(await screen.findByRole("region", { name: "130 blockers" })).toBeInTheDocument();
+    const warnings = screen.getByRole("region", { name: "45 warnings" });
+    expect(within(warnings).queryByText("No warnings in this list.")).not.toBeInTheDocument();
+    expect(
+      within(warnings).getAllByText(
+        "Warnings come after the blockers. Choose Show more to reach them.",
+      )[0],
+    ).toBeInTheDocument();
+    unmount();
+
+    // Narrowed by a check, the summary's numbers are not this list's: no number at all.
+    renderWithIntl(<FindingsScreen filters={parseFindingFilters({ rule_id: "DQ-001" })} />);
+    expect(await screen.findByRole("region", { name: "Blockers" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Warnings" })).toBeInTheDocument();
+  });
+
   it("shows the explanation in Telugu for Telugu readers", async () => {
     common(READ);
     stub.routes["GET /bff/api/v1/dq/findings"] = () => page([finding()]);

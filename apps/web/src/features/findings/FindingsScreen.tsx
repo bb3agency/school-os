@@ -337,6 +337,21 @@ export function FindingsScreen({ filters }: { filters: FindingFilters }) {
   const severityCount = (severity: Severity) =>
     countsMatch ? (summary.data?.by_severity[severity] ?? null) : null;
   const lastRun = formatDateTime(summary.data?.last_run?.finished_at ?? null);
+  // FR-DDA-350: with more pages than are shown, the rows are not the list. A heading then says
+  // the summary's number where it counts this list, else no number.
+  const partial = findings.hasNextPage;
+  const inFilter = (severity: Severity) =>
+    filters.severity.length === 0 || filters.severity.includes(severity);
+  const total = (severities: readonly Severity[]) =>
+    countsMatch && summary.data
+      ? severities.filter(inFilter).reduce((sum, s) => sum + (summary.data.by_severity[s] ?? 0), 0)
+      : null;
+  const otherSeverities = SEVERITIES.filter((severity) => severity !== "blocker");
+  const blockerCount = partial ? total(["blocker"]) : blockers.length;
+  const warningCount = partial ? total(otherSeverities) : others.length;
+  const allCount = partial ? total(SEVERITIES) : rows.length;
+  // Blockers are listed first, so no warning among the rows shown does not mean there is none.
+  const warningsLater = partial && warningCount !== 0 && otherSeverities.some(inFilter);
 
   const groupTable = (
     id: string,
@@ -607,7 +622,7 @@ export function FindingsScreen({ filters }: { filters: FindingFilters }) {
         />
       ) : filters.byStudent ? (
         <>
-          <FindingGroup title={t("byStudentTitle", { count: rows.length })}>
+          <FindingGroup title={t("byStudentTitle", { count: allCount ?? 0 })}>
             {(heading) =>
               groupTable("findings-by-student", t("title"), rows, t("emptyTitle"), heading, true)
             }
@@ -619,7 +634,7 @@ export function FindingsScreen({ filters }: { filters: FindingFilters }) {
           {/* A list of one kind of name difference has nothing to say about missing blockers. */}
           {blockers.length > 0 || !filters.matchClass ? (
             <FindingGroup
-              title={t("blockersTitle", { count: blockers.length })}
+              title={t("blockersTitle", { count: blockerCount ?? 0 })}
               hint={t("blockersHint")}
             >
               {(heading) =>
@@ -634,13 +649,13 @@ export function FindingsScreen({ filters }: { filters: FindingFilters }) {
               }
             </FindingGroup>
           ) : null}
-          <FindingGroup title={t("warningsTitle", { count: others.length })}>
+          <FindingGroup title={t("warningsTitle", { count: warningCount ?? 0 })}>
             {(heading) =>
               groupTable(
                 "findings-warnings",
                 t("warningsCaption"),
                 others,
-                t("noWarnings"),
+                warningsLater ? t("warningsLater") : t("noWarnings"),
                 heading,
                 true,
                 togetherHere,

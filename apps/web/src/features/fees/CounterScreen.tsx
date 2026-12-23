@@ -12,7 +12,7 @@ import {
   type KeyboardEvent,
   type RefObject,
 } from "react";
-import { Combobox } from "@/components/form/Combobox";
+import { Combobox, type SearchAnswer } from "@/components/form/Combobox";
 import { DateField } from "@/components/form/DateField";
 import { MoneyField } from "@/components/form/MoneyField";
 import type { ChoiceOption } from "@/components/form/options";
@@ -164,9 +164,11 @@ function StudentSearch({
   const t = useTranslations("fees.counter");
   const api = useBffClient("staff");
 
-  async function search(query: string): Promise<FoundAccount[]> {
+  async function search(query: string): Promise<SearchAnswer<FoundAccount>> {
     const rows = await unwrap(api.POST("/api/v1/fees/accounts/search", { body: { query } }));
-    return rows.slice(0, 8).map((m) => ({
+    // FR-DDA-352: the API says when more students match than it listed.
+    const more = rows.some((m) => m.more_matches);
+    const options = rows.map((m) => ({
       value: m.account_id,
       label: m.display_name ?? t("noName"),
       description: [
@@ -191,6 +193,7 @@ function StudentSearch({
       ),
       account: m,
     }));
+    return { rows: options, more };
   }
 
   return (

@@ -80,6 +80,7 @@ export function AffectedPicker({
 }) {
   const t = useTranslations("breaches.picker");
   const tc = useTranslations("common");
+  const tchoose = useTranslations("formKit.choose");
   const locale = useLocale() as Locale;
   const api = useBffClient("staff");
   const can = useStaffCan();
@@ -116,12 +117,8 @@ export function AffectedPicker({
   const results = useQuery({
     queryKey: ["staff", "breaches", "picker-search", term],
     queryFn: async () =>
-      (
-        await unwrap(
-          // Names go in the body, never in a URL (SEC-008); same filters and scope as the list.
-          api.POST("/api/v1/students/search", { body: { query: term as string, limit: 20 } }),
-        )
-      ).data,
+      // Names go in the body, never in a URL (SEC-008); same filters and scope as the list.
+      unwrap(api.POST("/api/v1/students/search", { body: { query: term as string, limit: 20 } })),
     enabled: open && term !== null && term.length >= 2,
     retry: false,
   });
@@ -274,18 +271,23 @@ export function AffectedPicker({
                       : results.isFetching
                         ? tc("loading")
                         : results.data
-                          ? t("resultsCount", { count: results.data.length })
+                          ? t("resultsCount", { count: results.data.data.length })
                           : null}
                   </div>
                   {results.error ? (
                     <ApiErrorAlert error={results.error} namespace="breaches" />
                   ) : null}
-                  {results.data && results.data.length > 0 ? (
+                  {results.data?.next_cursor ? (
+                    <p className="text-sm text-ink-muted">
+                      {tchoose("cut", { shown: results.data.data.length })}
+                    </p>
+                  ) : null}
+                  {results.data && results.data.data.length > 0 ? (
                     <ul
                       aria-label={t("results")}
                       className="divide-y divide-border rounded-md border border-border"
                     >
-                      {results.data.map((item) => {
+                      {results.data.data.map((item) => {
                         const added = students.some((s) => s.id === item.id);
                         return (
                           <li

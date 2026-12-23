@@ -127,13 +127,17 @@ function ReferralDialog({ data, onClose }: { data: Referrals; onClose: () => voi
             hint={t("studentHint")}
             listLabel={t("results")}
             minChars={2}
-            search={async (text) =>
-              (await searchStudents(api, text)).map((row) => ({
-                value: row.id,
-                label: studentLabel(row) ?? row.id,
-                description: row.class_section ?? undefined,
-              }))
-            }
+            search={async (text) => {
+              const found = await searchStudents(api, text);
+              return {
+                rows: found.rows.map((row) => ({
+                  value: row.id,
+                  label: studentLabel(row) ?? row.id,
+                  description: row.class_section ?? undefined,
+                })),
+                more: found.more,
+              };
+            }}
             renderError={(error) => <ApiErrorAlert error={error} />}
             error={errors.student_id}
           />

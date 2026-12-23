@@ -167,6 +167,22 @@ describe("FR-UI-001 Combobox: one choice from a long list", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Could not search.");
   });
 
+  it("FR-DDA-352: a server search that was cut short says so, a whole answer does not", async () => {
+    const user = userEvent.setup();
+    const search = vi.fn(async (query: string) => ({
+      rows: [{ value: "1", label: "Sai Kumar" }],
+      more: query === "sai",
+    }));
+    renderWithIntl(<Combobox label="Find" search={search} onPick={vi.fn()} />);
+    const box = screen.getByRole("combobox", { name: "Find" });
+    const note = "Only the first 1 are shown. Type more to narrow the list.";
+    await user.type(box, "sai");
+    expect(await screen.findByText(note)).toBeVisible();
+    await user.type(box, " k");
+    await waitFor(() => expect(search).toHaveBeenCalledWith("sai k"));
+    await waitFor(() => expect(screen.queryByText(note)).not.toBeInTheDocument());
+  });
+
   it("links an error summary to the box, and says its hint and error", () => {
     renderWithIntl(
       <form aria-label="Test">

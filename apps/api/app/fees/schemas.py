@@ -381,6 +381,8 @@ class AccountSummary(_Out):
     # has none of the current one; its academic year's label.
     earlier_year: bool = False
     academic_year_label: str | None = None
+    # FR-DDA-352 (counter search only): more students match than are listed here.
+    more_matches: bool | None = None
 
 
 class DueLine(_Out):
