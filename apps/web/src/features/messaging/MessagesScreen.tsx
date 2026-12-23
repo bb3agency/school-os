@@ -382,7 +382,7 @@ export function MessagesScreen({
   const allowed = can(READ);
   // FR-PHN-008: the urgent closures list is for the whole school; a class teacher's grant covers
   // their sections, so the link only led to "no access".
-  const sectionsOnly = me !== undefined && reachesSectionsOnly(me.roles);
+  const sectionsOnly = me !== undefined && reachesSectionsOnly(me, READ);
   return (
     <div className="space-y-5">
       <PageHeader

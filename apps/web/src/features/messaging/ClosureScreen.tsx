@@ -679,7 +679,7 @@ export function ClosureScreen() {
   const me = useStaffMe();
   // The list is for the whole school (FR-PHN-008): a class teacher's grant covers their sections
   // only and the API would refuse it.
-  const reader = me !== undefined && can(READ) && !reachesSectionsOnly(me.roles);
+  const reader = me !== undefined && can(READ) && !reachesSectionsOnly(me, READ);
   const closures = useClosures(reader);
   const sender = can(CLOSURE_SEND);
   const [reopenFor, setReopenFor] = useState<Closure | null>(null);

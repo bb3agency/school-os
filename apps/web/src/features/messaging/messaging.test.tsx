@@ -510,6 +510,26 @@ describe("guardian opt-ins (US-2202, US-2203)", () => {
     ).toBeNull();
   });
 
+  it("FR-DDA-475: an exam coordinator who is also a class teacher hands the form to the office too", async () => {
+    stub.routes["GET /bff/api/v1/me"] = () =>
+      Response.json(
+        me([RECORD, READ], {
+          roles: ["exam_coordinator", "class_teacher"],
+          scoped_permissions: [RECORD, READ],
+        }),
+      );
+    stub.routes[`GET /bff/api/v1/guardians/${GUARDIAN}/optins`] = () => Response.json(optins());
+    renderWithIntl(
+      <GuardianOptinsCard
+        studentId={STUDENT}
+        guardians={[{ id: GUARDIAN, full_name: "Synthetic Parent", version: 1 }]}
+      />,
+    );
+    await userEvent.click(await screen.findByRole("button", { name: en.optins.record }));
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(dialog.getByText(en.optins.formByOffice)).toBeVisible();
+  });
+
   it("FR-MSG-008: the decision date defaults to today in India whatever the PC's time zone", async () => {
     // 12:00 UTC on 4 Nov is 17:30 IST on 4 Nov but already 01:00 on 5 Nov on a PC set to
     // Auckland: the API refuses a future date (date_in_future), so the PC's day must not leak.
