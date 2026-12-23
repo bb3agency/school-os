@@ -2021,6 +2021,36 @@ def test_FR_DDA_219_no_increase_is_proposed_for_a_child_who_has_left(
     assert mine == [D("-300.00")]
 
 
+@pytest.mark.parametrize(
+    ("first", "second", "expected"),
+    [
+        # Only re-arranged: the child owed 1,000 and still does.
+        (D("500.00"), D("500.00"), [(1, D("-500.00")), (2, D("500.00"))]),
+        # A dearer year: still 1,000, never the raise.
+        (D("500.00"), D("600.00"), [(1, D("-500.00")), (2, D("500.00"))]),
+        # A cheaper year: the reduction reaches the child.
+        (D("500.00"), D("400.00"), [(1, D("-500.00")), (2, D("400.00"))]),
+    ],
+)
+def test_FR_DDA_219_a_rearranged_fee_does_not_write_off_what_a_departed_child_owes(
+    school: Any,
+    admin_engine: Engine,
+    first: D,
+    second: D,
+    expected: list[tuple[int, D]],
+) -> None:
+    """The reduction of term 1 reached a child who had left, the matching new term did not, so
+    approving the proposals wrote off half of the arrears."""
+    plan_id, account_id = _late_plan(school, LateFeeRule(), f"left_split_{int(second)}")
+    sid = _account(school, account_id).student_id
+    with admin_engine.begin() as conn:
+        conn.execute(text("UPDATE sis.students SET status = 'left' WHERE id = :s"), {"s": sid})
+    v2 = _two_terms(school, plan_id, first, second)
+    diffs = F.call(school, "accountant", fees.plan_differences, v2.id)
+    mine = [(d.instalment_no, d.difference) for d in diffs.items if d.account_id == account_id]
+    assert mine == expected
+
+
 def test_FR_DDA_218_a_later_version_still_changes_what_came_in_as_an_adjustment(
     school: Any,
 ) -> None:

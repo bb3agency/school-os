@@ -1019,8 +1019,7 @@ def _differences(session: Session, plan: FeePlan) -> list[PlanDifference]:
         keys = {k for k in planned if k[0] in charged_instalments}
         keys |= {(k[0], k[1]) for k, b in per.items() if b.plan_charged and k[1] is not None}
         keys |= {(k[0], k[1]) for k in had[account.id] if k[1] is not None}
-        # FR-DDA-219: a child who has left is never asked for more than before.
-        departed = statuses.get(account.student_id) not in students.LIVE_STATUSES
+        mine: list[PlanDifference] = []
         for inst_no, head_id in sorted(keys, key=lambda k: (k[0], str(k[1]))):
             bucket = per.get((inst_no, head_id))
             charged = (bucket.plan_charged if bucket else ZERO) + earlier.get(
@@ -1032,8 +1031,8 @@ def _differences(session: Session, plan: FeePlan) -> list[PlanDifference]:
                 # conceded or written off is not turned into a credit.
                 asked = charged + bucket.concession + bucket.adjustment - bucket.revised
                 want = max(want, charged - max(asked, ZERO))
-            if want != charged and not (departed and want > charged):
-                out.append(
+            if want != charged:
+                mine.append(
                     PlanDifference(
                         account_id=account.id,
                         student_id=account.student_id,
@@ -1044,6 +1043,25 @@ def _differences(session: Session, plan: FeePlan) -> list[PlanDifference]:
                         difference=want - charged,
                     )
                 )
+        if statuses.get(account.student_id) not in students.LIVE_STATUSES:
+            mine = _never_more(mine)
+        out += mine
+    return out
+
+
+def _never_more(lines: list[PlanDifference]) -> list[PlanDifference]:
+    """What reaches a child who has left (FR-DDA-219): every reduction, and increases only up to
+    their sum. So a fee that moved to another term or head stays owed (FR-DDA-501), and the
+    child is never asked for more in all than before."""
+    room = -total(d.difference for d in lines if d.difference < 0)
+    out: list[PlanDifference] = []
+    for line in lines:
+        if line.difference < 0:
+            out.append(line)
+        elif room > 0:
+            take = min(line.difference, room)
+            room -= take
+            out.append(line.model_copy(update={"difference": take}))
     return out
 
 
