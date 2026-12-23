@@ -22,7 +22,9 @@ from app.core.languages import contains_telugu
 from app.core.pdf import FONT_FAMILY, FONT_URL
 from app.core.redaction import verhoeff_check_digit
 from app.students import service as students
-from app.students.schemas import ValueIn
+from app.students.schemas import EnrollmentIn, ValueIn
+from app.tenancy import service as tenancy
+from app.tenancy.schemas import SectionCreate
 
 pytestmark = pytest.mark.db
 C = sys.modules["sos_test_certificates_support"]
@@ -615,6 +617,51 @@ def test_FR_DDA_204_a_tc_issued_again_refuses_a_date_before_the_child_joined(
     with pytest.raises(ValidationFailed) as refused:
         C.issue(school, sid, "transfer", inputs=C.tc_inputs(leaving_date=typo))
     assert [e["code"] for e in refused.value.errors] == ["leaving_date_before_enrolment"]
+
+
+def test_FR_DDA_106_FR_DDA_522_a_tc_issued_again_leaves_a_class_change_of_that_day_alone(
+    school: Any, admin_engine: Engine
+) -> None:
+    """The child changed section on the day the first TC was dated. Issuing it again with another
+    date moved the end of the old section too, so the record showed two classes on the same
+    days."""
+    sid = C.student(school)
+    joined, moved = C.today() - dt.timedelta(days=100), C.today() - dt.timedelta(days=20)
+    with admin_engine.begin() as c:
+        c.execute(
+            text("UPDATE sis.enrollments SET started_on = :d WHERE student_id = :s"),
+            {"d": joined, "s": sid},
+        )
+        year_id, class_id = c.execute(
+            text(
+                "SELECT s.academic_year_id, s.class_id FROM sis.enrollments e "
+                "JOIN core.sections s ON s.id = e.section_id WHERE e.student_id = :s"
+            ),
+            {"s": sid},
+        ).one()
+    with tenant_session(school.tenant_id, school.people["office_admin"].user_id) as s:
+        other = tenancy.create_section(
+            s, SectionCreate(academic_year_id=year_id, class_id=class_id, name="Move")
+        ).id
+    C.call(
+        school,
+        school.people["office_admin"],
+        "office_admin",
+        students.enrol,
+        sid,
+        EnrollmentIn(section_id=other, started_on=moved),
+    )
+    first = C.approve(
+        school,
+        C.issue(school, sid, "transfer", inputs=C.tc_inputs(leaving_date=moved.isoformat())),
+    )
+    C.cancel(school, first)
+    right = C.today() - dt.timedelta(days=2)
+    C.approve(
+        school,
+        C.issue(school, sid, "transfer", inputs=C.tc_inputs(leaving_date=right.isoformat())),
+    )
+    assert [e["ended_on"] for e in C.enrolments(admin_engine, sid)] == [moved, right]
 
 
 def test_FR_REG_005_issued_register_entry_is_frozen_for_the_app(
