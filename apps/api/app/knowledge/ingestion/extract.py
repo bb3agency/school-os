@@ -59,7 +59,11 @@ def extract_pages(data: bytes, mime_type: str, limits: ExtractionConfig) -> list
     if mime not in limits.supported_mime_types:
         raise ExtractionFailed("unsupported_type")
     if mime == DOCX_MIME:
-        pages = _docx(data, limits)
+        try:
+            pages = _docx(data, limits)
+        except RecursionError as exc:
+            # Elements nested thousands deep: no real document. A code, not a retry (FR-DDA-440).
+            raise ExtractionFailed("corrupt") from exc
     elif mime == TEXT_MIME:
         pages = _plain(data)
     elif mime == PDF_MIME:

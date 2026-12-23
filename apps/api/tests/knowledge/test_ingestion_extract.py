@@ -139,6 +139,20 @@ def test_SEC_oversized_xml_part_is_refused_before_parsing() -> None:
         extract_pages(data, DOCX_MIME, limits)
 
 
+def test_FR_DDA_440_a_docx_nested_beyond_reading_fails_with_a_code() -> None:
+    """Thousands of content controls inside each other: a code, so the version is marked as not
+    readable, never an error that is retried for ever."""
+    deep = 5000
+    body = (
+        "<w:sdt><w:sdtContent>" * deep
+        + "<w:p><w:r><w:t>x</w:t></w:r></w:p>"
+        + "</w:sdtContent></w:sdt>" * deep
+    )
+    with pytest.raises(ExtractionFailed) as failed:
+        extract_pages(S.docx(body), DOCX_MIME, LIMITS)
+    assert failed.value.code == "corrupt"
+
+
 def test_too_much_text_is_refused() -> None:
     limits = LIMITS.model_copy(update={"max_text_chars": 1000})
     with pytest.raises(ExtractionFailed, match="text_too_large"):
