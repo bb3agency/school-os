@@ -2362,15 +2362,18 @@ def run_commit(  # noqa: PLR0911 - one outcome code per exit path
             batch = repo.get_batch(s, batch_id, lock=True)
             if batch is None or batch.status != "committing":
                 return "skipped"
-            stats = _commit(
-                s,
-                ctx,
-                batch,
-                sheet,
-                membership_id=membership_id,
-                job_id=job_id,
-                skip_error_rows=skip_error_rows,
-            )
+            # FR-DDA-301: one audit event per student, appended at the end, so the rest of
+            # the school can save while thousands of rows are added.
+            with audit.deferred(s):
+                stats = _commit(
+                    s,
+                    ctx,
+                    batch,
+                    sheet,
+                    membership_id=membership_id,
+                    job_id=job_id,
+                    skip_error_rows=skip_error_rows,
+                )
     except SheetError as exc:
         _fail(tenant_id, user_id, batch_id, job_id, exc.code, status="validated")
         return "failed"
@@ -2673,10 +2676,11 @@ def run_revert(
                 return "skipped"
             _visible(s, ctx, batch_id, COMMIT)
             plan = _plan_revert(s, batch)
-            _revert(s, ctx, batch, plan)
-            _notify_undo(s, batch, membership_id, job_id, rows=plan.rows)
-            if job_id is not None:
-                ops.finish_job(s, job_id, {"rows": plan.rows})
+            with audit.deferred(s):  # FR-DDA-301, as in run_commit
+                _revert(s, ctx, batch, plan)
+                _notify_undo(s, batch, membership_id, job_id, rows=plan.rows)
+                if job_id is not None:
+                    ops.finish_job(s, job_id, {"rows": plan.rows})
     except NotFound:
         return refuse("permission_revoked")
     except DomainError as exc:
