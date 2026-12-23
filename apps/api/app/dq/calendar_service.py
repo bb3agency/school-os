@@ -337,12 +337,13 @@ def list_calendar(
 def next_window(
     session: Session, profile_key: str, *, today: dt.date | None = None
 ) -> PortalWindowOut | None:
-    """The next window of ``profile_key`` that has not closed, across the school's academic
-    years still running or to come (FR-RDY-009); ``None`` when none is known."""
+    """The next window of ``profile_key`` that has not closed, across the school's live
+    academic years (FR-RDY-009); ``None`` when none is known."""
     day = today or today_ist()
-    years = [
-        y for y in tenancy.list_academic_years(session, include_archived=False) if y.ends_on >= day
-    ]
+    # An event may close after its school year has ended (the UDISE+ progression in July, a
+    # second board examination's list in April), so only the event's own window says whether it
+    # is over, as in the reminders (FR-DDA-330).
+    years = tenancy.list_academic_years(session, include_archived=False)
     candidates = [
         e
         for e in events_in_force(session, years)
