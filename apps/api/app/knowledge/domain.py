@@ -183,7 +183,8 @@ class RetrievalQuery:
     texts: tuple[str, ...]
     """The original query first, then translations (translated-query fusion, docs/06 §6)."""
     vectors: tuple[tuple[float, ...], ...]
-    """Query embeddings, one per text, made by the caller."""
+    """Query embeddings, one per text, made by the caller. Empty while the embeddings provider
+    does not answer: the words are searched without them (FR-DDA-465, NFR-AVL-004)."""
     k: int = 12
     filters: SearchFilters = field(default_factory=SearchFilters)
     prefer_latest: bool = False
