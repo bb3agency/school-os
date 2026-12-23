@@ -15,6 +15,7 @@ import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { SelectField } from "@/components/ui/Select";
 import { DataTableV2, type ColumnV2 } from "@/components/console/DataTableV2";
 import { Toggle } from "@/components/ui/Toggle";
+import { CursorPagination } from "@/features/students/paging";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { unwrap, useApiMutation, useBffClient } from "@/lib/bff/query";
@@ -24,6 +25,7 @@ import {
   AUTOPAY_KEYS,
   AUTOPAY_READERS,
   CANCEL_REASONS,
+  MANDATE_PAGE_SIZE,
   officeActions,
   STATUS_PILL,
   useAccountAutopay,
@@ -314,7 +316,8 @@ function Mandates() {
   const t = useTranslations("fees.autopay");
   const can = useStaffCan();
   const [filter, setFilter] = useState<Filter>("all");
-  const mandates = useAutopayMandates(filter);
+  // FR-DDA-353: every mandate can be reached, not only the first page of them.
+  const { rows: mandates, pager } = useAutopayMandates(filter);
   return (
     <Card title={t("mandatesTitle")} description={t("mandatesBody")}>
       <div className="space-y-4">
@@ -325,14 +328,15 @@ function Mandates() {
           onValueChange={(value) => setFilter(value as Filter)}
         />
         <FeesGate data={mandates}>
-          {(page) =>
-            page.items.length === 0 ? (
+          {(items) =>
+            items.length === 0 ? (
               <EmptyState icon="calendar" title={t("empty")} body={t("emptyBody")} />
             ) : (
-              <MandateTable items={page.items} manage={can(MANAGE)} />
+              <MandateTable items={items} manage={can(MANAGE)} />
             )
           }
         </FeesGate>
+        <CursorPagination {...pager} label={t("pagesLabel")} pageSize={MANDATE_PAGE_SIZE} />
       </div>
     </Card>
   );

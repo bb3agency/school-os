@@ -14476,6 +14476,7 @@
       "noPlans": "There is no active fee plan yet.",
       "planHint": "{count} monthly instalments · largest {largest}",
       "planNotMonthly": "Not monthly: Autopay needs instalments about a month apart.",
+      "pagesLabel": "Autopay mandates pages",
       "mandatesTitle": "Mandates",
       "mandatesBody": "Every Autopay mandate with its status, the next debit and failed debits.",
       "filter": "Show",

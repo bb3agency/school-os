@@ -1,6 +1,7 @@
 "use client";
 
 import type { components } from "@schoolos/api-client";
+import { usePagedList } from "@/features/students/paging";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import type { Loadable } from "@/lib/loadable";
 
@@ -16,7 +17,6 @@ export type AutopaySettings = S["AutopaySettingsOut"];
 export type AutopayPlan = S["AutopayPlanOut"];
 export type AutopayMandate = S["AutopayMandateOut"];
 export type AutopayMandateDetail = S["AutopayMandateDetailOut"];
-export type AutopayMandatePage = S["AutopayMandatePage"];
 export type AutopayAccount = S["AutopayAccountOut"];
 export type AutopayInvite = S["AutopayInviteOut"];
 export type MandateStatus = AutopayMandate["status"];
@@ -46,19 +46,27 @@ export function useAutopaySettings(enabled = true): Loadable<AutopaySettings> {
   );
 }
 
-export function useAutopayMandates(
-  status: MandateStatus | "all",
-  enabled = true,
-): Loadable<AutopayMandatePage> {
+/** The API's largest page of mandates (fees/autopay.yaml); the rest are behind "Next page". */
+export const MANDATE_PAGE_SIZE = 200;
+
+export function useAutopayMandates(status: MandateStatus | "all", enabled = true) {
   const api = useBffClient("staff");
-  return useApiQuery(
+  return usePagedList<AutopayMandate>(
     AUTOPAY_KEYS.mandates(status),
-    () =>
-      unwrap(
+    async (cursor) => {
+      const page = await unwrap(
         api.GET("/api/v1/fees/autopay/mandates", {
-          params: { query: { limit: 200, ...(status === "all" ? {} : { status: [status] }) } },
+          params: {
+            query: {
+              limit: MANDATE_PAGE_SIZE,
+              ...(status === "all" ? {} : { status: [status] }),
+              ...(cursor ? { cursor } : {}),
+            },
+          },
         }),
-      ),
+      );
+      return { data: page.items, next_cursor: page.next_cursor };
+    },
     { enabled },
   );
 }
