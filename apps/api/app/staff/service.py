@@ -250,11 +250,12 @@ def _decided(rows: Iterable[StaffVerification]) -> dict[tuple[uuid.UUID, str], S
 def _standing(
     rows: Sequence[StaffVerification], day: dt.date
 ) -> dict[tuple[uuid.UUID, str], StaffVerification]:
-    """What a person's check stands on today: the newest, except that a renewal still waiting
-    for its result does not take away a clear one that is valid (FR-DDA-167)."""
+    """What a person's check stands on today: the newest, except that a check still waiting
+    for its result does not take away a clear one that is valid (FR-DDA-167), nor hide an
+    adverse one (FR-DDA-541)."""
     out = _latest(rows)
     for key, v in _decided(rows).items():
-        if out[key].result == "pending" and _kind_state(v, day) in ("clear", "due_soon"):
+        if out[key].result == "pending" and _kind_state(v, day) in ("adverse", "clear", "due_soon"):
             out[key] = v
     return out
 
