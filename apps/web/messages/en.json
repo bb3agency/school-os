@@ -5183,6 +5183,7 @@
       "aadhaar_full_number_rejected": "this looks like a full Aadhaar number. It was not kept. Keep only the last 4 digits in the file.",
       "aadhaar_last4_only": "this looks like a full Aadhaar number. It was not kept. Keep only the last 4 digits in the file.",
       "formula_not_evaluated": "this cell holds a formula, which is never run. Replace it with its value in the file.",
+      "spreadsheet_error": "this cell holds a spreadsheet error such as #N/A. Type the real value, or clear the cell.",
       "udise_unmatched": "no student has this PEN, or this name, date of birth and class. Choose the student or skip the row.",
       "udise_match_ambiguous": "more than one student has this name, date of birth and class. Choose the student or skip the row.",
       "picked_student_unavailable": "the student you chose is no longer in your classes. Choose again.",

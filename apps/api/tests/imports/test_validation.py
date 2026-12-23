@@ -8,6 +8,8 @@ import datetime as dt
 import sys
 from typing import Any
 
+import pytest
+
 from app.core import middleware
 from app.imports import values
 from app.imports.config import import_config
@@ -587,3 +589,14 @@ def test_FR_IMP_010_header_synonyms_map_pen_and_apaar() -> None:
         threshold=CFG.suggest_threshold,
     )
     assert [s.target for s in suggested] == ["admission_no", "udise_pen", "apaar_id", "full_name"]
+
+
+@pytest.mark.parametrize("error", ["#N/A", "#REF!", "#VALUE!", "#NAME?", "#DIV/0!", "#n/a"])
+def test_FR_DDA_441_an_excel_error_left_in_a_cell_is_never_recorded(error: str) -> None:
+    """A VLOOKUP pasted as values leaves "#N/A" where nothing was found. Recorded as a father's
+    name it would be the admission register's value and print on certificates."""
+    sheet = _rows(["A-1", "Synthetica Venkata", error, "14/03/2012", "M", "9", "a"])
+    row = validate_sheet(sheet, MAPPING, _ctx()).rows[0]
+    assert row.status == "error"
+    assert {(e["field"], e["code"]) for e in row.errors} == {("father_name", "spreadsheet_error")}
+    assert "father_name" not in row.values

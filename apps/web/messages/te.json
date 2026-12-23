@@ -5183,6 +5183,7 @@
       "aadhaar_full_number_rejected": "ఇది పూర్తి ఆధార్ సంఖ్యలా ఉంది. దాన్ని ఉంచలేదు. ఫైల్‌లో చివరి 4 అంకెలను మాత్రమే ఉంచండి.",
       "aadhaar_last4_only": "ఇది పూర్తి ఆధార్ సంఖ్యలా ఉంది. దాన్ని ఉంచలేదు. ఫైల్‌లో చివరి 4 అంకెలను మాత్రమే ఉంచండి.",
       "formula_not_evaluated": "ఈ సెల్‌లో ఫార్ములా ఉంది, దాన్ని ఎప్పుడూ నడపం. ఫైల్‌లో దాని స్థానంలో విలువను పెట్టండి.",
+      "spreadsheet_error": "ఈ సెల్‌లో #N/A వంటి స్ప్రెడ్‌షీట్ లోపం ఉంది. అసలు విలువను టైప్ చేయండి లేదా సెల్‌ను ఖాళీ చేయండి.",
       "udise_unmatched": "no student has this PEN, or this name, date of birth and class. Choose the student or skip the row.",
       "udise_match_ambiguous": "more than one student has this name, date of birth and class. Choose the student or skip the row.",
       "picked_student_unavailable": "the student you chose is no longer in your classes. Choose again.",
