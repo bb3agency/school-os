@@ -259,7 +259,8 @@ def student(school: Any, section_key: str = "section_9a") -> uuid.UUID:
         school,
         name=f"Synthetica Fee Student {n:04d}",
         section_key=section_key,
-        admission_no=f"F/{uuid.uuid4().hex[:6].upper()}",
+        # The digit first: a number of letters only is read as a name by the search.
+        admission_no=f"F/{n % 10}{uuid.uuid4().hex[:6].upper()}",
     )
     return value
 

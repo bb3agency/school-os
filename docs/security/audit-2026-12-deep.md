@@ -449,3 +449,14 @@ A child who leaves and comes back after a new plan version; the family counter w
 mandate on an earlier year; Tally export after plan changes and sponsor receipts; real Excel,
 LibreOffice, payment and messaging providers; real S3 replication; back/forward cache after
 sign-out in a real browser.
+
+## After wave 5 (2026-12-23)
+
+- **Owner decision:** a spreadsheet is not refused because of a full Aadhaar number in it; only the
+  cells holding one are skipped (docs/03 §3.159, FR-DDA-562..565).
+- **Query budget:** the fix FR-DDA-317 had put the day report one statement over its budget
+  (NFR-PERF-017). The line's name is now looked up only when a receipt paid a late fee or cheque
+  charge; the budget is unchanged.
+- **Type check:** `make typecheck` also covers the tests, and six test files of the audit failed it.
+- **A test that failed by chance:** about 1 fee-test student in 360 got an admission number of
+  letters only, which the search reads as a name. The helper now always puts a digit in it.
