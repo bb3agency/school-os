@@ -86,6 +86,23 @@ from app.imports.values import (
 AADHAAR_CODE: Final = "aadhaar_full_number_rejected"
 AADHAAR_MESSAGE_KEY: Final = "errors.aadhaar_last4_only"
 FORMULA_CODE: Final = "formula_not_evaluated"
+ERROR_VALUE_CODE: Final = "spreadsheet_error"
+# What Excel and Google Sheets show for a formula that failed. Copied or saved as values it is
+# ordinary text ("#N/A" where a lookup found nothing), and never a fact about a child (FR-DDA-441).
+ERROR_VALUES: Final = frozenset(
+    {
+        "#n/a",
+        "#ref!",
+        "#value!",
+        "#name?",
+        "#div/0!",
+        "#num!",
+        "#null!",
+        "#spill!",
+        "#calc!",
+        "#error!",
+    }
+)
 NATIONAL_ID_CODE: Final = "national_id_in_use"
 NATIONAL_ID_KEYS: Final = ("udise_pen", "apaar_id")
 ANCHOR_SOURCE: Final = "admission_register"  # BR-01: the legal anchor of identity values
@@ -390,6 +407,10 @@ class _RowValidator:
                     result.errors.append(issue(name, FORMULA_CODE))
                 else:
                     result.warnings.append(issue(name, FORMULA_CODE))
+                continue
+            if text is not None and text.casefold() in ERROR_VALUES and index in self.targets:
+                poisoned.add(index)
+                result.errors.append(issue(name, ERROR_VALUE_CODE))
         return poisoned
 
     def _cell(self, row: SheetRow, target: str, poisoned: set[int]) -> Cell | None:
@@ -971,6 +992,7 @@ __all__ = [
     "AADHAAR_CODE",
     "AMBIGUOUS_CODE",
     "ANCHOR_SOURCE",
+    "ERROR_VALUE_CODE",
     "FORMULA_CODE",
     "NATIONAL_ID_CODE",
     "NATIONAL_ID_KEYS",

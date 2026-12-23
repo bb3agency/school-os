@@ -96,6 +96,7 @@ from app.audit import service as audit
 from app.authz.context import UserContext
 from app.authz.scope import section_visible, visible_class_ids
 from app.core.errors import Conflict, NotFound, PreconditionFailed, ValidationFailed
+from app.core.filenames import slug
 from app.core.ids import new_id
 from app.core.logging import get_context, get_logger
 from app.core.redaction import contains_full_aadhaar
@@ -1400,7 +1401,7 @@ def hall_tickets_document(
     is checked again; FR-EXM-030). Errors as :func:`hall_tickets_page`."""
     exam, section = _exam_section(session, ctx, exam_id, section_id)
     data, _ = _tickets(session, exam, section)
-    stem = "".join(c if c.isalnum() else "-" for c in data.section_label).strip("-").lower()
+    stem = slug(data.section_label).lower()
     return page.render_hall_tickets(data), f"hall-tickets-{stem}.pdf"
 
 

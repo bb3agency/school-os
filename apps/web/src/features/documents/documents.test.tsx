@@ -855,6 +855,14 @@ describe("upload a document (US-701 AC1..AC2, FR-DOC-001, FR-DOC-005)", () => {
     ).toBeInTheDocument();
   });
 
+  it("FR-DDA-439: says beside the file not to upload an Aadhaar card", async () => {
+    setMe([READ, UPLOAD]);
+    renderWithIntl(<NewDocumentScreen />);
+    expect(
+      await screen.findByText(/Don't upload Aadhaar card images; enter only the last 4 digits\./),
+    ).toBeInTheDocument();
+  });
+
   it("checks the form before sending anything", async () => {
     setMe([READ, UPLOAD]);
     renderWithIntl(<NewDocumentScreen />);

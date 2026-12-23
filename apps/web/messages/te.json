@@ -5183,6 +5183,7 @@
       "aadhaar_full_number_rejected": "ఇది పూర్తి ఆధార్ సంఖ్యలా ఉంది. దాన్ని ఉంచలేదు. ఫైల్‌లో చివరి 4 అంకెలను మాత్రమే ఉంచండి.",
       "aadhaar_last4_only": "ఇది పూర్తి ఆధార్ సంఖ్యలా ఉంది. దాన్ని ఉంచలేదు. ఫైల్‌లో చివరి 4 అంకెలను మాత్రమే ఉంచండి.",
       "formula_not_evaluated": "ఈ సెల్‌లో ఫార్ములా ఉంది, దాన్ని ఎప్పుడూ నడపం. ఫైల్‌లో దాని స్థానంలో విలువను పెట్టండి.",
+      "spreadsheet_error": "ఈ సెల్‌లో #N/A వంటి స్ప్రెడ్‌షీట్ లోపం ఉంది. అసలు విలువను టైప్ చేయండి లేదా సెల్‌ను ఖాళీ చేయండి.",
       "udise_unmatched": "no student has this PEN, or this name, date of birth and class. Choose the student or skip the row.",
       "udise_match_ambiguous": "more than one student has this name, date of birth and class. Choose the student or skip the row.",
       "picked_student_unavailable": "the student you chose is no longer in your classes. Choose again.",
@@ -6309,7 +6310,7 @@
       "evidenceUpload": "ఇప్పుడే ఫైల్ అప్‌లోడ్ చేయండి",
       "evidenceExisting": "ఇప్పటికే అప్‌లోడ్ చేసిన పత్రాన్ని వాడండి",
       "evidenceFile": "స్కాన్ లేదా ఫోటో",
-      "evidenceHint": "PDF, JPG లేదా PNG, 25 MB వరకు.",
+      "evidenceHint": "PDF, JPG లేదా PNG, 25 MB వరకు. ఆధార్ కార్డు ఫోటోలను అప్‌లోడ్ చేయవద్దు; చివరి 4 అంకెలను మాత్రమే నమోదు చేయండి.",
       "evidenceDocument": "పత్రం",
       "evidenceDocumentHint": "మీరు తెరవగలిగే, ఆధారంగా అప్‌లోడ్ చేసిన పత్రాలు.",
       "evidenceNoDocuments": "ఇంకా ఆధార పత్రాలు లేవు. బదులుగా \"ఇప్పుడే ఫైల్ అప్‌లోడ్ చేయండి\" ఎంచుకోండి.",
@@ -7476,7 +7477,7 @@
       "description": "పాత వెర్షన్లు ఉంచబడతాయి. వైరస్ తనిఖీ పూర్తయిన తర్వాత కొత్తదాన్ని తెరవవచ్చు.",
       "confirm": "అప్‌లోడ్ చేయండి",
       "file": "ఫైల్",
-      "fileHint": "ఇంతకు ముందు లాంటి ఫైల్ రకాన్నే ఉపయోగించండి. గరిష్ఠంగా 25 MB."
+      "fileHint": "ఇంతకు ముందు లాంటి ఫైల్ రకాన్నే ఉపయోగించండి. గరిష్ఠంగా 25 MB. ఆధార్ కార్డు ఫోటోలను అప్‌లోడ్ చేయవద్దు; చివరి 4 అంకెలను మాత్రమే నమోదు చేయండి."
     },
     "delete": {
       "trigger": "పత్రాన్ని తొలగించండి",
@@ -7493,7 +7494,7 @@
       "noPermissionBody": "పత్రాల అప్‌లోడ్ అప్‌లోడ్ అనుమతి ఉన్న సిబ్బందికి మాత్రమే. ఇది అవసరమైతే మీ పాఠశాల ఆఫీస్ అడ్మిన్‌ను అడగండి.",
       "fileTitle": "ఫైల్",
       "file": "అప్‌లోడ్ చేయాల్సిన ఫైల్",
-      "fileHint": "PDF, JPG, PNG, Word (DOCX) లేదా Excel (XLSX), గరిష్ఠంగా 25 MB. \"Ask the school\" టైప్ చేసిన పాఠ్యం ఉన్న Word, PDF ఫైళ్లను చదువుతుంది. స్కాన్ చేసిన పేజీలు, ఫోటోలు, Excel ఫైళ్లను ఇంకా చదవలేదు.",
+      "fileHint": "PDF, JPG, PNG, Word (DOCX) లేదా Excel (XLSX), గరిష్ఠంగా 25 MB. \"Ask the school\" టైప్ చేసిన పాఠ్యం ఉన్న Word, PDF ఫైళ్లను చదువుతుంది. స్కాన్ చేసిన పేజీలు, ఫోటోలు, Excel ఫైళ్లను ఇంకా చదవలేదు. ఆధార్ కార్డు ఫోటోలను అప్‌లోడ్ చేయవద్దు; చివరి 4 అంకెలను మాత్రమే నమోదు చేయండి.",
       "detailsTitle": "వివరాలు",
       "titleField": "శీర్షిక",
       "titleHint": "సిబ్బంది గుర్తుపట్టే చిన్న పేరు, ఉదాహరణకు \"దసరా సెలవుల సర్క్యులర్ 2026\". విద్యార్థుల వ్యక్తిగత వివరాలు వద్దు.",

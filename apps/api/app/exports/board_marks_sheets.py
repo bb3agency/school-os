@@ -35,6 +35,7 @@ from sqlalchemy.orm import Session
 from app.audit import service as audit
 from app.authz.context import UserContext
 from app.core.errors import StepUpRequired, ValidationFailed
+from app.core.filenames import slug
 from app.core.logging import get_context, get_logger
 from app.dq import service as dq
 from app.dq.board_marks_schemas import CandidateMarksOut
@@ -94,11 +95,6 @@ def _require_step_up(ctx: UserContext) -> None:
 
 def _stamp() -> str:
     return dt.datetime.now(IST).strftime("%Y%m%d")
-
-
-def _safe_name(text: str | None) -> str:
-    keep = "".join(ch if ch.isalnum() else "-" for ch in (text or "section"))
-    return "-".join(p for p in keep.split("-") if p)[:40] or "section"
 
 
 def _write(
@@ -231,7 +227,7 @@ def board_marks_sheet(
         request_id=_request_id(),
     )
     log.info("exports.board_marks_sheet", action=MARKS_EVENT, resource_type="export")
-    name = f"{profile_key}-{_safe_name(section.class_section)}-{status}-{_stamp()}.{fmt}"
+    name = f"{profile_key}-{slug(section.class_section)}-{status}-{_stamp()}.{fmt}"
     return SheetFile(content=content, media_type=media, filename=name)
 
 
@@ -301,5 +297,5 @@ def second_exam_sheet(
         request_id=_request_id(),
     )
     log.info("exports.second_exam_sheet", action=SECOND_EVENT, resource_type="export")
-    name = f"{profile_key}-{_safe_name(grid.class_section)}-{status}-{_stamp()}.{fmt}"
+    name = f"{profile_key}-{slug(grid.class_section)}-{status}-{_stamp()}.{fmt}"
     return SheetFile(content=content, media_type=media, filename=name)

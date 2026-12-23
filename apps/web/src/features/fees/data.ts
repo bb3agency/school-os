@@ -199,7 +199,10 @@ export function useAccount(id: string | null, fresh = false): Loadable<Account> 
 
 /** Download a CSV through the API client (so a step-up prompt can run first), never a link. */
 export function saveText(filename: string, text: string, type = "text/csv;charset=utf-8"): void {
-  const url = URL.createObjectURL(new Blob([text], { type }));
+  // Reading a response as text drops the byte-order mark the API sends, and without it Excel
+  // reads a name that is not plain ASCII as garbage (FR-DDA-438).
+  const mark = type.startsWith("text/csv") && !text.startsWith("\uFEFF") ? "\uFEFF" : "";
+  const url = URL.createObjectURL(new Blob([mark, text], { type }));
   const link = document.createElement("a");
   link.href = url;
   link.download = filename;

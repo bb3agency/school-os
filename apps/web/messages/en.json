@@ -5183,6 +5183,7 @@
       "aadhaar_full_number_rejected": "this looks like a full Aadhaar number. It was not kept. Keep only the last 4 digits in the file.",
       "aadhaar_last4_only": "this looks like a full Aadhaar number. It was not kept. Keep only the last 4 digits in the file.",
       "formula_not_evaluated": "this cell holds a formula, which is never run. Replace it with its value in the file.",
+      "spreadsheet_error": "this cell holds a spreadsheet error such as #N/A. Type the real value, or clear the cell.",
       "udise_unmatched": "no student has this PEN, or this name, date of birth and class. Choose the student or skip the row.",
       "udise_match_ambiguous": "more than one student has this name, date of birth and class. Choose the student or skip the row.",
       "picked_student_unavailable": "the student you chose is no longer in your classes. Choose again.",
@@ -6309,7 +6310,7 @@
       "evidenceUpload": "Upload a file now",
       "evidenceExisting": "Use a document already uploaded",
       "evidenceFile": "Scan or photo",
-      "evidenceHint": "PDF, JPG or PNG, up to 25 MB.",
+      "evidenceHint": "PDF, JPG or PNG, up to 25 MB. Don't upload Aadhaar card images; enter only the last 4 digits.",
       "evidenceDocument": "Document",
       "evidenceDocumentHint": "Documents uploaded as evidence that you can open.",
       "evidenceNoDocuments": "No evidence documents yet. Choose \"Upload a file now\" instead.",
@@ -7476,7 +7477,7 @@
       "description": "The earlier versions are kept. The new one can be opened once it passes the virus check.",
       "confirm": "Upload",
       "file": "File",
-      "fileHint": "Use the same kind of file as before. At most 25 MB."
+      "fileHint": "Use the same kind of file as before. At most 25 MB. Don't upload Aadhaar card images; enter only the last 4 digits."
     },
     "delete": {
       "trigger": "Delete document",
@@ -7493,7 +7494,7 @@
       "noPermissionBody": "Uploading documents is for staff with upload permission. Ask your school's office admin if you need this.",
       "fileTitle": "File",
       "file": "File to upload",
-      "fileHint": "PDF, JPG, PNG, Word (DOCX) or Excel (XLSX), at most 25 MB. Ask the school reads Word files and PDFs with typed text. It cannot read scanned pages, photos or Excel files yet.",
+      "fileHint": "PDF, JPG, PNG, Word (DOCX) or Excel (XLSX), at most 25 MB. Ask the school reads Word files and PDFs with typed text. It cannot read scanned pages, photos or Excel files yet. Don't upload Aadhaar card images; enter only the last 4 digits.",
       "detailsTitle": "Details",
       "titleField": "Title",
       "titleHint": "A short name staff will recognise, for example \"Dasara holidays circular 2026\". No student's personal details.",

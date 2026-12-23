@@ -398,6 +398,19 @@ describe("new change request (US-601 AC1, FR-CR-001, BR-04)", () => {
     ]);
   });
 
+  // PRV-016: a photo of the Aadhaar card is the easiest "evidence" to attach to a correction.
+  it("FR-DDA-439: says beside the evidence file not to upload an Aadhaar card", async () => {
+    setup();
+    renderWithIntl(
+      <NewChangeRequestScreen
+        params={{ studentId: STUDENT, attributeKey: null, findingId: null }}
+      />,
+    );
+    expect(
+      await screen.findByText(/Don't upload Aadhaar card images; enter only the last 4 digits\./),
+    ).toBeInTheDocument();
+  });
+
   it("offers identity fields only and asks for evidence before sending anything", async () => {
     setup();
     renderWithIntl(

@@ -105,6 +105,26 @@ def test_broken_docx_fails_with_a_code(data: bytes, code: str) -> None:
     assert err.value.code == code
 
 
+@pytest.mark.parametrize("flags", ["encrypted", "unknown_compression"])
+def test_FR_DDA_440_a_docx_whose_part_cannot_be_opened_fails_with_a_code(flags: str) -> None:
+    import io
+    import zipfile
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr("word/document.xml", "<x/>")
+    data = bytearray(buf.getvalue())
+    local, central = data.find(b"PK\x03\x04"), data.find(b"PK\x01\x02")
+    if flags == "encrypted":
+        data[local + 6] |= 1
+        data[central + 8] |= 1
+    else:
+        data[local + 8] = data[central + 10] = 99
+    with pytest.raises(ExtractionFailed) as err:
+        extract_pages(bytes(data), DOCX_MIME, LIMITS)
+    assert err.value.code == "corrupt"
+
+
 def test_SEC_docx_without_document_part_is_refused() -> None:
     import io
     import zipfile
@@ -137,6 +157,20 @@ def test_SEC_oversized_xml_part_is_refused_before_parsing() -> None:
     data = S.docx(S.p("x" * 5000))  # compresses to a few hundred bytes
     with pytest.raises(ExtractionFailed, match="part_too_large"):
         extract_pages(data, DOCX_MIME, limits)
+
+
+def test_FR_DDA_440_a_docx_nested_beyond_reading_fails_with_a_code() -> None:
+    """Thousands of content controls inside each other: a code, so the version is marked as not
+    readable, never an error that is retried for ever."""
+    deep = 5000
+    body = (
+        "<w:sdt><w:sdtContent>" * deep
+        + "<w:p><w:r><w:t>x</w:t></w:r></w:p>"
+        + "</w:sdtContent></w:sdt>" * deep
+    )
+    with pytest.raises(ExtractionFailed) as failed:
+        extract_pages(S.docx(body), DOCX_MIME, LIMITS)
+    assert failed.value.code == "corrupt"
 
 
 def test_too_much_text_is_refused() -> None:

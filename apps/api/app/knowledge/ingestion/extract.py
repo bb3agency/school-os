@@ -59,7 +59,11 @@ def extract_pages(data: bytes, mime_type: str, limits: ExtractionConfig) -> list
     if mime not in limits.supported_mime_types:
         raise ExtractionFailed("unsupported_type")
     if mime == DOCX_MIME:
-        pages = _docx(data, limits)
+        try:
+            pages = _docx(data, limits)
+        except RecursionError as exc:
+            # Elements nested thousands deep: no real document. A code, not a retry (FR-DDA-440).
+            raise ExtractionFailed("corrupt") from exc
     elif mime == TEXT_MIME:
         pages = _plain(data)
     elif mime == PDF_MIME:
@@ -190,7 +194,13 @@ def _docx(data: bytes, limits: ExtractionConfig) -> list[ExtractedPage]:
         try:
             document = _read_part(archive, "word/document.xml", limits.max_xml_bytes)
             styles = _read_part(archive, "word/styles.xml", limits.max_xml_bytes)
-        except (zipfile.BadZipFile, zipfile.LargeZipFile, OSError, ValueError) as exc:
+        except (
+            zipfile.BadZipFile,
+            zipfile.LargeZipFile,
+            OSError,
+            ValueError,
+            RuntimeError,  # an encrypted member; NotImplementedError: unknown compression
+        ) as exc:
             raise ExtractionFailed("corrupt") from exc
     if document is None:
         raise ExtractionFailed("corrupt")
