@@ -44,8 +44,8 @@ function useCount(): (n: number | undefined) => string {
 
 /**
  * Recent notice broadcasts on /messages with their live delivery counts (FR-MSG-017, docs/17
- * §5.8 "Broadcasts and history"); each opens its report. School-wide `message.read` only (a
- * class teacher's scoped grant sees the delivery log, not school-wide reports).
+ * §5.8 "Broadcasts and history"); each opens its report. A class teacher's figures count the
+ * students of their sections only; the API decides.
  */
 export function BroadcastsCard() {
   const t = useTranslations("messaging.broadcasts");
