@@ -1,3 +1,4 @@
+import { KNOWN_API_CODES } from "@/lib/api-errors";
 import { QueryClient } from "@tanstack/react-query";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -885,6 +886,10 @@ describe("support (FR-PLT-027)", () => {
     renderWithIntl(<SupportTicketScreen ticketId={id} />);
     expect(await screen.findByText(sm.support.resolvedNote)).toBeInTheDocument();
     expect(screen.getByLabelText(sm.support.reply)).toBeInTheDocument();
+  });
+
+  it("FR-DDA-373: the refusal of a ticket there has its own words, not the general ones", () => {
+    expect(KNOWN_API_CODES).toContain("support_by_phone");
   });
 
   it("FR-DDA-373: on a school's own server it says to phone or e-mail, with no ticket form", async () => {

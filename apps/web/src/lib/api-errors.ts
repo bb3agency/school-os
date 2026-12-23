@@ -68,6 +68,7 @@ export const KNOWN_API_CODES = [
   // Offboarding (FR-PLT-005, docs/16 §5.5.1): export gate, dedicated teardown, certificate.
   "export_already_confirmed",
   "not_dedicated",
+  "support_by_phone",
   "not_offboarding",
   "certificate_pending",
   "value_out_of_range",
