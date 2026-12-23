@@ -134,6 +134,14 @@ class ChunkContextRow:
     prompt: str | None
 
 
+def allow_slow_model(session: Session, seconds: int) -> None:
+    """Let this transaction sit idle while a model answers (FR-DDA-463). ``sos_app`` is ended
+    after 30 s idle (docs/05 §3.1); transaction-local, so the pooled connection keeps 30 s."""
+    session.execute(
+        select(func.set_config("idle_in_transaction_session_timeout", f"{seconds}s", True))
+    )
+
+
 def current_tenant_id(session: Session) -> uuid.UUID:
     value: object = session.execute(text("SELECT core.current_tenant()")).scalar_one()
     if value is None:

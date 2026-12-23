@@ -1693,6 +1693,7 @@ class _Run:
         """Status and preview events while the answer is made; then the row is completed in
         ``session`` (and the rolling summary requested). Returns (answer, latency, replaced)."""
         plan = self.plan
+        self._allow_slow_model(session)
         cached_from: uuid.UUID | None = None
         if plan.remember is not None:
             yield StatusEvent(step="understanding")
@@ -1844,6 +1845,12 @@ class _Run:
             provided=hit.retrieved,
         )
 
+    def _allow_slow_model(self, session: Session) -> None:
+        """This transaction stays open while the model answers. The reservation's lifetime is
+        the longest a call may take (timeouts, retries and backoff; pinned by the config)."""
+        ttl_s = self.service.runtime.llm_config.budget.reservation.ttl_s
+        repo.allow_slow_model(session, int(ttl_s))
+
     def _request_summary(self, session: Session) -> None:
         plan, ctx = self.plan, self.ctx
         conversation = repo.get_conversation(session, plan.conversation_id, ctx.user_id)
@@ -1880,6 +1887,7 @@ class _Run:
         ``session`` before they are sent: ``followups`` (always, possibly empty), then
         ``memory`` when an item was saved or suggested."""
         plan, svc = self.plan, self.service
+        self._allow_slow_model(session)
         if not self.stored:
             self.followups = ()
         if (
